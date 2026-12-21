@@ -1,0 +1,183 @@
+# 04 — Flaw leads, experiments and verdicts
+
+Every lead pursued against the MT6789 BootROM and the capture flow is listed
+here with what was done and the outcome. Method tags are the same as in
+`README.md` (CAPTURE / FILE / STATIC / EMU / HW / WEB).
+
+## Verdict summary
+
+- **No BootROM or SLA bypass was proven.** No pre-SLA code write, no signature
+  bypass, no way to set the SLA flag `0x102ddc` without a valid `0xE3` response,
+  and no unverified jump target was found.
+- **One real logic flaw exists in the BROM**: the `0xD6` gate skips SLA when no
+  write was attempted in the session (`0xfa60`, checks at `0xfa74` / `0xfabe`).
+  Confirmed in emulation and on the physical device. It is not a BROM bypass
+  because the jump target is the already-verified preloader.
+- **The chain breaks below the BootROM, not at it**: preloader download mode has
+  no host authentication (it only authenticates the DA image); the DA2 in both
+  captures has `DA.SLA=DISABLED` and does not require image signatures; a
+  factory preloader with the USBDL path still present is in the wild.
+- **The SLA signature is structurally weak**: it certifies only a 16-byte
+  challenge, with no device/operation binding, so its freshness equals the
+  device's RNG freshness.
+
+## Leads tested
+
+### L1. `0xD6` SLA gate requires a prior write — REAL FLAW, NOT A BYPASS
+
+- **Where:** ROM `0xfa60` (handler), checks at `0xfa74` and `0xfabe`.
+- **Logic:** `reject 0x1d0d if 0x5b54()!=0 && byte[0x102ddc]==0 &&
+  byte[0x102e0e]!=0`. Literal pool confirmed: `0xfa78 -> 0x102ddc`,
+  `0xfa7e -> 0x102e0e`. `0x102e0e` is set only by `0xD2/0xD3/0xD4` (`0xf7de`)
+  or a `0xDA` write (`0xf9d4`).
+- **Sibling commands are correct:** `0xD7` (`0xfca0`) and `0xD5`/`0xDE`
+  (`0xfb9a`) check `[0x102ddc]` directly.
+- **Emulation [EMU]:** no-write fresh session -> jumps (`0xE2EE(0x201100, 1)`);
+  one denied `0xD4` write -> `0x1d0d`; post-SLA + write -> jumps; no slot ->
+  `0x1007`.
+- **Hardware [HW]:** on the owner's phone — fresh session `0xD6` -> `0x0000,
+  0x0000`, device left BROM into preloader; `0xD4` to `0x100a00` (denied
+  `0x1d02`, still sets write-seen) then `0xD6` -> `0x0000, 0x1d0d`. See `05`.
+- **Why not a bypass:** the jump goes through `0x11ca0 -> 0x11b94`, which
+  requires a slot already at state 4 (< 0xff status). Scan+verify (`0x11a9e` at
+  `0xe89c`) runs before the protocol loop, so at command time every slot is
+  either verified or failed. The target is always the verified preloader; no
+  attacker-chosen address is reachable. The earlier stale-stack concern (jump
+  to uninitialised `[sp+4]`) is not reachable.
+- **Historical:** same three-test shape exists in MT6855 (`0xfb9a`), MT6895
+  (`0xe258`) and MT6768 (`0xc65c`) — old basecode, not a V6 regression.
+
+### L2. SLA "override" word `0x103094` — CANNOT PERSIST UNSIGNED
+
+- `0x5b54()` (SLA required) returns `0` if `[0x103094]` bit 0 is set.
+- The word is copied from host MMM data (`chunk4+0x40`, or the `0x61e6` mode-2
+  offsets) **before** the signature is verified.
+- Every failure path `memset`s `0x103080..0x1030af`, wiping it.
+- **Emulation [EMU]:** eFuse bit3 -> `0x5b54` returns 1; seeded override ->
+  returns 0; seeded override + bad header -> return `0x7012`, both words 0.
+- **Verdict:** not exploitable: the override cannot survive an unsigned or
+  failed parse. A valid signed MMM would already be authorized.
+
+### L3. `0xE2`/`0xE3` bounds and ordering — CLEAN
+
+- `0xE3` requires the E2-verified chunk5 object `[0x102c70]`, length `0x80` or
+  `0x100`, buffer `0x100` — no overflow.
+- `[0x102ddc]` is set only after `0x8e7e` (RSA verify) succeeds.
+- `0xD5`/`0xDE`/`0xDF`/`0xD7` all check `[0x102ddc]`.
+
+### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER BUGS = DoS AT MOST
+
+- No SLA check; trusted declared lengths.
+- Crafted header accepted; `0x105ac` returns a chunk pointer at `0x101500`
+  outside the `0xB00` received buffer; `0x8f2a` will hash up to ~2 GB.
+- Likely Data Abort / reset in BROM mode. Not in either capture. `0xE2` bounds
+  its size.
+- Verify modes 0/4 -> error `0x6017`; modes 1/2/3/5 hash + RSA verify against
+  root-key pointers `0x157dc`/`0x157e0`; pass requires `verify()==0` and marker
+  `0x102cf4 == 0x66556655`.
+- Side finding: `0x1004(4, 0, total_size, buf)` at `0x64e2` is called before
+  the verify result is checked, so a failed unauthenticated parse still writes
+  an entry into the table at `0x102c10` (no further effect found).
+- Shared behaviour: older MT6853 dump has the same E0/E8 failure path wiping
+  `0x100a00` with `0x44`.
+
+### L5. `0xE5` TLV text parser — NO WRITE PRIMITIVE
+
+- Handler `0x100ae` -> parser `0x7186` -> TLV scanner `0x10534`.
+- Receive buffer `0x102200..0x102640` (0x440); per-element value length cap
+  `0x400`.
+- Only edge: 4-byte out-of-bounds **read** at `0x102640` for a top-level TLV
+  with value length 0 and declared total > 0x440 (status `0x705b`).
+
+### L6. Info leaks via `0xE1`/`0xE6`/`0xE7`/`0xE5` — NO SECURITY EFFECT
+
+- `0xE1`/`0xE7`/`0xE6` return session tokens (`0x1033d4`/`0x1033e4`, RC_INIT),
+  which are the identifiers already disclosed before SLA in the capture.
+- `0xE5` compares host values against those tokens (fuse-gated). No root key
+  disclosure, no policy change.
+
+### L7. Memory policy edge cases — HOLD
+
+- `0xe044` rejects zero-length / wrap-around spans.
+- `0xf6d6` refuses writes inside DA regions.
+- `0x109d8` table is exclusion-only.
+- Pre-SLA host writes are accepted only in RGU `0x10007000` and `security_ao`
+  `0x1001a080..0x1001a10f` (byte-masked); everything else returns `0x1d02`
+  (emulated: `0x100a00`, `0x11c10000`, `0x200000`, `0x1001a110` all denied;
+  `0x1001a080`/`0x1001a098`/`0x1001a0f0` allowed).
+
+### L8. `security_ao` window (`0x1001a080..0x1001a10f`) — READ-WRITABLE PRE-SLA, NO ESCALATION
+
+- `0x1001a080` LD magic: only delays or hangs boot (`0xdcd4(0xffff0000)` ->
+  `blx 0x14410` self-loop). Needs RAM `0x102d24..0x102d4c` to match five
+  constants; that range is in the `0x19f` deny list and is zeroed by the
+  `0xde1a` blob; no pre-SLA host write reaches it.
+- `0x1001a098` L3CF: fuse override for a cache/memory-map setting (`0x120f6`,
+  `0xe1d4`); exposes no new range in restricted mode.
+- `0x1001a08c`/`0x1001a090` reboot reason (`BRST`, `STOP`, RS counter, `0xe500`)
+  -> DoS only.
+- `0x1001a0f0` pool size etc. — no security effect.
+- Four ROM readers of the window affect only delay, timeout and pool size.
+
+### L9. `0xFA` / LD block — HANG ONLY, NOT REACHABLE
+
+- Present only in MT6789/MT6855.
+- Needs RAM `0x102d24..0x102d4c` equal to five constants; then hangs
+  (`0xdcd4(0xffff0000)` -> `blx 0x14410`). Denied range, not host-writable
+  pre-SLA.
+
+### L10. Dispatcher sweep — NO UNGATED COMMAND
+
+- `0xD5`/`0xDE`, `0xD7`, `0xE3` all check SLA. `0xD6` checks the write-seen
+  byte (L1). `0xDA` register access is not available/used.
+- Jump table for `0xD6..0xDD` at `0x10374`.
+
+### L11. Cross-generation comparison (13 BROM dumps) — NO WEAKER SIBLING
+
+- MT6789 vs MT6855: 63 % identical bytes; same SRAM flag addresses, same
+  anti-tamper constants (`c5ac53b7...`), same dispatcher.
+- `0x19f` memory-policy table shared across MT6739..MT6895.
+- `0xF65E`/`0xF622` values on the device (eFuse bits 1/10 of `0x11c10130` and
+  the `0x102c70` object) remain unread by hardware (open item).
+
+### L12. What the captures themselves show about the layers below
+
+- BROM: DAA (auth blob `f75f4387...`) + SLA challenge of 16 bytes, raw e=65537
+  PKCS#1 v1.5 signature over only the challenge. No hash, no device binding —
+  replay resistance equals RNG quality.
+- DA2: `DA.SLA=DISABLED`; `CMD:SECURITY-SET-ALLINONE-SIGNATURE` advertised but
+  never sent; `logo-verified.bin` / `logo.sig` NOT-EXISTS and the write proceeds.
+- Preloader capture: no BROM stage, no host auth on the wire, DA2 driven
+  directly via `BOOT-TO src=MEM://0x5fe3ce0:0x50844`; `pi_img_a` written
+  without any `.sig`.
+- Public V6 DA1 research (jenshinaebal-creator MT6789/MT8781V write-up) shows
+  the DA1 XML parser is a heap-overflow surface that can feed a fake DA2 hash
+  into the verifier; no such pattern is in either capture.
+
+### L13. Preloader layer
+
+- Production build (on the phone): USBDL removed; `0xD6` jump lands in it; normal
+  boot proceeds to OS.
+- Factory build: USBDL strings present (`usbdl_verify_da`, `usbdl_send_da`,
+  `usbdl_jump_da`, `usbdl_flush`, `usbdl_vfy_da:disabled`), config `0x11`
+  (ATTR_SUSBDL_ENABLE). `usbdl_verify_da` exists; owner reports enforcement is
+  absent in the engineering build. Untested on hardware whether the locked
+  device accepts a factory preloader or unsigned DA in that mode.
+
+## Open items (not verified)
+
+1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` and
+   read-back (policy says allowed pre-SLA; only `block` run proved `0x100a00`
+   is denied).
+2. Actual `0xf65e`/`0xf622` values (eFuse bits 1/10 of `0x11c10130`, object at
+   `0x102c70`).
+3. Fuzz the E0/E8 sub-parsers `0x5c2e`, `0x6fe8`, `0x12168`, and the `0x61e6`
+   mode-2 offsets.
+4. Whether BROM validates `auth_sv5.auth` against a fused ROTPK, and how
+   challenge freshness behaves across sessions/boots.
+5. Whether the locked V6 device accepts the older factory preloader, and the
+   memory safety of the factory AT+/CDC ACM paths.
+6. Exact `0xD6..0xDD` jump-table audit after the step limit (functions were
+   checked by call graph, table not re-listed byte by byte).
+7. What enters preloader download mode on a locked device (preloader capture
+   proves a working path exists via `BOOT-TO src=MEM://...`).

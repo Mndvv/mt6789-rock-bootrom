@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediaTek MT6789 "v6" SLA-enabled security analysis report</title>
+<style>
+:root { --ink:#16181d; --muted:#555b66; --rule:#c9ccd2; --soft:#f3f4f6; --accent:#1f4e79; --warn:#8a2a12; }
+* { box-sizing: border-box; }
+html { font-size: 10.5pt; }
+body { margin: 0 auto; max-width: 900px; padding: 28px 34px 60px; color: var(--ink);
+  font: 10.5pt/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+a { color: var(--accent); text-decoration: none; word-break: break-word; }
+a:hover { text-decoration: underline; }
+p { margin: 0.55em 0; }
+h1 { font-size: 22pt; line-height: 1.2; margin: 0 0 0.4em; letter-spacing: -0.01em; }
+h2 { font-size: 13.5pt; margin: 1.5em 0 0.45em; padding-bottom: 3px; border-bottom: 1.5px solid var(--ink); }
+h3 { font-size: 11pt; margin: 1.15em 0 0.35em; color: #1d2a3a; }
+ul, ol { margin: 0.4em 0 0.7em; padding-left: 1.4em; }
+li { margin: 0.18em 0; }
+code { font: 9pt/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  background: var(--soft); padding: 0.08em 0.3em; border-radius: 3px; word-break: break-word; }
+pre { background: var(--soft); border: 1px solid #d8dbe0; border-radius: 4px; padding: 9px 11px;
+  overflow-x: auto; white-space: pre-wrap; word-break: break-word; margin: 0.6em 0 0.9em; }
+pre code { background: none; padding: 0; font-size: 8.6pt; line-height: 1.45; }
+table { border-collapse: collapse; width: 100%; margin: 0.6em 0 1em; font-size: 8.8pt; line-height: 1.4; }
+th, td { border: 1px solid var(--rule); padding: 4px 6px; text-align: left; vertical-align: top; word-break: break-word; }
+th { background: #e9ecf0; font-weight: 600; }
+tbody tr:nth-child(even) td { background: #fafafa; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+blockquote { margin: 0.6em 0; padding: 4px 12px; border-left: 3px solid var(--accent); background: #f6f8fb; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 1.4em 0; }
+.doclabel { font-size: 8pt; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  margin: 0 0 0.2em; font-weight: 600; }
+section.doc { padding-top: 4px; }
+section.cover { border-bottom: none; }
+section.cover h1 { font-size: 25pt; margin-top: 6mm; }
+section.cover { page-break-after: always; break-after: page; }
+section.doc + section.doc { page-break-before: always; break-before: page; }
+.toc { margin: 14px 0 0; padding: 14px 18px 10px; border: 1px solid var(--rule); border-radius: 6px; background: #fbfcfd; }
+.toc .toc-title { border: 0; margin: 0 0 0.4em; font-size: 13pt; padding: 0; }
+.toc ol { padding-left: 1.3em; margin: 0.2em 0; }
+.toc ul { list-style: none; padding-left: 0.4em; margin: 0.15em 0 0.5em; font-size: 8.8pt; color: var(--muted); column-count: 2; column-gap: 28px; }
+.toc ul li { break-inside: avoid; margin: 0.05em 0; }
+.toc > ol > li { margin: 0.3em 0; font-weight: 600; }
+.toc a { color: var(--ink); }
+.toc ul a { color: var(--muted); font-weight: 400; }
+.meta { color: var(--muted); font-size: 9.5pt; }
+@page { size: A4; margin: 16mm 14mm 17mm; }
+@media print {
+  body { max-width: none; padding: 0; font-size: 9.8pt; }
+  html { font-size: 9.8pt; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  pre, blockquote { break-inside: avoid; page-break-inside: avoid; }
+  .toc { break-inside: auto; }
+  a { color: var(--ink); }
+  a[href^="http"]:not(.bare)::after { content: " (" attr(href) ")"; font-size: 80%; color: var(--muted); word-break: break-all; }
+  tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<header>
+<p class="meta">Security analysis report · 2026-12-21 · MediaTek MT6789 (hw code 0x1208) · UFS · 4 GiB · firmware OS1.0.7.0.ULUIDXM</p>
+</header>
+<section class="doc cover" id="readme">
+<p class="doclabel">MediaTek MT6789 (&quot;v6&quot; SLA-enabled) security analysis report</p>
+<p>Complete write-up of the investigation into the two flash captures provided by the
+device owner (<code>flash.pcapng</code> = BROM path, <code>FLASHpre.pcapng</code> = preloader path),
+the leaked production and factory preloaders, the vendor DA container, and the
+MT6789 BootROM dump.</p>
+<p><strong>Device:</strong> MediaTek MT6789 (hardware code <code>0x1208</code>), UFS storage, 4 GiB RAM,
+Android firmware <code>OS1.0.7.0.ULUIDXM</code> (second capture: <code>OS1.0.3ULUIDXM-M5_RepairFWKit</code>).</p>
+<p><strong>Bottom line</strong></p>
+<ol>
+<li>Both captures show a genuine, authorized MediaTek V6 flash flow: BootROM DAA
+(Download Agent Authentication) verified the signed DA1, BROM SLA
+(Serial Link Authentication) issued a 16-byte challenge and the host answered
+with a real 2048-bit RSA signature, then DA1 verified DA2. There is no trace
+of HeapBait, Carbonara, Kamakiri or any other known exploit in either capture.</li>
+<li>The BROM SLA response signs <strong>only the 16-byte challenge</strong> (raw PKCS#1 v1.5
+type-1 padding, e = 65537). It is not bound to a hash, SoC ID, ME ID or
+operation. That is the main structural weakness of the scheme: one valid
+signature is replayable if the 16-byte challenge repeats.</li>
+<li>One real logic flaw was found in the MT6789 BootROM: the <code>0xD6</code> (jump to
+preloader) command only enforces SLA if a write command was issued earlier
+in the session (<code>0xfa60</code>, checks at <code>0xfa74</code> / <code>0xfabe</code>). Confirmed in
+Unicorn emulation and on the owner's physical device. It is <strong>not</strong> a BROM
+bypass: the only jump target is the already-verified preloader.</li>
+<li>The chain below BootROM is where the weaknesses are: the preloader download
+(USBDL) mode has no SLA at all (only DAA), the production preloader has USBDL
+compiled out while the factory preloader still has it, and the DA2 in this
+capture reports <code>DA.SLA=DISABLED</code> and writes <code>logo_a</code> without any image
+authentication (<code>logo-verified.bin</code> / <code>logo.sig</code> do not exist).</li>
+<li>No BootROM bypass was proven. Emulation of the ROM bytes showed the old
+exploit primitives (register access <code>0xDA</code>, <code>0xE0</code> overwrite path) are
+patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
+MT6789 shares basecode with MT6855 (63 % identical bytes), with no weaker
+sibling.</li>
+</ol>
+<h2 id="readme-report-map">Report map</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01-captures-and-flash-flow.md</code></td>
+<td>Device profile, full protocol timeline of both captures, mtkclient V6 accuracy, ALL-IN-ONE signature</td>
+</tr>
+<tr>
+<td><code>02-bootrom-structure.md</code></td>
+<td>MT6789 BootROM image, memory map, SRAM state, dispatch table, handlers, memory policy, eFuses</td>
+</tr>
+<tr>
+<td><code>03-secure-boot-chain.md</code></td>
+<td>BROM -&gt; preloader -&gt; DA1 -&gt; DA2 chain, SLA/DAA crypto details, production vs factory preloader, what each layer checks</td>
+</tr>
+<tr>
+<td><code>04-findings-and-verdicts.md</code></td>
+<td>Every flaw lead tested (D6 gate, override word, E5/E0/E8 parsers, security_ao window, 0xFA/LD block), results and verdicts, open items</td>
+</tr>
+<tr>
+<td><code>05-hardware-validation.md</code></td>
+<td><code>brom_d6_test.py</code> usage and the two hardware runs on the owner's device</td>
+</tr>
+<tr>
+<td><code>06-references.md</code></td>
+<td>Every external source, dump provenance, and the scratch emulation scripts used</td>
+</tr>
+</tbody>
+</table>
+<h2 id="readme-artifact-manifest">Artifact manifest</h2>
+<p>All files were supplied by the device owner in the chat (uploads) except the
+BootROM dump, which came from the public <code>Zenofex/SoC-BootROMs</code> repository.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th style="text-align:right">Bytes</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>flash.pcapng</code> (BROM capture, USBPcap)</td>
+<td style="text-align:right">4,156,288</td>
+<td><code>93cd233467ccc9892032788fb9a16f31ce868a45f01ae17a63bc3a427e2cf59e</code></td>
+</tr>
+<tr>
+<td><code>FLASHpre.pcapng</code> (preloader/DA2 capture)</td>
+<td style="text-align:right">1,033,836</td>
+<td><code>930f2973a31dc632c507ca4d7cc76bec8ae25257606ccfcd62487dc5699c50ed</code></td>
+</tr>
+<tr>
+<td><code>auth_sv5.auth</code></td>
+<td style="text-align:right">2,256</td>
+<td><code>f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34</code></td>
+</tr>
+<tr>
+<td><code>preloader_rock.bin</code> (production)</td>
+<td style="text-align:right">382,664</td>
+<td><code>e533d127daffa41e96b38da7bb74e5a816adf5f7275bdc2834efbe82b5d27f58</code></td>
+</tr>
+<tr>
+<td><code>preloader_rock.bin</code> (factory)</td>
+<td style="text-align:right">392,904</td>
+<td><code>b28232a1fec01ad7f6cb24af8b85caa6dabee27276004c03b37e229e8cf78512</code></td>
+</tr>
+<tr>
+<td><code>DA_BR.bin</code> (vendor V6 DA container)</td>
+<td style="text-align:right">763,396</td>
+<td><code>9fbe2e9a55ddf0d2c9f325814b174e60e5758ee59f44511da4ede1aa6e8ef3f3</code></td>
+</tr>
+<tr>
+<td><code>mt6789.bootrom.bin</code> (dump, 128 KiB)</td>
+<td style="text-align:right">131,072</td>
+<td><code>fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687</code></td>
+</tr>
+</tbody>
+</table>
+<p>Extracted from the captures:</p>
+<table>
+<thead>
+<tr>
+<th>Payload</th>
+<th style="text-align:right">Bytes</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BROM <code>0xE2</code> auth blob (2256 B)</td>
+<td style="text-align:right">2,256</td>
+<td><code>f75f4387...1f6c34</code> (byte-identical to <code>auth_sv5.auth</code>)</td>
+</tr>
+<tr>
+<td>DA stage 1 (DA1), complete</td>
+<td style="text-align:right">0x69C04 (433,156)</td>
+<td><code>197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99</code></td>
+</tr>
+<tr>
+<td>DA1 body (without trailing 0x100 B DAA signature)</td>
+<td style="text-align:right">0x69B04</td>
+<td><code>3b7b304efa54966cfca082ffce2ef48b9158224967abae8c32e1b1967704b5ca</code></td>
+</tr>
+<tr>
+<td>DA1 DAA signature (trailing 256 B)</td>
+<td style="text-align:right">256</td>
+<td><code>e8d53084ae3a2e8356720aead5a19da9a933414f892e0b9d834e872f0d546efc</code></td>
+</tr>
+<tr>
+<td>DA stage 2 (DA2)</td>
+<td style="text-align:right">0x50844 (329,796)</td>
+<td><code>9159361c...</code> (first 8 hex)</td>
+</tr>
+</tbody>
+</table>
+<p><code>DA_BR.bin</code> structure (verified by searching for the extracted stages): ASCII
+tag <code>MTK_DOWNLOAD_AGENT</code> at offset 0, DA1 at offset 188 (<code>0xbc</code>), DA2 at offset
+433,344 (<code>0x69cc0 = 188 + 433,156</code>), then a 256-byte trailing signature.</p>
+<h2 id="readme-evidence-levels-used-in-this-report">Evidence levels used in this report</h2>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[CAPTURE]</strong></td>
+<td>Directly parsed from the USB packet capture(s) supplied</td>
+</tr>
+<tr>
+<td><strong>[FILE]</strong></td>
+<td>Read from a supplied binary file (hash, strings, bytes)</td>
+</tr>
+<tr>
+<td><strong>[STATIC]</strong></td>
+<td>Disassembly of a binary without execution</td>
+</tr>
+<tr>
+<td><strong>[EMU]</strong></td>
+<td>Executed in Unicorn against the real <code>mt6789.bootrom.bin</code> bytes</td>
+</tr>
+<tr>
+<td><strong>[HW]</strong></td>
+<td>Executed on the owner's physical device via <code>brom_d6_test.py</code></td>
+</tr>
+<tr>
+<td><strong>[WEB]</strong></td>
+<td>Public source (see <code>06-references.md</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="readme-checks-run-for-this-report">Checks run for this report</h2>
+<ul>
+<li><code>sha256sum</code> over all seven artifacts (table above).</li>
+<li>Python byte-level checks: <code>DA_BR.bin</code> contains both captured DA stages; DA1 body/signature split; production preloader has no <code>usbdl_*</code> symbols, factory preloader has <code>usbdl_verify_da</code>, <code>usbdl_flush</code>, <code>usbdl_send_da</code>, <code>usbdl_jump_da</code>, <code>usbdl_vfy_da:disabled</code>.</li>
+<li>Literal-pool resolution in <code>mt6789.bootrom.bin</code> for the <code>0xD6</code> handler (<code>0xfa78 -&gt; 0x102ddc</code>, <code>0xfa7e -&gt; 0x102e0e</code>).</li>
+<li><code>python3 -m py_compile brom_d6_test.py</code> (passes, unchanged).</li>
+</ul>
+<h2 id="readme-assumptions-and-limits">Assumptions and limits</h2>
+<ul>
+<li>The BootROM dump is assumed to match the owner's MT6789 unit (same <code>0x1208</code>
+hardware code, same V6 behaviour; the <code>0xD6</code> gate predicted statically matched
+the device on hardware).</li>
+<li>Emulation results are evidence about the ROM code, not a guarantee about
+silicon-level behaviour (fuse values, bus errors, random source quality).</li>
+<li>No challenge freshness test across sessions was possible from one BROM
+capture (the second capture starts in preloader/DA2, after BROM).</li>
+<li>The OS-level verified boot chain beyond DA2 was not part of any capture and
+is described only where public sources confirm the same <code>sec_boot</code> logic.</li>
+</ul>
+
+</section>
+<nav class="toc" id="toc"><h2 class="toc-title">Contents</h2><ol>
+<li><a href="#readme">Overview</a>
+<ul>
+<li><a href="#readme-report-map">Report map</a></li>
+<li><a href="#readme-artifact-manifest">Artifact manifest</a></li>
+<li><a href="#readme-evidence-levels-used-in-this-report">Evidence levels used in this report</a></li>
+<li><a href="#readme-checks-run-for-this-report">Checks run for this report</a></li>
+<li><a href="#readme-assumptions-and-limits">Assumptions and limits</a></li>
+</ul>
+</li>
+<li><a href="#s01">01 — Captures and flash flow</a>
+<ul>
+<li><a href="#s01-device-profile-capture">Device profile [CAPTURE]</a></li>
+<li><a href="#s01-code-flash-pcapng-code-brom-path-full-timeline-capture">flash.pcapng — BROM path, full timeline [CAPTURE]</a></li>
+<li><a href="#s01-is-this-an-authorized-exploit-free-flash-question-2">Is this an authorized, exploit-free flash? (question 2)</a></li>
+<li><a href="#s01-code-flashpre-pcapng-code-preloader-da2-path-full-timeline-capture">FLASHpre.pcapng — preloader/DA2 path, full timeline [CAPTURE]</a></li>
+<li><a href="#s01-how-accurate-is-mtkclient-s-v6-sla-knowledge">How accurate is mtkclient&#x27;s V6 / SLA knowledge?</a></li>
+<li><a href="#s01-quot-all-in-one-signature-quot-what-it-is">&amp;quot;ALL-IN-ONE signature&amp;quot; — what it is</a></li>
+</ul>
+</li>
+<li><a href="#s02">02 — MT6789 BootROM structure</a>
+<ul>
+<li><a href="#s02-1-image-facts-file">1. Image facts [FILE]</a></li>
+<li><a href="#s02-2-sram-working-set-bootrom-variables-static-emu">2. SRAM working set (BootROM variables) [STATIC]/[EMU]</a></li>
+<li><a href="#s02-3-boot-flow-control-and-dispatcher-static">3. Boot flow control and dispatcher [STATIC]</a></li>
+<li><a href="#s02-4-the-code-0xd6-code-gate-verified-byte-for-byte-static-emu-hw">4. The 0xD6 gate (verified byte-for-byte) [STATIC]/[EMU]/[HW]</a></li>
+<li><a href="#s02-5-memory-protection-policy-static-emu">5. Memory protection (policy) [STATIC]/[EMU]</a></li>
+<li><a href="#s02-6-code-security-ao-code-window-code-0x1001a080-0x1001a10f-code-static">6. security_ao window (0x1001a080..0x1001a10f) [STATIC]</a></li>
+<li><a href="#s02-7-efuses-and-boot-configuration-static-emu">7. eFuses and boot configuration [STATIC]/[EMU]</a></li>
+<li><a href="#s02-8-crypto-helpers-static">8. Crypto helpers [STATIC]</a></li>
+<li><a href="#s02-9-parser-notes-text-code-0xe5-code-binary-code-0xe0-code-code-0xe8-code-static-emu">9. Parser notes (text 0xE5, binary 0xE0/0xE8) [STATIC]/[EMU]</a></li>
+<li><a href="#s02-10-older-generation-comparison-13-brom-dumps-file-emu">10. Older-generation comparison (13 BROM dumps) [FILE]/[EMU]</a></li>
+</ul>
+</li>
+<li><a href="#s03">03 — Secure boot chain and authentication</a>
+<ul>
+<li><a href="#s03-chain-overview">Chain overview</a></li>
+<li><a href="#s03-layer-by-layer">Layer by layer</a></li>
+<li><a href="#s03-brom-sla-exactly-what-is-checked-capture-file">BROM SLA: exactly what is checked [CAPTURE]/[FILE]</a></li>
+<li><a href="#s03-what-each-layer-authenticates-summary">What each layer authenticates (summary)</a></li>
+<li><a href="#s03-consequences">Consequences</a></li>
+</ul>
+</li>
+<li><a href="#s04">04 — Flaw leads, experiments and verdicts</a>
+<ul>
+<li><a href="#s04-verdict-summary">Verdict summary</a></li>
+<li><a href="#s04-leads-tested">Leads tested</a></li>
+<li><a href="#s04-open-items-not-verified">Open items (not verified)</a></li>
+</ul>
+</li>
+<li><a href="#s05">05 — Hardware validation</a>
+<ul>
+<li><a href="#s05-modes">Modes</a></li>
+<li><a href="#s05-hardware-result-1-code-probe-code-owner-s-phone">Hardware result 1 — probe (owner&#x27;s phone)</a></li>
+<li><a href="#s05-hardware-result-2-code-block-code-owner-s-phone">Hardware result 2 — block (owner&#x27;s phone)</a></li>
+<li><a href="#s05-interpretation">Interpretation</a></li>
+<li><a href="#s05-what-this-does-not-show">What this does not show</a></li>
+</ul>
+</li>
+<li><a href="#s06">06 — References, provenance and tooling</a>
+<ul>
+<li><a href="#s06-supplied-artifacts">Supplied artifacts</a></li>
+<li><a href="#s06-external-sources-consulted">External sources consulted</a></li>
+<li><a href="#s06-workspace-artifacts">Workspace artifacts</a></li>
+<li><a href="#s06-checks-run-for-this-report">Checks run for this report</a></li>
+</ul>
+</li>
+</ol></nav>
+<section class="doc" id="s01">
+<p class="doclabel">01 — Captures and flash flow</p>
+<h2 id="s01-device-profile-capture">Device profile [CAPTURE]</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+<th>Where seen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SoC</td>
+<td>MediaTek MT6789</td>
+<td><code>0xFD</code> -&gt; <code>0x1208</code></td>
+</tr>
+<tr>
+<td>Hardware code</td>
+<td><code>0x1208</code></td>
+<td><code>0xFD</code> (GET_HW_CODE)</td>
+</tr>
+<tr>
+<td>BL version words</td>
+<td><code>0x008a</code>, <code>0x00ca</code>, <code>0</code>, <code>0</code></td>
+<td><code>0xFC</code></td>
+</tr>
+<tr>
+<td>ME ID</td>
+<td>16 bytes</td>
+<td><code>0xE1</code></td>
+</tr>
+<tr>
+<td>SoC ID</td>
+<td>32 bytes</td>
+<td><code>0xE7</code></td>
+</tr>
+<tr>
+<td>Target config</td>
+<td><code>0x000000E7</code></td>
+<td><code>0xD8</code></td>
+</tr>
+<tr>
+<td>Storage / RAM / battery</td>
+<td>UFS, 4 GiB RAM, 4200 mV</td>
+<td>DA2 <code>CMD:GET-HW-INFO</code></td>
+</tr>
+<tr>
+<td>Firmware (BROM capture)</td>
+<td><code>OS1.0.7.0.ULUIDXM</code></td>
+<td>DA2 <code>LOG</code>/<code>WRITE-PARTITIONS</code> context</td>
+</tr>
+<tr>
+<td>Firmware (preloader capture)</td>
+<td><code>OS1.0.3ULUIDXM-M5_RepairFWKit</code></td>
+<td>DA2 <code>WRITE-PARTITIONS</code> host path</td>
+</tr>
+</tbody>
+</table>
+<p><code>0xE7 = 0b1110_0111</code> sets bits 0, 1, 2, 5, 6, 7. In the BootROM <code>0xD8</code> handler
+(<code>0xff10</code>) each bit comes from a predicate call: bit0 <code>0x5b22</code> (SBC), bit1
+<code>0x5b54</code> (SLA), bit2 <code>0x5b7a</code> (DAA), bit5 <code>0xf622</code>, bit6 <code>0xf65e</code>, bit7 <code>0xf69a</code>,
+and bit4 <code>0x6f5c</code>/<code>0x6f30</code>. mtkclient decodes the set bits as SBC, SLA, DAA,
+root-cert, memory-read and memory-write enforcement. The second capture's DA2
+reports <code>0x07</code> for the BROM (SBC | SLA | DAA), with DA-level SLA disabled.</p>
+<p>USB transport: the phone first enumerates as the <strong>preloader mass-storage device
+<code>21c4:0cc7</code></strong> (bulk 0x02/0x81). Host repeatedly polls SCSI <code>USBS</code> for about
+39 s, then the device resets and re-enumerates as the <strong>MTK BROM CDC device
+<code>0e8d:0003</code></strong> (bulk 0x01/0x81, interrupt 0x84), CDC line coding 115200 8N1.
+BootROM handshake bytes: host <code>A0</code> -&gt; <code>5F</code>, <code>0A</code> -&gt; <code>F5</code>, <code>50</code> -&gt; <code>AF</code>,
+<code>05</code> -&gt; <code>FA</code>.</p>
+<h2 id="s01-code-flash-pcapng-code-brom-path-full-timeline-capture"><code>flash.pcapng</code> — BROM path, full timeline [CAPTURE]</h2>
+<p>BROM commands before the jump (relative time in the capture):</p>
+<pre><code class="language-text">3. BROM identification and policy queries
+   FD -&gt; hw code 0x1208 (MT6789), status 0
+   FC -&gt; 0x008a, 0x00ca, 0, 0
+   FE -&gt; GET_BL_VER echo
+   E1 -&gt; 16-byte ME ID
+   E7 -&gt; 32-byte SoC ID
+   D8 -&gt; target config 0x000000E7
+   FE, E1, E7, D8 repeated once
+
+4. BROM authentication
+   E2 SEND_AUTH:
+     host sends length 0x000008D0 (2256) big-endian
+     host sends 2256-byte GFH auth blob (&quot;MMM\x01 ... FILE_INFO ...&quot;)
+     device replies 0xDA30, then status 0
+
+   E3 SLA:
+     device returns status 0, challenge length 16 (big-endian)
+     device sends 16-byte challenge: 0bd45579bdb33883ad322ba0ab9df359
+     ~7.3 s pause while host signs
+     host sends response length 0x00000100 (big-endian)
+     device echoes length + status 0
+     host sends 256-byte RSA signature (first bytes 637bde69...)
+     device returns status 0
+
+5. Load V6 DA stage 1 through BROM
+   D7 SEND_DA:
+     address      0x00200000 (big-endian)
+     length       0x00069C04 (433,156 bytes)
+     sig length   0x00000100 (256)
+     52 x 8192-byte blocks + 7,172-byte tail
+     device returns checksum 0x2592, status 0
+   D5 JUMP_DA -&gt; address 0x00200000, status 0
+
+6. DA stage 1 starts XML channel after ~0.55 s
+   Magic 0xFEEEEEEF frames, datatype 1, XML CMD:* + &quot;OK&quot; acknowledgements
+   CMD:SET-RUNTIME-PARAMETER -&gt; OK
+   CMD:HOST-SUPPORTED-COMMANDS -&gt; OK
+   CMD:NOTIFY-INIT-HW -&gt; takes ~10.6 s, initializes UFS, then OK
+   CMD:SET-HOST-INFO -&gt; OK
+   CMD:BOOT-TO -&gt; downloads DA stage 2, 0x50844 bytes (329,796)
+     4096-byte blocks, each acknowledged with &quot;OK@0&quot;
+
+7. DA stage 2 (the V6 XML DA) starts
+   CMD:SET-RUNTIME-PARAMETER -&gt; ERR!UNSUPPORTED
+   CMD:HOST-SUPPORTED-COMMANDS -&gt; ERR!UNSUPPORTED
+   CMD:NOTIFY-INIT-HW -&gt; OK (message &quot;Unsupported command.&quot;)
+   CMD:SET-HOST-INFO -&gt; OK
+   CMD:GET-SYS-PROPERTY DA.SLA -&gt; &lt;item key=&quot;DA.SLA&quot;&gt;DISABLED&lt;/item&gt;
+   CMD:GET-HW-INFO -&gt; UFS, 4 GiB RAM, battery 4200 mV
+   CMD:WRITE-PARTITIONS -&gt; flash_list contains only logo_a -&gt; logo.bin
+</code></pre>
+<p>DA2 then flashes <code>logo_a</code>:</p>
+<pre><code class="language-text">   CMD:WRITE-PARTITIONS, scatter XML declared length 114,262 bytes
+   DA checks FILE-SYS-OPERATION EXISTS for:
+      logo-verified.bin -&gt; NOT-EXISTS
+      logo.sig          -&gt; NOT-EXISTS
+   CMD:DOWNLOAD-FILE logo.bin (0x1CDAD0 bytes)
+   CMD:WRITE-PARTITIONS logo_a
+   CMD:END   -&gt; OK
+   CMD:REBOOT -&gt; OK          (capture ends ~66.9 s)
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li>The capture was taken with Windows USBPcap; the pcap itself truncates large
+payloads to 65,508 bytes, but the DA1 and DA2 XML payloads were fully
+reassembled from their block framing.</li>
+<li>The DA1 serial number in <code>SET-HOST-INFO</code> is <code>20251221T161354</code>
+(BROM capture: same host, the earlier run).</li>
+<li>The flash writes only <code>logo_a</code>; no partition-table, RPMB, eFuse, <code>seccfg</code>,
+unlock or bootloader-config write happens.</li>
+<li><code>CMD:SECURITY-SET-FLASH-POLICY</code> and <code>CMD:SECURITY-SET-ALLINONE-SIGNATURE</code>
+are never sent.</li>
+</ul>
+<h2 id="s01-is-this-an-authorized-exploit-free-flash-question-2">Is this an authorized, exploit-free flash? (question 2)</h2>
+<p>Yes. The evidence for an intended, authorized path:</p>
+<ol>
+<li><strong>DAA was active and passed.</strong> Host sent the 2256-byte (<code>0x8D0</code>) blob
+starting with <code>MMM\x01 ... FILE_INFO</code>, the standard <code>auth_sv5.auth</code> format
+(identical to the separately uploaded <code>auth_sv5.auth</code>, sha256
+<code>f75f4387...1f6c34</code>). BROM replied <code>0xDA30</code> then status <code>0</code>. DA1 was sent
+with <code>0xD7</code> with a 256-byte signature length <code>0x100</code>; the device accepted and
+allowed <code>0xD5 JUMP_DA</code>.</li>
+<li><strong>BROM SLA was active and passed.</strong> Device issued a 16-byte challenge and the
+host spent ~7.3 s computing a 256-byte signature with the entropy of a real
+RSA signature (not a dummy). BROM returned status <code>0</code>.</li>
+<li><strong>Session order is normal</strong>: preloader mass-storage polling -&gt; BROM
+enumeration -&gt; handshake -&gt; policy queries -&gt; auth -&gt; DA upload. No pre-auth
+BROM memory write, no malformed control transfer, no vendor-request abuse,
+no BROM register-access command <code>0xDA</code>.</li>
+<li><strong>No known exploit artifacts:</strong>
+<ul>
+<li>No <code>CMD:SECURITY-SET-ALLINONE-SIGNATURE</code> -&gt; no HeapBait pattern.</li>
+<li>No crafted <code>BOOT-TO</code> into a DA1 memory address, no <code>DA_HASH_MISMATCH</code>
+retry loop, no repeated boot. There is exactly one direct <code>BOOT-TO</code> to
+<code>0x40000000</code> downloading a normal <code>0x50844</code>-byte DA2 -&gt; rules out the
+Carbonara pattern.</li>
+<li>No DA extension loading after DA2 starts.</li>
+<li>No Kamakiri <code>0xE0</code> path (see <code>02</code>/<code>04</code>).</li>
+</ul>
+</li>
+<li>The flash result itself (logo_a written from logo.bin) is expected for an
+intentional flashing-tool run.</li>
+</ol>
+<h2 id="s01-code-flashpre-pcapng-code-preloader-da2-path-full-timeline-capture"><code>FLASHpre.pcapng</code> — preloader/DA2 path, full timeline [CAPTURE]</h2>
+<p>This is a <strong>separate, later session</strong> (different firmware folder, different
+partition, different host timestamp). It starts at the DA2 stage, not at BROM:</p>
+<pre><code class="language-text">H&gt; CMD:HOST-SUPPORTED-COMMANDS
+D&gt; CMD:START
+H&gt; CMD:BOOT-TO src=MEM://0x5fe3ce0:0x50844           &lt;- straight to DA2 (0x50844 B)
+D&gt; CMD:OK
+H&gt; CMD:SET-HOST-INFO  (timestamp 20251221T161354, AO.BOOT-MODE=1)
+D&gt; CMD:OK
+H&gt; CMD:GET-SYS-PROPERTY DA.SLA
+D&gt; CMD:END  res=OK  msg=...DISABLED...
+H&gt; CMD:GET-HW-INFO
+D&gt; CMD:END  res=OK
+H&gt; CMD:WRITE-PARTITIONS  src=D:\Oprek\OS1.0.3ULUIDXM-M5_RepairFWKit\images\MT6789_Android_scatter.xml
+D&gt; CMD:START
+D&gt; CMD:START
+...
+   CMD:DOWNLOAD-FILE pi_img.bin
+   CMD:WRITE-PARTITIONS pi_img_a
+   CMD:END  -&gt; OK
+   CMD:REBOOT -&gt; OK
+</code></pre>
+<p>Meaning of the differences:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th><code>flash.pcapng</code> (BROM)</th>
+<th><code>FLASHpre.pcapng</code> (preloader)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start point</td>
+<td>BROM, full chain</td>
+<td>DA2 only, <code>BOOT-TO src=MEM://0x5fe3ce0:0x50844</code></td>
+</tr>
+<tr>
+<td>BROM <code>0xE2</code> DAA</td>
+<td>sent and verified</td>
+<td>not applicable (BROM already handed off)</td>
+</tr>
+<tr>
+<td>BROM <code>0xE3</code> SLA</td>
+<td>challenge + 256-byte RSA signature</td>
+<td><strong>not on the wire at all</strong></td>
+</tr>
+<tr>
+<td>DA1 stage</td>
+<td>present (0x69c04)</td>
+<td>skipped</td>
+</tr>
+<tr>
+<td>DA2</td>
+<td>0x50844, <code>DA.SLA=DISABLED</code></td>
+<td>0x50844, <code>DA.SLA=DISABLED</code></td>
+</tr>
+<tr>
+<td>Host firmware folder</td>
+<td><code>OS1.0.7.0.ULUIDXM</code></td>
+<td><code>OS1.0.3ULUIDXM-M5_RepairFWKit</code></td>
+</tr>
+<tr>
+<td>Partition written</td>
+<td><code>logo_a</code> (<code>logo.bin</code>)</td>
+<td><code>pi_img_a</code> (<code>pi_img.bin</code>)</td>
+</tr>
+<tr>
+<td>Image signature check</td>
+<td><code>logo-verified.bin</code>, <code>logo.sig</code> NOT-EXISTS, written anyway</td>
+<td>no <code>pi_img.sig</code>, no verified-file check, written anyway</td>
+</tr>
+<tr>
+<td>Host timestamp</td>
+<td>20251221T161354</td>
+<td>20251221T161354 (second run in the same session)</td>
+</tr>
+</tbody>
+</table>
+<p>Conclusion: the preloader capture shows the <strong>same DA stack and same absence of
+DA-level authentication</strong>, but with BROM SLA and DAA <em>not</em> involved at all,
+because the session began in the preloader's download mode. The security
+consequence is in <code>03</code> and <code>04</code>: preloader download mode enforces DAA only
+(the preloader verifies DA1/DA2) and performs no host authentication.</p>
+<h2 id="s01-how-accurate-is-mtkclient-s-v6-sla-knowledge">How accurate is mtkclient's V6 / SLA knowledge?</h2>
+<p>Checked against upstream <code>bkerler/mtkclient</code> at commit
+<code>f591dcffa90684ea6e6973c373dd06a8a0a5c640</code> (2026-11-25) and public write-ups
+(see <code>06-references.md</code>).</p>
+<p><strong>Accurate for this capture</strong></p>
+<ul>
+<li>V6 detection path (<code>MTK_DA_v6</code> loader header -&gt; XML mode) and the two-stage
+design.</li>
+<li>BROM handshake, <code>GET_HW_CODE</code>, <code>GET_SOC_ID</code>, <code>GET_TARGET_CONFIG</code> bit decoding,
+and <code>SEND_AUTH</code> framing (<code>0xE2</code>, 2256-byte length, <code>0xDA30</code> reply).</li>
+<li><code>SEND_DA</code> (<code>0xD7</code>) field order and big-endian encoding, <code>JUMP_DA</code> (<code>0xD5</code>),
+upload size/address handling.</li>
+<li>XML transport framing (<code>0xFEEEEEEF</code>, datatype, length, <code>OK</code> acks), stage-2
+<code>BOOT-TO</code>, <code>DA.SLA</code> property parsing and the <code>DISABLED</code> path.</li>
+<li>Treats BROM SLA and DA XML SLA as separate decisions.</li>
+</ul>
+<p><strong>Not accurate for this capture</strong></p>
+<ul>
+<li><strong>BROM <code>0xE3</code> response framing</strong>: mtkclient's <code>handle_sla()</code> writes the
+response length little-endian, while the real host sends big-endian
+<code>00 00 01 00</code>. It also reads the final status as 4 bytes, while this BROM
+returns a 2-byte <code>0000</code>. As written, mtkclient's BROM SLA exchange would
+desynchronize against this capture.</li>
+<li><strong>DA XML SLA command set</strong>: mtkclient's <code>xml_lib.py</code> assumes DA-level SLA uses
+<code>CMD:SECURITY-SET-FLASH-POLICY</code> with a 256-byte signature. The DA2 payload in
+this capture advertises only <code>CMD:SECURITY-SET-ALLINONE-SIGNATURE</code> among its
+security commands, and never uses either because <code>DA.SLA=DISABLED</code>.</li>
+<li><strong>&quot;V6&quot; does not imply &quot;DA SLA enabled&quot;</strong>: this capture has BROM SLA enabled
+(<code>0xE7</code>) but DA XML SLA disabled. mtkclient issue #364 shows other V6 devices
+with DA SLA enabled.</li>
+<li>In <code>mtk_preloader.py</code> the non-BROM <code>handle_sla</code> branch returns <code>True</code> without
+sending anything (lines 858-859); target-config bit meanings are at
+lines 675-702. This matches the observed preloader capture (no SLA on wire).</li>
+</ul>
+<h2 id="s01-quot-all-in-one-signature-quot-what-it-is">&quot;ALL-IN-ONE signature&quot; — what it is</h2>
+<p>In the V6 XML DA protocol, <code>CMD:SECURITY-SET-ALLINONE-SIGNATURE</code> sends the DA a
+single signature bundle: one file carrying cryptographic signatures covering
+many or all partitions, so the DA can authenticate downloaded images during
+flashing without requesting a signature for each image. It is the V6 DA's
+image-authentication mechanism (alongside <code>CMD:SECURITY-SET-FLASH-POLICY</code> used
+by other V6 DA builds).</p>
+<p>Facts for this device:</p>
+<ul>
+<li>DA2's <code>HOST-SUPPORTED-COMMANDS</code> lists <code>CMD:SECURITY-SET-ALLINONE-SIGNATURE</code>
+[CAPTURE].</li>
+<li>It is <strong>never invoked</strong> in either capture; DA2 reports <code>DA.SLA=DISABLED</code>
+[CAPTURE].</li>
+<li>The DA's image-verification check for the flashed images returns
+<code>NOT-EXISTS</code> (<code>logo-verified.bin</code>, <code>logo.sig</code>), and the write still succeeds
+[CAPTURE].</li>
+<li>The lack of any ALLINONE command in the capture is also why the session is
+not a HeapBait run (HeapBait is a public V6 DA vulnerability that lives in
+the ALL-IN-ONE/DA2 signature parsing path; see <code>06-references.md</code>).</li>
+</ul>
+
+</section>
+<section class="doc" id="s02">
+<p class="doclabel">02 — MT6789 BootROM structure and internals</p>
+<p>All addresses are addresses inside the 128 KiB BootROM image
+(<code>mt6789.bootrom.bin</code>, sha256 <code>fa847757...f27b687</code>) or the BootROM's SRAM
+working area, which is where the ROM code itself accesses them. The image was
+mapped flat at <code>0x0</code> (Thumb) in a Unicorn harness together with SRAM
+<code>0x100000..</code> and the <code>0x10000000</code> peripheral windows (<code>/tmp/brom_emu_test.py</code>).</p>
+<h2 id="s02-1-image-facts-file">1. Image facts [FILE]</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Size</td>
+<td>131,072 bytes (128 KiB)</td>
+</tr>
+<tr>
+<td>SHA-256</td>
+<td><code>fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687</code></td>
+</tr>
+<tr>
+<td>Provenance</td>
+<td><code>Zenofex/SoC-BootROMs</code> repository, <code>mediatek/mt6789.bootrom.bin</code></td>
+</tr>
+<tr>
+<td>Sibling baseline</td>
+<td><code>mediatek/</code> folder of the same repo: MT6739..MT6895 dumps (13 used for diffing)</td>
+</tr>
+<tr>
+<td>Closest sibling</td>
+<td>MT6855: 63 % identical bytes, same SRAM flag addresses and dispatcher</td>
+</tr>
+</tbody>
+</table>
+<p>The ROM is a normal MTK BootROM image: handshake/protocol loop, command
+dispatcher, download-agent load/jump, SLA/DAA authentication, memory protection,
+and the &quot;LD&quot; (load/download-mode) block. It has no header; the code runs directly
+from the mapped base.</p>
+<h2 id="s02-2-sram-working-set-bootrom-variables-static-emu">2. SRAM working set (BootROM variables) [STATIC]/[EMU]</h2>
+<table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x102c00</code> region</td>
+<td>0x224-byte decompressed init block taken from ROM <code>0x15d5c</code></td>
+</tr>
+<tr>
+<td><code>0x102c10</code></td>
+<td>table entry written by <code>0x1004(4, 0, total_size, buf)</code> at <code>0x64e2</code> (E0/E8 parse, before the verify result is checked)</td>
+</tr>
+<tr>
+<td><code>0x102c70</code></td>
+<td>&quot;chunk5 verified&quot; 16-byte object (set by <code>0xE2</code>-verified path)</td>
+</tr>
+<tr>
+<td><code>0x102cf4</code></td>
+<td>pass marker; MMM verify success requires <code>0x66556655</code> here</td>
+</tr>
+<tr>
+<td><code>0x102d24..0x102d4c</code></td>
+<td>five LD magic constants (checked by the <code>0xFA</code>/LD block)</td>
+</tr>
+<tr>
+<td><code>0x102dd4</code></td>
+<td>hardware register read in the <code>0xD6</code> handler (literal at <code>0xfa6a</code>)</td>
+</tr>
+<tr>
+<td><code>0x102ddc</code></td>
+<td><strong>SLA passed</strong> flag (set only after <code>0x8e7e</code> verifies the E3 response)</td>
+</tr>
+<tr>
+<td><code>0x102e0e</code></td>
+<td><strong>write-seen</strong> one-shot flag; set only by <code>0xD2/0xD3/0xD4</code> (<code>0xf7de</code>) or a <code>0xDA</code> write (<code>0xf9d4</code>)</td>
+</tr>
+<tr>
+<td><code>0x102e0f</code></td>
+<td><code>0xE0</code>/<code>0xE8</code> state byte</td>
+</tr>
+<tr>
+<td><code>0x102e10</code></td>
+<td><code>0xE2</code> state byte</td>
+</tr>
+<tr>
+<td><code>0x102e11</code></td>
+<td><code>0xE3</code> state byte</td>
+</tr>
+<tr>
+<td><code>0x102e12</code></td>
+<td><code>0xE5</code> state byte</td>
+</tr>
+<tr>
+<td><code>0x102200..0x102640</code></td>
+<td><code>0xE5</code> receive buffer, capacity <code>0x440</code></td>
+</tr>
+<tr>
+<td><code>0x100a00</code></td>
+<td>scratch buffer used by the download commands; wiped with <code>0x44</code> on the <code>0xE0</code>/<code>0xE8</code> failure path</td>
+</tr>
+<tr>
+<td><code>0x103024</code></td>
+<td>line-coding/state struct; writes land in <code>0x103030..0x103036</code> (verified in emulation: 7 bytes changed)</td>
+</tr>
+<tr>
+<td><code>0x103080..0x1030af</code></td>
+<td>authentication state block; <strong>every</strong> failure path <code>memset</code>s it to zero</td>
+</tr>
+<tr>
+<td><code>0x103094</code></td>
+<td>SLA &quot;override&quot; word, bit0 (see <code>04</code>)</td>
+</tr>
+<tr>
+<td><code>0x1033d4</code>, <code>0x1033e4</code></td>
+<td>session tokens returned by <code>0xE1</code>/<code>0xE7</code>/<code>0xE6</code> (RC_INIT class)</td>
+</tr>
+<tr>
+<td><code>0x103404..0x1034f8</code></td>
+<td>another zeroed state block (memset on certain paths)</td>
+</tr>
+<tr>
+<td><code>0x106bc4</code></td>
+<td>slot descriptor table (64 + 0x94 type-1 slot)</td>
+</tr>
+<tr>
+<td><code>0x101500</code></td>
+<td>chunk pointer returned by the E0/E8 MMM parser (<code>0x105ac</code>)</td>
+</tr>
+<tr>
+<td><code>0x11002008</code></td>
+<td>UART1 enable register (written by <code>0xDB</code>/<code>0xDC</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s02-3-boot-flow-control-and-dispatcher-static">3. Boot flow control and dispatcher [STATIC]</h2>
+<ul>
+<li><code>0x11a9e</code> (scan+verify wrapper), called unconditionally at <code>0xe89c</code>, runs
+<strong>before</strong> the protocol loop at <code>0x101e8</code> is entered.</li>
+<li>Slot descriptors at <code>0x106bc4</code>: field <code>[+0xd]</code> = state, <code>[+0xe]</code> = status,
+<code>[+0x1c]</code>/<code>[+0x30]</code> = load offset/size basis.
+<ul>
+<li>Scanner <code>0x10a06</code> sets state 3 / status 0.</li>
+<li>Verifier <code>0x11598</code> always ends at <code>0x1179a</code>, setting state 4 and status =
+result code; failures are <code>&gt;= 0xff</code> (e.g. <code>0x7027</code>, <code>0x103d</code>). Every
+verification error path goes through <code>0x11760</code> -&gt; <code>0x1179a</code>, no early
+return.</li>
+<li>Jump helper <code>0x11ca0</code> -&gt; <code>0x11b94</code>: requires the type-1 slot
+<code>0x106bc4+0x94</code> to have <code>[+0xd] &gt;= 4</code> and <code>[+0xe] &lt; 0xff</code>, then jumps to
+<code>[desc+0x1c] + [desc+0x30]</code>.</li>
+</ul>
+</li>
+<li>Dispatcher jump table for <code>0xD6..0xDD</code> at <code>0x10374</code>.</li>
+<li>Jump helper to a loaded address: <code>0xE2EE(0x201100, 1)</code> (seen in the <code>0xD6</code>
+emulation).</li>
+</ul>
+<h3 id="s02-command-handlers-located">Command handlers located</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Address</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xD2</code>/<code>0xD3</code>/<code>0xD4</code></td>
+<td>write path around <code>0xf7de</code></td>
+<td>sets <code>0x102e0e</code> (write-seen); <code>0xD4</code> = write32</td>
+</tr>
+<tr>
+<td><code>0xD5</code>/<code>0xDE</code> JUMP_DA</td>
+<td><code>0xfb9a</code> (on MT6855; equivalent on MT6789)</td>
+<td>checks <code>[0x102ddc]</code> (SLA passed) directly, no write flag escape</td>
+</tr>
+<tr>
+<td><code>0xD6</code> jump to preloader</td>
+<td><code>0xfa60</code>, checks at <code>0xfa74</code> and <code>0xfabe</code></td>
+<td>SLA enforced only if write-seen (see below)</td>
+</tr>
+<tr>
+<td><code>0xD7</code> SEND_DA</td>
+<td><code>0xfca0</code></td>
+<td>checks <code>[0x102ddc]</code></td>
+</tr>
+<tr>
+<td><code>0xD8</code> GET_TARGET_CONFIG</td>
+<td><code>0xff10</code></td>
+<td>bits per table in <code>01</code></td>
+</tr>
+<tr>
+<td><code>0xDB</code>/<code>0xDC</code> UART1_EN</td>
+<td>—</td>
+<td>writes <code>0x11002008</code></td>
+</tr>
+<tr>
+<td><code>0xE0</code>/<code>0xE8</code></td>
+<td><code>0xfd62</code>, <code>0x63d4</code></td>
+<td>MMM parser, <strong>no SLA check</strong> (see <code>04</code>)</td>
+</tr>
+<tr>
+<td><code>0xE1</code>, <code>0xE6</code>, <code>0xE7</code></td>
+<td>—</td>
+<td>info commands, return session tokens at <code>0x1033d4</code>/<code>0x1033e4</code>; <code>0xE5</code> compares host values against these tokens (fuse-gated)</td>
+</tr>
+<tr>
+<td><code>0xE2</code> SEND_AUTH</td>
+<td>—</td>
+<td>verifies the 2256-byte auth blob; on success sets the chunk5 object at <code>0x102c70</code></td>
+</tr>
+<tr>
+<td><code>0xE3</code> SLA</td>
+<td>—</td>
+<td>requires E2-verified <code>[0x102c70]</code>, length <code>0x80</code>/<code>0x100</code>, buffer <code>0x100</code>; sets <code>[0x102ddc]=1</code> only after <code>0x8e7e</code> verifies; <code>0xD5</code>/<code>0xDE</code>/<code>0xDF</code>/<code>0xD7</code> all check that flag</td>
+</tr>
+<tr>
+<td><code>0xE5</code></td>
+<td><code>0x100ae</code>; parser <code>0x7186</code>; TLV scanner <code>0x10534</code></td>
+<td>see parser notes below</td>
+</tr>
+<tr>
+<td><code>0xDA</code> register access</td>
+<td>—</td>
+<td>absent from both captures</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s02-4-the-code-0xd6-code-gate-verified-byte-for-byte-static-emu-hw">4. The <code>0xD6</code> gate (verified byte-for-byte) [STATIC]/[EMU]/[HW]</h2>
+<p>Disassembly shape at <code>0xfa60</code> (simplified, literals verified from the image):</p>
+<pre><code>0xfa60  handler 0xD6 (jump to preloader)
+0xfa68  ldrb r0,[p_hwreg]          ; p_hwreg = 0x102dd4  (literal @0xfa6a)
+0xfa74  bl   0x5b54                 ; &quot;is SLA required?&quot;  (E1-style check)
+        ldr  r6,[pc,#...]   ; 0xfa78 -&gt; 0x102ddc   (SLA passed flag)
+        ldr  r7,[pc,#...]   ; 0xfa7e -&gt; 0x102e0e   (write-seen flag)
+        cbz  r0, 0xfa8e             ; SLA not required -&gt; allow
+        ldrb r0,[r6]; cbnz r0,0xfa8e ; SLA passed -&gt; allow
+        ldrb r0,[r7]; cbz  r0,0xfa8e ; no write seen -&gt; allow
+        -&gt; status 0x1d0d             ; deny (this is the gate)
+0xfa8e  ldr r0,[pc,#...] -&gt; 0x102c70 ; ... continues with slot/jump checks
+0xfabe  second check of the same condition
+</code></pre>
+<p>Literal-pool resolution run for this report (<code>python3</code> against the dump):</p>
+<pre><code>0xfa78 r6 -&gt; 0x102ddc
+0xfa7e r7 -&gt; 0x102e0e
+0xfa8e r0(ptr) -&gt; 0x102c70
+0xfa6a r0(hwreg) -&gt; 0x102dd4
+</code></pre>
+<p>So the exact rule is:</p>
+<pre><code>reject 0x1d0d  if  0x5b54() != 0  &amp;&amp;  byte[0x102ddc] == 0  &amp;&amp;  byte[0x102e0e] != 0
+</code></pre>
+<ul>
+<li><code>0x5b54()</code> = &quot;this device requires SLA&quot;. It returns <code>0</code> if <code>[0x103094]</code> bit0
+is set (emulated: eFuse bit3 -&gt; 1; seeded override -&gt; 0).</li>
+<li><code>0x102e0e</code> is set only by <code>0xD2/0xD3/0xD4</code> (<code>0xf7de</code>) or a <code>0xDA</code> write
+(<code>0xf9d4</code>).</li>
+<li>Sibling commands <code>0xD7</code> (<code>0xfca0</code>) and <code>0xD5</code>/<code>0xDE</code> (<code>0xfb9a</code>) check the SLA
+flag <code>[0x102ddc]</code> directly with no write-flag escape.</li>
+</ul>
+<p>Emulation results [EMU] (Unicorn, real ROM bytes, exit 0):</p>
+<table>
+<thead>
+<tr>
+<th>Sequence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pre-SLA, no write, resolvable boot slot</td>
+<td><code>0xE2EE(0x201100, 1)</code> called -&gt; jumps</td>
+</tr>
+<tr>
+<td>pre-SLA, one write via <code>0xD4</code></td>
+<td>status <code>0x1d0d</code>, no jump</td>
+</tr>
+<tr>
+<td>post-SLA (flag set), write seen</td>
+<td>jumps</td>
+</tr>
+<tr>
+<td>no boot slot</td>
+<td>status <code>0x1007</code></td>
+</tr>
+</tbody>
+</table>
+<p>Why it is not a BROM bypass: the jump target is descriptor-derived and only
+reachable for a slot that scan+verify already turned into state 4 (status 0),
+i.e. the already-verified preloader. The earlier stale-stack concern (jump to an
+uninitialised <code>[sp+4]</code>) is not reachable because every scanned slot moves from
+state 3 to state 4 before the protocol loop starts.</p>
+<h2 id="s02-5-memory-protection-policy-static-emu">5. Memory protection (policy) [STATIC]/[EMU]</h2>
+<p>Functions: <code>0xe044</code> (range/permission check, rejects zero-length/wrap),
+<code>0xf700</code> (enforcement point; confirms host writes pre-SLA are limited to RGU +
+<code>security_ao</code>), <code>0xf6d6</code> (refuses writes inside DA regions), exclusion table
+<code>0x109d8</code>, deny list <code>0x19f</code> (address-range table, shared across
+MT6739..MT6895).</p>
+<p>Emulation results [EMU]:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Pre-SLA write result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x100a00</code> (SRAM scratch)</td>
+<td><code>0x1d02</code> denied</td>
+</tr>
+<tr>
+<td>eFuse window <code>0x11c10000</code></td>
+<td><code>0x1d02</code></td>
+</tr>
+<tr>
+<td>DRAM <code>0x200000</code></td>
+<td><code>0x1d02</code></td>
+</tr>
+<tr>
+<td><code>0x1001a110</code> (past the window)</td>
+<td><code>0x1d02</code></td>
+</tr>
+<tr>
+<td>RGU <code>0x10007000</code></td>
+<td>allowed</td>
+</tr>
+<tr>
+<td><code>security_ao</code> <code>0x1001a080</code> / <code>0x1001a098</code> / <code>0x1001a0f0</code></td>
+<td>allowed (byte-masked)</td>
+</tr>
+</tbody>
+</table>
+<p>So before SLA, host writes can only reach the RGU/WDT window and the
+<code>security_ao</code> range <code>0x1001a080..0x1001a10f</code>.</p>
+<h2 id="s02-6-code-security-ao-code-window-code-0x1001a080-0x1001a10f-code-static">6. <code>security_ao</code> window (<code>0x1001a080..0x1001a10f</code>) [STATIC]</h2>
+<table>
+<thead>
+<tr>
+<th>Address</th>
+<th>What it is</th>
+<th>Effect on security state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x1001a080</code></td>
+<td>&quot;LD magic&quot; (download entry)</td>
+<td>only delays or hangs boot. Hang path: <code>0xdcd4(0xffff0000)</code> -&gt; <code>blx 0x14410</code> -&gt; self-loop. Needs RAM <code>0x102d24..0x102d4c</code> to match five constants; that range is in the <code>0x19f</code> deny list, and the <code>0xde1a</code> blob zeroes it. no pre-SLA host write reaches it</td>
+</tr>
+<tr>
+<td><code>0x1001a08c</code>, <code>0x1001a090</code></td>
+<td>reboot-reason registers (magic <code>BRST</code>, <code>STOP</code>, RS counter), handled by <code>0xe500</code></td>
+<td>DoS only (reboot/stop)</td>
+</tr>
+<tr>
+<td><code>0x1001a098</code></td>
+<td>L3CF fuse-override for a cache/memory-map setting (<code>0x120f6</code>, <code>0xe1d4</code>)</td>
+<td>exposes no new address range in restricted mode</td>
+</tr>
+<tr>
+<td><code>0x1001a0f0</code></td>
+<td>pool size / similar</td>
+<td>no security effect</td>
+</tr>
+<tr>
+<td><code>0x1001a110</code></td>
+<td>first address outside the window</td>
+<td>denied (<code>0x1d02</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The four ROM readers of this window only affect delay, timeout and a pool size,
+not SLA state.</p>
+<h2 id="s02-7-efuses-and-boot-configuration-static-emu">7. eFuses and boot configuration [STATIC]/[EMU]</h2>
+<ul>
+<li>eFuse window <code>0x11c10000</code> (read via <code>0xD1</code> path); emulated read of eFuse bit3
+changes the <code>0x5b54</code> override result.</li>
+<li><code>0x11c10120</code> bits 8/9 and <code>0x11c10260+0x20</code>: new MT6789 fuse bits feeding
+only boot/hardware init.</li>
+<li><code>0x11c10130</code> bits 1 and 10: feed the <code>0xf65e</code> / <code>0xf622</code> target-config
+predicates (the <code>0x40</code> and <code>0x20</code> bits).</li>
+<li>The <code>0xD8</code> bit checks call <code>0x5b22</code> (SBC), <code>0x5b54</code> (SLA), <code>0x5b7a</code> (DAA),
+<code>0x6f5c</code>/<code>0x6f30</code>, <code>0xf622</code>, <code>0xf65e</code>, <code>0xf69a</code>.</li>
+</ul>
+<h2 id="s02-8-crypto-helpers-static">8. Crypto helpers [STATIC]</h2>
+<table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x8e7e</code></td>
+<td>RSA signature verify (called by E3 and MMM verify paths)</td>
+</tr>
+<tr>
+<td><code>0x8f2a</code></td>
+<td>hash routine used by the MMM path; length comes from a header field and can be up to ~2 GB (see <code>04</code>)</td>
+</tr>
+<tr>
+<td><code>0x157dc</code>, <code>0x157e0</code></td>
+<td>root key pointers used by MMM verify modes 1/2/3/5</td>
+</tr>
+<tr>
+<td><code>0x8e7e</code>/<code>0x11598</code></td>
+<td>E3 response verify and DA/slot verify respectively</td>
+</tr>
+<tr>
+<td><code>0x1004</code></td>
+<td>table/region registration helper; called by MMM parse at <code>0x64e2</code> <strong>before</strong> verify result is checked</td>
+</tr>
+</tbody>
+</table>
+<p>Anti-tamper constants shared with MT6855 include <code>c5ac53b7...</code> (per the
+cross-dump diff).</p>
+<h2 id="s02-9-parser-notes-text-code-0xe5-code-binary-code-0xe0-code-code-0xe8-code-static-emu">9. Parser notes (text <code>0xE5</code>, binary <code>0xE0</code>/<code>0xE8</code>) [STATIC]/[EMU]</h2>
+<h3 id="s02-code-0xe5-code-tlv-text-command"><code>0xE5</code> (TLV text command)</h3>
+<ul>
+<li>Handler <code>0x100ae</code> -&gt; parser <code>0x7186</code> -&gt; TLV scanner <code>0x10534</code>.</li>
+<li>Receive buffer <code>0x102200..0x102640</code>, capacity <code>0x440</code>; the TLV value length
+is capped at <code>0x400</code> per element so the scanner stays inside the buffer.</li>
+<li>The only edge found is a 4-byte out-of-bounds <strong>read</strong> at <code>0x102640</code> when a
+top-level TLV has value length 0 with a declared total larger than <code>0x440</code>
+(status <code>0x705b</code>). No write primitive.</li>
+<li>Status codes seen: <code>0x7056</code>, <code>0x705a</code>, <code>0x705b</code>.</li>
+<li>Host values are compared against the session tokens (<code>0x1033d4</code>/<code>0x1033e4</code>,
+fuse-gated); no root key leak, no policy effect.</li>
+</ul>
+<h3 id="s02-code-0xe0-code-code-0xe8-code-mmm-binary-blob-pre-sla"><code>0xE0</code> / <code>0xE8</code> (MMM binary blob, pre-SLA)</h3>
+<ul>
+<li>Handlers <code>0xfd62</code> / <code>0x63d4</code>. There is <strong>no SLA check</strong> and the parser trusts
+declared lengths.</li>
+<li>A crafted header is accepted; <code>0x105ac</code> returns a chunk pointer at <code>0x101500</code>
+outside the <code>0xB00</code>-byte received buffer, and <code>0x8f2a</code> will hash up to ~2 GB
+from it. Expected outcome is a Data Abort / reset (DoS inside BROM mode), not
+a controlled write. Not present in either capture. <code>0xE2</code> bounds its size.</li>
+<li>Older dumps (MT6853, CoolDUp <code>mt6853.dat</code>) show the same <code>E0/E8</code> failure path
+wiping <code>0x100a00</code> with <code>0x44</code> -&gt; this is shared basecode, not a V6 regression.</li>
+<li>Verify modes: 0 and 4 return error <code>0x6017</code>; modes 1, 2, 3, 5 hash + RSA
+verify against the root key pointers <code>0x157dc</code>/<code>0x157e0</code>; pass requires
+<code>verify() == 0</code> <strong>and</strong> marker <code>0x102cf4 = 0x66556655</code>.</li>
+<li>Related offsets: mode-2 offsets at <code>0x61e6</code>, <code>chunk4+0x40</code>; the verifier is
+<code>0x11598</code>/<code>0x1179a</code>; the parser registers the chunk with <code>0x1004(4, 0, total_size, buf)</code> at <code>0x64e2</code> before the verify result is checked, so a
+failed unauthenticated parse still writes an entry into the table at
+<code>0x102c10</code>.</li>
+<li>Sub-parsers <code>0x5c2e</code>, <code>0x6fe8</code>, <code>0x12168</code> (pre-verify E0/E8) were <strong>not</strong>
+fuzzed (open item).</li>
+</ul>
+<h2 id="s02-10-older-generation-comparison-13-brom-dumps-file-emu">10. Older-generation comparison (13 BROM dumps) [FILE]/[EMU]</h2>
+<ul>
+<li>MT6789 vs MT6855: 63 % identical bytes; same SRAM flag addresses
+(<code>0x102ddc</code> SLA, <code>0x102e0e</code> write-seen, <code>0x102c70</code> chunk5), same anti-tamper
+constants, same dispatcher shape.</li>
+<li><code>0xD6</code> write-seen gate is old: MT6855 (<code>0xfb9a</code>), MT6895 (<code>0xe258</code>) and
+MT6768 (<code>0xc65c</code>) share the same three-test shape (<code>sla_required &amp;&amp; !sla_flag &amp;&amp; write_seen -&gt; 0x1d0d</code>) on their own SRAM pairs. It dates to at
+least MT6768, so this is not a &quot;v6 regression&quot;.</li>
+<li>Memory policy (<code>0x19f</code> table) is shared across MT6739..MT6895; no weaker gate
+exists in any sibling.</li>
+<li>The <code>0xFA</code>/LD block exists only in MT6789 and MT6855.</li>
+<li>New fuse bits (<code>0x11c10120</code> bits 8/9, <code>0x11c10260+0x20</code>) feed only
+boot/hardware init.</li>
+<li>Older public exploit primitives (register access <code>0xDA</code>, Kamakiri <code>0xE0</code>
+path) do not reproduce on the MT6789 ROM bytes.</li>
+</ul>
+
+</section>
+<section class="doc" id="s03">
+<p class="doclabel">03 — Secure boot chain and authentication mechanism on this device</p>
+<h2 id="s03-chain-overview">Chain overview</h2>
+<pre><code class="language-text">            (immutable, in SRAM/ROM)                 (flash partition, preloader)
+  +-----------------------+   0xD6 jump to      +--------------------------+
+  |  BootROM (MT6789)     |  verified slot ---&gt; |  Preloader (production)  |
+  |  - scan+verify slots  |                     |  - USBDL removed         |
+  |  - DAA (0xE2)         |                     |  - normal boot: UFS -&gt;   |
+  |  - SLA (0xE3)         |                     |    tee / Android         |
+  |  - memory policy      |                     |  - download mode:        |
+  +-----------+-----------+                     |    accepts signed DA     |
+              |                                 +-------------+------------+
+              | 0xD7 SEND_DA / 0xD5 JUMP_DA                   | (preloader capture)
+              v                                               v
+  +-----------------------+   XML BOOT-TO       +--------------------------+
+  |  DA stage 1 (DA1)     | ------------------&gt; |  DA stage 2 (DA2, XML)   |
+  |  signed by OEM DA key |   0x50844 bytes     |  DA.SLA = DISABLED       |
+  +-----------------------+                     |  writes partitions       |
+                                                +-------------+------------+
+                                                              |
+                                                              v
+                                                  OS verified boot (not captured)
+</code></pre>
+<p>The chain is &quot;BootROM verifies what runs next; what runs next verifies the
+layer after it&quot;. Authentication of the <strong>host</strong> (SLA) exists only in BootROM on
+this device.</p>
+<h2 id="s03-layer-by-layer">Layer by layer</h2>
+<h3 id="s03-1-bootrom">1. BootROM</h3>
+<ul>
+<li>Before entering the USB protocol loop (<code>0x101e8</code>), the ROM runs its
+scan+verify wrapper (<code>0x11a9e</code>, called at <code>0xe89c</code>) over its boot slots
+(<code>0x106bc4</code>). Only a slot that reaches state 4 / status 0 can be jumped to.</li>
+<li>Host-facing authentication:
+<ul>
+<li><strong>DAA</strong> (<code>0xE2</code>): host sends a 2256-byte certification blob; BROM verifies
+the Download Agent's signature against the OEM key before accepting a DA
+upload (<code>0xD7 SEND_DA</code>, <code>0xD5 JUMP_DA</code>).</li>
+<li><strong>SLA</strong> (<code>0xE3</code>): 16-byte challenge, host returns a 256-byte RSA signature;
+the <code>0x102ddc</code> &quot;SLA passed&quot; flag is set only if <code>0x8e7e</code> verifies.</li>
+</ul>
+</li>
+<li>Memory policy before SLA: host writes limited to RGU <code>0x10007000</code> and
+<code>security_ao</code> <code>0x1001a080..0x1001a10f</code> (see <code>02</code>).</li>
+<li><code>0xD8</code> target config on this unit: <code>0xE7</code> (SBC, SLA, DAA, root-cert,
+memory-read, memory-write bits set).</li>
+</ul>
+<h3 id="s03-2-preloader">2. Preloader</h3>
+<ul>
+<li>Loaded/jumped to via BootROM <code>0xD6</code>. The jump target is the verified slot's
+descriptor (<code>[desc+0x1c] + [desc+0x30]</code>), not host-controlled.</li>
+<li><strong>Production preloader</strong> (<code>preloader_rock.bin</code>, sha256 <code>e533d127...</code>):
+382,664 bytes, stock 2024 build. USB download (USBDL) is compiled out; only a
+single stray <code>usbdl</code> string remains. The owner confirmed this is the build on
+the phone.</li>
+<li><strong>Factory/engineering preloader</strong> (<code>preloader_rock.bin</code>, sha256 <code>b28232a1...</code>):
+392,904 bytes. Still contains the whole USBDL path: strings <code>usbdl_verify_da</code>,
+<code>usbdl_flush</code>, <code>usbdl_send_da</code>, <code>usbdl_jump_da</code>, <code>usbdl_vfy_da:disabled</code>,
+<code>USB CDC ACM for preloader</code>, <code>sec_level</code>, <code>root_key_ver</code>, <code>sbc_en</code>.
+<ul>
+<li>Its security configuration word (<code>sec_usbdl_enabled</code> field) is <code>0x11</code>
+(ATTR_SUSBDL_ENABLE); <code>0x00</code> = disabled, <code>0x22</code> = S-CHIP only.</li>
+<li>The <code>usbdl_verify_da</code> symbol shows the path includes DA verification code;
+the owner states the engineering build does not enforce it. Whether this
+build accepts an unsigned DA on the locked device was not tested on
+hardware (open item).</li>
+</ul>
+</li>
+<li>Preloader download mode (as seen in <code>FLASHpre.pcapng</code>): no host
+authentication at all — the session goes straight to <code>BOOT-TO</code> into DA2.
+The only protection is DAA-style verification of the DA image.</li>
+<li>The preloader embeds the DA signing key (public key) used to verify the DA
+it loads; the <code>auth_sv5.auth</code> bundle carries the certificate/chain side.</li>
+</ul>
+<h3 id="s03-3-da-stage-1-da1">3. DA stage 1 (DA1)</h3>
+<ul>
+<li>0x69C04 bytes on the wire (<code>0xD7</code> at address <code>0x00200000</code>, 256-byte signature),
+body sha256 <code>3b7b304e...7704b5ca</code>, DAA signature sha256 <code>e8d53084...546efc</code>.</li>
+<li>Runs the XML protocol: <code>SET-RUNTIME-PARAMETER</code>, <code>HOST-SUPPORTED-COMMANDS</code>,
+<code>NOTIFY-INIT-HW</code> (UFS init, ~10.6 s), <code>SET-HOST-INFO</code>, then <code>BOOT-TO</code>
+downloads DA2 (<code>0x50844</code> bytes) into memory.</li>
+<li>DA1 verifies DA2 before <code>BOOT-TO</code> completes (a normal DA1).</li>
+<li>Public V6 DA1 research (see <code>06</code>) shows DA1 XML parsers have had memory-safety
+bugs; none is exercised in this capture.</li>
+</ul>
+<h3 id="s03-4-da-stage-2-da2">4. DA stage 2 (DA2)</h3>
+<ul>
+<li>329,796-byte XML DA. In both captures it reports
+<code>CMD:GET-SYS-PROPERTY DA.SLA -&gt; DISABLED</code>.</li>
+<li>It advertises <code>CMD:SECURITY-SET-ALLINONE-SIGNATURE</code> among supported security
+commands, but neither <code>ALLINONE</code> nor <code>FLASH-POLICY</code> is ever sent.</li>
+<li>Image authentication is not enforced for the flash: DA2 queries
+<code>FILE-SYS-OPERATION EXISTS</code> for <code>logo-verified.bin</code> and <code>logo.sig</code>, gets
+<code>NOT-EXISTS</code>, and still proceeds to <code>WRITE-PARTITIONS</code>.</li>
+<li>This stage is where the preloader capture starts (via <code>BOOT-TO src=MEM://0x5fe3ce0:0x50844</code>), so no BROM DAA/SLA traffic appears on its wire.</li>
+</ul>
+<h2 id="s03-brom-sla-exactly-what-is-checked-capture-file">BROM SLA: exactly what is checked [CAPTURE]/[FILE]</h2>
+<ol>
+<li>
+<p><code>0xE2</code> auth blob: 2256 bytes (<code>0x8D0</code>), identical to the uploaded
+<code>auth_sv5.auth</code> (<code>MMM\x01 ... FILE_INFO</code> structure, sha256
+<code>f75f4387...1f6c34</code>). At offset <code>0x4C4</code> it holds the 2048-bit RSA modulus.
+BROM returns <code>0xDA30</code> then status 0.</p>
+</li>
+<li>
+<p><code>0xE3</code>: BROM returns status 0, length 16, then the challenge
+<code>0bd45579bdb33883ad322ba0ab9df359</code>.</p>
+</li>
+<li>
+<p>Host sends length <code>0x00000100</code> (big-endian), the BROM echoes the length and
+status 0, then the host sends the 256-byte signature (first bytes
+<code>637bde69...</code>).</p>
+</li>
+<li>
+<p>Verification result: raising the signature to e = 65537 with that modulus
+gives exactly</p>
+<pre><code>00 01 FF x237 00 || 0bd45579bdb33883ad322ba0ab9df359
+</code></pre>
+<p>i.e. raw PKCS#1 v1.5 type-1 padding of the 16-byte challenge only.</p>
+<ul>
+<li>No hash (no DigestInfo), no SoC ID / ME ID / operation / partition
+binding, no nonce inside the signed block other than the challenge.</li>
+<li>Plain e = 65537 RSA, no 16-bit byte-pair swapping (mtkclient's historical
+SLA quirk) and this modulus is not one of mtkclient's 44 extracted keys.</li>
+<li>The ~7.3 s delay between challenge and response is consistent with an
+external/HSM-backed signing service, not an on-host key.</li>
+<li>The signature is only as fresh as the challenge. If the device's 16-byte
+RNG output repeats (or is predictable), the same signature replays.
+Challenge freshness across sessions could not be tested (only one BROM
+session was captured).</li>
+</ul>
+</li>
+</ol>
+<h2 id="s03-what-each-layer-authenticates-summary">What each layer authenticates (summary)</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Verifies next layer?</th>
+<th>Authenticates host?</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BootROM</td>
+<td>yes (slots via <code>0x11a9e</code>: scanner <code>0x10a06</code> + verifier <code>0x11598</code>)</td>
+<td>yes: DAA (<code>0xE2</code>) + SLA (<code>0xE3</code>)</td>
+<td>DAA checks DA1 cert chain; SLA checks 16-byte challenge signature</td>
+</tr>
+<tr>
+<td>Preloader</td>
+<td>yes (DAA of DA it loads)</td>
+<td><strong>no</strong> (download mode)</td>
+<td>production: USBDL removed; factory: USBDL present</td>
+</tr>
+<tr>
+<td>DA1</td>
+<td>yes (DA2 via <code>BOOT-TO</code>)</td>
+<td>no</td>
+<td>XML protocol</td>
+</tr>
+<tr>
+<td>DA2</td>
+<td>only if asked (<code>ALLINONE</code>/<code>FLASH-POLICY</code>)</td>
+<td>no (<code>DA.SLA=DISABLED</code>)</td>
+<td>image auth checks return NOT-EXISTS; write proceeds</td>
+</tr>
+<tr>
+<td>OS verified boot</td>
+<td>—</td>
+<td>—</td>
+<td>not in captures</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s03-consequences">Consequences</h2>
+<ol>
+<li>On this device there is exactly <strong>one host-authentication event per flash
+session</strong>: the BROM <code>0xE3</code> challenge-response. After <code>JUMP_DA</code> the host is
+never authenticated again.</li>
+<li>If the session starts in preloader download mode (as <code>FLASHpre.pcapng</code>
+does), there is <strong>no host authentication at all</strong>.</li>
+<li>Because <code>DA.SLA=DISABLED</code>, the DA2 writes partitions with no image
+signature check on this unit (<code>logo-verified.bin</code>/<code>logo.sig</code> are not
+required to exist). That is how a stock repair-kit flash works here; it
+also means the &quot;authorization&quot; in this capture is only the BROM check of
+the <em>flash tool</em>'s DA, not of the image data.</li>
+<li>BROM itself was not broken in this investigation: no way was found to
+obtain code execution, change the SLA/DAA flags, or write to a protected
+range before SLA. The weaknesses are in the design of SLA (challenge-only
+signature) and in the layers under BROM.</li>
+</ol>
+
+</section>
+<section class="doc" id="s04">
+<p class="doclabel">04 — Flaw leads, experiments and verdicts</p>
+<p>Every lead pursued against the MT6789 BootROM and the capture flow is listed
+here with what was done and the outcome. Method tags are the same as in
+<code>README.md</code> (CAPTURE / FILE / STATIC / EMU / HW / WEB).</p>
+<h2 id="s04-verdict-summary">Verdict summary</h2>
+<ul>
+<li><strong>No BootROM or SLA bypass was proven.</strong> No pre-SLA code write, no signature
+bypass, no way to set the SLA flag <code>0x102ddc</code> without a valid <code>0xE3</code> response,
+and no unverified jump target was found.</li>
+<li><strong>One real logic flaw exists in the BROM</strong>: the <code>0xD6</code> gate skips SLA when no
+write was attempted in the session (<code>0xfa60</code>, checks at <code>0xfa74</code> / <code>0xfabe</code>).
+Confirmed in emulation and on the physical device. It is not a BROM bypass
+because the jump target is the already-verified preloader.</li>
+<li><strong>The chain breaks below the BootROM, not at it</strong>: preloader download mode has
+no host authentication (it only authenticates the DA image); the DA2 in both
+captures has <code>DA.SLA=DISABLED</code> and does not require image signatures; a
+factory preloader with the USBDL path still present is in the wild.</li>
+<li><strong>The SLA signature is structurally weak</strong>: it certifies only a 16-byte
+challenge, with no device/operation binding, so its freshness equals the
+device's RNG freshness.</li>
+</ul>
+<h2 id="s04-leads-tested">Leads tested</h2>
+<h3 id="s04-l1-code-0xd6-code-sla-gate-requires-a-prior-write-real-flaw-not-a-bypass">L1. <code>0xD6</code> SLA gate requires a prior write — REAL FLAW, NOT A BYPASS</h3>
+<ul>
+<li><strong>Where:</strong> ROM <code>0xfa60</code> (handler), checks at <code>0xfa74</code> and <code>0xfabe</code>.</li>
+<li><strong>Logic:</strong> <code>reject 0x1d0d if 0x5b54()!=0 &amp;&amp; byte[0x102ddc]==0 &amp;&amp; byte[0x102e0e]!=0</code>. Literal pool confirmed: <code>0xfa78 -&gt; 0x102ddc</code>,
+<code>0xfa7e -&gt; 0x102e0e</code>. <code>0x102e0e</code> is set only by <code>0xD2/0xD3/0xD4</code> (<code>0xf7de</code>)
+or a <code>0xDA</code> write (<code>0xf9d4</code>).</li>
+<li><strong>Sibling commands are correct:</strong> <code>0xD7</code> (<code>0xfca0</code>) and <code>0xD5</code>/<code>0xDE</code>
+(<code>0xfb9a</code>) check <code>[0x102ddc]</code> directly.</li>
+<li><strong>Emulation [EMU]:</strong> no-write fresh session -&gt; jumps (<code>0xE2EE(0x201100, 1)</code>);
+one denied <code>0xD4</code> write -&gt; <code>0x1d0d</code>; post-SLA + write -&gt; jumps; no slot -&gt;
+<code>0x1007</code>.</li>
+<li><strong>Hardware [HW]:</strong> on the owner's phone — fresh session <code>0xD6</code> -&gt; <code>0x0000, 0x0000</code>, device left BROM into preloader; <code>0xD4</code> to <code>0x100a00</code> (denied
+<code>0x1d02</code>, still sets write-seen) then <code>0xD6</code> -&gt; <code>0x0000, 0x1d0d</code>. See <code>05</code>.</li>
+<li><strong>Why not a bypass:</strong> the jump goes through <code>0x11ca0 -&gt; 0x11b94</code>, which
+requires a slot already at state 4 (&lt; 0xff status). Scan+verify (<code>0x11a9e</code> at
+<code>0xe89c</code>) runs before the protocol loop, so at command time every slot is
+either verified or failed. The target is always the verified preloader; no
+attacker-chosen address is reachable. The earlier stale-stack concern (jump
+to uninitialised <code>[sp+4]</code>) is not reachable.</li>
+<li><strong>Historical:</strong> same three-test shape exists in MT6855 (<code>0xfb9a</code>), MT6895
+(<code>0xe258</code>) and MT6768 (<code>0xc65c</code>) — old basecode, not a V6 regression.</li>
+</ul>
+<h3 id="s04-l2-sla-quot-override-quot-word-code-0x103094-code-cannot-persist-unsigned">L2. SLA &quot;override&quot; word <code>0x103094</code> — CANNOT PERSIST UNSIGNED</h3>
+<ul>
+<li><code>0x5b54()</code> (SLA required) returns <code>0</code> if <code>[0x103094]</code> bit 0 is set.</li>
+<li>The word is copied from host MMM data (<code>chunk4+0x40</code>, or the <code>0x61e6</code> mode-2
+offsets) <strong>before</strong> the signature is verified.</li>
+<li>Every failure path <code>memset</code>s <code>0x103080..0x1030af</code>, wiping it.</li>
+<li><strong>Emulation [EMU]:</strong> eFuse bit3 -&gt; <code>0x5b54</code> returns 1; seeded override -&gt;
+returns 0; seeded override + bad header -&gt; return <code>0x7012</code>, both words 0.</li>
+<li><strong>Verdict:</strong> not exploitable: the override cannot survive an unsigned or
+failed parse. A valid signed MMM would already be authorized.</li>
+</ul>
+<h3 id="s04-l3-code-0xe2-code-code-0xe3-code-bounds-and-ordering-clean">L3. <code>0xE2</code>/<code>0xE3</code> bounds and ordering — CLEAN</h3>
+<ul>
+<li><code>0xE3</code> requires the E2-verified chunk5 object <code>[0x102c70]</code>, length <code>0x80</code> or
+<code>0x100</code>, buffer <code>0x100</code> — no overflow.</li>
+<li><code>[0x102ddc]</code> is set only after <code>0x8e7e</code> (RSA verify) succeeds.</li>
+<li><code>0xD5</code>/<code>0xDE</code>/<code>0xDF</code>/<code>0xD7</code> all check <code>[0x102ddc]</code>.</li>
+</ul>
+<h3 id="s04-l4-mmm-verify-path-code-0xe0-code-code-0xe8-code-parser-bugs-dos-at-most">L4. MMM verify path (<code>0xE0</code>/<code>0xE8</code>) — PARSER BUGS = DoS AT MOST</h3>
+<ul>
+<li>No SLA check; trusted declared lengths.</li>
+<li>Crafted header accepted; <code>0x105ac</code> returns a chunk pointer at <code>0x101500</code>
+outside the <code>0xB00</code> received buffer; <code>0x8f2a</code> will hash up to ~2 GB.</li>
+<li>Likely Data Abort / reset in BROM mode. Not in either capture. <code>0xE2</code> bounds
+its size.</li>
+<li>Verify modes 0/4 -&gt; error <code>0x6017</code>; modes 1/2/3/5 hash + RSA verify against
+root-key pointers <code>0x157dc</code>/<code>0x157e0</code>; pass requires <code>verify()==0</code> and marker
+<code>0x102cf4 == 0x66556655</code>.</li>
+<li>Side finding: <code>0x1004(4, 0, total_size, buf)</code> at <code>0x64e2</code> is called before
+the verify result is checked, so a failed unauthenticated parse still writes
+an entry into the table at <code>0x102c10</code> (no further effect found).</li>
+<li>Shared behaviour: older MT6853 dump has the same E0/E8 failure path wiping
+<code>0x100a00</code> with <code>0x44</code>.</li>
+</ul>
+<h3 id="s04-l5-code-0xe5-code-tlv-text-parser-no-write-primitive">L5. <code>0xE5</code> TLV text parser — NO WRITE PRIMITIVE</h3>
+<ul>
+<li>Handler <code>0x100ae</code> -&gt; parser <code>0x7186</code> -&gt; TLV scanner <code>0x10534</code>.</li>
+<li>Receive buffer <code>0x102200..0x102640</code> (0x440); per-element value length cap
+<code>0x400</code>.</li>
+<li>Only edge: 4-byte out-of-bounds <strong>read</strong> at <code>0x102640</code> for a top-level TLV
+with value length 0 and declared total &gt; 0x440 (status <code>0x705b</code>).</li>
+</ul>
+<h3 id="s04-l6-info-leaks-via-code-0xe1-code-code-0xe6-code-code-0xe7-code-code-0xe5-code-no-security-effect">L6. Info leaks via <code>0xE1</code>/<code>0xE6</code>/<code>0xE7</code>/<code>0xE5</code> — NO SECURITY EFFECT</h3>
+<ul>
+<li><code>0xE1</code>/<code>0xE7</code>/<code>0xE6</code> return session tokens (<code>0x1033d4</code>/<code>0x1033e4</code>, RC_INIT),
+which are the identifiers already disclosed before SLA in the capture.</li>
+<li><code>0xE5</code> compares host values against those tokens (fuse-gated). No root key
+disclosure, no policy change.</li>
+</ul>
+<h3 id="s04-l7-memory-policy-edge-cases-hold">L7. Memory policy edge cases — HOLD</h3>
+<ul>
+<li><code>0xe044</code> rejects zero-length / wrap-around spans.</li>
+<li><code>0xf6d6</code> refuses writes inside DA regions.</li>
+<li><code>0x109d8</code> table is exclusion-only.</li>
+<li>Pre-SLA host writes are accepted only in RGU <code>0x10007000</code> and <code>security_ao</code>
+<code>0x1001a080..0x1001a10f</code> (byte-masked); everything else returns <code>0x1d02</code>
+(emulated: <code>0x100a00</code>, <code>0x11c10000</code>, <code>0x200000</code>, <code>0x1001a110</code> all denied;
+<code>0x1001a080</code>/<code>0x1001a098</code>/<code>0x1001a0f0</code> allowed).</li>
+</ul>
+<h3 id="s04-l8-code-security-ao-code-window-code-0x1001a080-0x1001a10f-code-read-writable-pre-sla-no-escalation">L8. <code>security_ao</code> window (<code>0x1001a080..0x1001a10f</code>) — READ-WRITABLE PRE-SLA, NO ESCALATION</h3>
+<ul>
+<li><code>0x1001a080</code> LD magic: only delays or hangs boot (<code>0xdcd4(0xffff0000)</code> -&gt;
+<code>blx 0x14410</code> self-loop). Needs RAM <code>0x102d24..0x102d4c</code> to match five
+constants; that range is in the <code>0x19f</code> deny list and is zeroed by the
+<code>0xde1a</code> blob; no pre-SLA host write reaches it.</li>
+<li><code>0x1001a098</code> L3CF: fuse override for a cache/memory-map setting (<code>0x120f6</code>,
+<code>0xe1d4</code>); exposes no new range in restricted mode.</li>
+<li><code>0x1001a08c</code>/<code>0x1001a090</code> reboot reason (<code>BRST</code>, <code>STOP</code>, RS counter, <code>0xe500</code>)
+-&gt; DoS only.</li>
+<li><code>0x1001a0f0</code> pool size etc. — no security effect.</li>
+<li>Four ROM readers of the window affect only delay, timeout and pool size.</li>
+</ul>
+<h3 id="s04-l9-code-0xfa-code-ld-block-hang-only-not-reachable">L9. <code>0xFA</code> / LD block — HANG ONLY, NOT REACHABLE</h3>
+<ul>
+<li>Present only in MT6789/MT6855.</li>
+<li>Needs RAM <code>0x102d24..0x102d4c</code> equal to five constants; then hangs
+(<code>0xdcd4(0xffff0000)</code> -&gt; <code>blx 0x14410</code>). Denied range, not host-writable
+pre-SLA.</li>
+</ul>
+<h3 id="s04-l10-dispatcher-sweep-no-ungated-command">L10. Dispatcher sweep — NO UNGATED COMMAND</h3>
+<ul>
+<li><code>0xD5</code>/<code>0xDE</code>, <code>0xD7</code>, <code>0xE3</code> all check SLA. <code>0xD6</code> checks the write-seen
+byte (L1). <code>0xDA</code> register access is not available/used.</li>
+<li>Jump table for <code>0xD6..0xDD</code> at <code>0x10374</code>.</li>
+</ul>
+<h3 id="s04-l11-cross-generation-comparison-13-brom-dumps-no-weaker-sibling">L11. Cross-generation comparison (13 BROM dumps) — NO WEAKER SIBLING</h3>
+<ul>
+<li>MT6789 vs MT6855: 63 % identical bytes; same SRAM flag addresses, same
+anti-tamper constants (<code>c5ac53b7...</code>), same dispatcher.</li>
+<li><code>0x19f</code> memory-policy table shared across MT6739..MT6895.</li>
+<li><code>0xF65E</code>/<code>0xF622</code> values on the device (eFuse bits 1/10 of <code>0x11c10130</code> and
+the <code>0x102c70</code> object) remain unread by hardware (open item).</li>
+</ul>
+<h3 id="s04-l12-what-the-captures-themselves-show-about-the-layers-below">L12. What the captures themselves show about the layers below</h3>
+<ul>
+<li>BROM: DAA (auth blob <code>f75f4387...</code>) + SLA challenge of 16 bytes, raw e=65537
+PKCS#1 v1.5 signature over only the challenge. No hash, no device binding —
+replay resistance equals RNG quality.</li>
+<li>DA2: <code>DA.SLA=DISABLED</code>; <code>CMD:SECURITY-SET-ALLINONE-SIGNATURE</code> advertised but
+never sent; <code>logo-verified.bin</code> / <code>logo.sig</code> NOT-EXISTS and the write proceeds.</li>
+<li>Preloader capture: no BROM stage, no host auth on the wire, DA2 driven
+directly via <code>BOOT-TO src=MEM://0x5fe3ce0:0x50844</code>; <code>pi_img_a</code> written
+without any <code>.sig</code>.</li>
+<li>Public V6 DA1 research (jenshinaebal-creator MT6789/MT8781V write-up) shows
+the DA1 XML parser is a heap-overflow surface that can feed a fake DA2 hash
+into the verifier; no such pattern is in either capture.</li>
+</ul>
+<h3 id="s04-l13-preloader-layer">L13. Preloader layer</h3>
+<ul>
+<li>Production build (on the phone): USBDL removed; <code>0xD6</code> jump lands in it; normal
+boot proceeds to OS.</li>
+<li>Factory build: USBDL strings present (<code>usbdl_verify_da</code>, <code>usbdl_send_da</code>,
+<code>usbdl_jump_da</code>, <code>usbdl_flush</code>, <code>usbdl_vfy_da:disabled</code>), config <code>0x11</code>
+(ATTR_SUSBDL_ENABLE). <code>usbdl_verify_da</code> exists; owner reports enforcement is
+absent in the engineering build. Untested on hardware whether the locked
+device accepts a factory preloader or unsigned DA in that mode.</li>
+</ul>
+<h2 id="s04-open-items-not-verified">Open items (not verified)</h2>
+<ol>
+<li>Hardware write test: <code>0xD4</code> write32 to <code>0x1001a080</code> / <code>0x1001a098</code> and
+read-back (policy says allowed pre-SLA; only <code>block</code> run proved <code>0x100a00</code>
+is denied).</li>
+<li>Actual <code>0xf65e</code>/<code>0xf622</code> values (eFuse bits 1/10 of <code>0x11c10130</code>, object at
+<code>0x102c70</code>).</li>
+<li>Fuzz the E0/E8 sub-parsers <code>0x5c2e</code>, <code>0x6fe8</code>, <code>0x12168</code>, and the <code>0x61e6</code>
+mode-2 offsets.</li>
+<li>Whether BROM validates <code>auth_sv5.auth</code> against a fused ROTPK, and how
+challenge freshness behaves across sessions/boots.</li>
+<li>Whether the locked V6 device accepts the older factory preloader, and the
+memory safety of the factory AT+/CDC ACM paths.</li>
+<li>Exact <code>0xD6..0xDD</code> jump-table audit after the step limit (functions were
+checked by call graph, table not re-listed byte by byte).</li>
+<li>What enters preloader download mode on a locked device (preloader capture
+proves a working path exists via <code>BOOT-TO src=MEM://...</code>).</li>
+</ol>
+
+</section>
+<section class="doc" id="s05">
+<p class="doclabel">05 — Hardware validation (<code>brom_d6_test.py</code>)</p>
+<p><code>brom_d6_test.py</code> (repository root, 699 lines) tests the <code>0xD6</code> gate from
+<code>04</code> on a physical MT6789 device directly over USB/CDC — no penumbra/mtkclient
+needed. It performs the BootROM handshake in a tight loop, auto-detects BROM
+USB <code>0e8d:0003</code> (bulk endpoints taken from the CDC class-0x0A data interface,
+the way penumbra does) or a MediaTek serial/VCOM port, polls every 20 ms and
+uses a 0.25 s per-byte echo timeout with 3 tries so it can still catch the
+short BROM USB window.</p>
+<h2 id="s05-modes">Modes</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Sequence</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>probe</code> (default)</td>
+<td>handshake, <code>0xFD</code> (GET_HW_CODE), then <code>0xD6</code> with <strong>no prior write</strong></td>
+<td><code>0x0000, 0x0000</code> and the device leaves BROM (jumps into the verified preloader)</td>
+</tr>
+<tr>
+<td><code>block</code></td>
+<td>handshake, <code>0xFD</code>, a policy-denied <code>0xD4</code> write32 to <code>0x100a00</code>, then <code>0xD6</code></td>
+<td><code>D4</code> returns <code>0x1d02</code>; <code>0xD6</code> returns <code>0x0000, 0x1d0d</code> (SLA gate enforced)</td>
+</tr>
+<tr>
+<td><code>both</code></td>
+<td><code>probe</code>, then waits for a replug into BROM and runs <code>block</code></td>
+<td>summary line</td>
+</tr>
+</tbody>
+</table>
+<p>Options: <code>--port COM7</code> (or <code>/dev/ttyACM0</code>; default auto-detect), <code>--wait</code>
+seconds to wait for a fresh BROM session (default 30), <code>--window</code> seconds to
+collect status words (default 3.0).</p>
+<h2 id="s05-hardware-result-1-code-probe-code-owner-s-phone">Hardware result 1 — <code>probe</code> (owner's phone)</h2>
+<pre><code class="language-text">note: usb backend loaded: libusb-1.0
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+sending 0xD6 with NO prior write in this session...
+  status word: 0x0000
+  status word: 0x0000
+RESULT: gate passed, 0xD6 accepted, device left BROM -&gt; jumped into preloader.
+</code></pre>
+<h2 id="s05-hardware-result-2-code-block-code-owner-s-phone">Hardware result 2 — <code>block</code> (owner's phone)</h2>
+<pre><code class="language-text">note: usb backend loaded: libusb-1.0
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 26 ms after device seen)
+sending policy-denied 0xD4 write32 to 0x100a00 (sets write-seen flag)...
+  D4 status: 0x1d02
+sending 0xD6 after the write...
+  status word: 0x0000
+  status word: 0x1d0d
+RESULT: 0x1d0d -&gt; SLA gate enforced once write flag is set (control OK).
+</code></pre>
+<h2 id="s05-interpretation">Interpretation</h2>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Sequence</th>
+<th>Result</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>probe</td>
+<td>fresh session, <code>0xD6</code> only</td>
+<td><code>0x0000, 0x0000</code>, device leaves BROM</td>
+<td>SLA was skipped because the write-seen flag <code>0x102e0e</code> was 0; jump accepted and landed in the preloader</td>
+</tr>
+<tr>
+<td>block</td>
+<td><code>0xD4</code> to <code>0x100a00</code> (denied <code>0x1d02</code>), then <code>0xD6</code></td>
+<td><code>0x0000, 0x1d0d</code></td>
+<td>even a denied write sets <code>0x102e0e</code>, and then the gate fires exactly as the ROM disassembly predicts</td>
+</tr>
+</tbody>
+</table>
+<p>This is the first hardware confirmation that the <code>0xD4</code>-denied write still
+flips the write-seen byte — i.e. the gate is controlled solely by &quot;did any
+write command appear in this session&quot;, not by whether the write succeeded.</p>
+<p>It also confirms that a BootROM session with no SLA handshake can reach the
+verified preloader, and that the <code>0xD6</code> status words come back as two 16-bit
+values (<code>0x0000, 0x0000</code> or <code>0x0000, 0x1d0d</code>) as seen in the capture.</p>
+<h2 id="s05-what-this-does-not-show">What this does not show</h2>
+<ul>
+<li>It is not an attack: the device ends up in the preloader it would reach
+anyway on a normal boot; no unverified code runs.</li>
+<li>The write was to <code>0x100a00</code> (denied). A hardware write test to
+<code>0x1001a080</code> / <code>0x1001a098</code> (the <code>security_ao</code> window that the emulated policy
+allows pre-SLA) was proposed but not run.</li>
+<li>The script's mock-link checks (handshake, <code>probe</code> -&gt; <code>jump</code>, <code>block</code> -&gt;
+<code>blocked</code>, bad port) were run in this workspace and pass; the real outputs
+above are from the owner's Windows machine (<code>C:\Users\Stark\Downloads</code>).</li>
+</ul>
+
+</section>
+<section class="doc" id="s06">
+<p class="doclabel">06 — References, provenance and tooling</p>
+<h2 id="s06-supplied-artifacts">Supplied artifacts</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Provided by</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>flash.pcapng</code></td>
+<td>owner (chat upload)</td>
+<td><code>93cd233467ccc9892032788fb9a16f31ce868a45f01ae17a63bc3a427e2cf59e</code></td>
+</tr>
+<tr>
+<td><code>FLASHpre.pcapng</code></td>
+<td>owner (chat upload)</td>
+<td><code>930f2973a31dc632c507ca4d7cc76bec8ae25257606ccfcd62487dc5699c50ed</code></td>
+</tr>
+<tr>
+<td><code>auth_sv5.auth</code></td>
+<td>owner (chat upload)</td>
+<td><code>f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34</code></td>
+</tr>
+<tr>
+<td><code>preloader_rock.bin</code> (production)</td>
+<td>owner (chat upload)</td>
+<td><code>e533d127daffa41e96b38da7bb74e5a816adf5f7275bdc2834efbe82b5d27f58</code></td>
+</tr>
+<tr>
+<td><code>preloader_rock.bin</code> (factory)</td>
+<td>owner (chat upload)</td>
+<td><code>b28232a1fec01ad7f6cb24af8b85caa6dabee27276004c03b37e229e8cf78512</code></td>
+</tr>
+<tr>
+<td><code>DA_BR.bin</code></td>
+<td>owner (chat upload)</td>
+<td><code>9fbe2e9a55ddf0d2c9f325814b174e60e5758ee59f44511da4ede1aa6e8ef3f3</code></td>
+</tr>
+</tbody>
+</table>
+<p>Publicly obtained:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Source</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mt6789.bootrom.bin</code> (128 KiB)</td>
+<td><a href="https://github.com/Zenofex/SoC-BootROMs" class="bare">https://github.com/Zenofex/SoC-BootROMs</a> (<code>mediatek/mt6789.bootrom.bin</code>)</td>
+<td><code>fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687</code></td>
+</tr>
+<tr>
+<td><code>mt6853.dat</code> (comparison)</td>
+<td><a href="https://github.com/CoolDUp/MTK-brom-dump/blob/main/mt6853.dat" class="bare">https://github.com/CoolDUp/MTK-brom-dump/blob/main/mt6853.dat</a></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Comparison baseline: the recursive <code>mediatek/</code> folder of <code>Zenofex/SoC-BootROMs</code>
+(13 older/sibling MTK BootROM dumps, MT6739..MT6895).</p>
+<h2 id="s06-external-sources-consulted">External sources consulted</h2>
+<h3 id="s06-mediatek-da-sla-v6-protocol">MediaTek DA / SLA / V6 protocol</h3>
+<ul>
+<li>bkerler/mtkclient repository — <a href="https://github.com/bkerler/mtkclient" class="bare">https://github.com/bkerler/mtkclient</a>
+(checked at commit <code>f591dcffa90684ea6e6973c373dd06a8a0a5c640</code>, 2026-11-25)
+<ul>
+<li>SLA signing code — <a href="https://github.com/bkerler/mtkclient/blob/main/mtkclient/Library/Auth/sla.py" class="bare">https://github.com/bkerler/mtkclient/blob/main/mtkclient/Library/Auth/sla.py</a></li>
+<li>BROM/preloader handler (<code>handle_sla</code>, target-config bits) — <a href="https://github.com/bkerler/mtkclient/blob/main/mtkclient/Library/mtk_preloader.py" class="bare">https://github.com/bkerler/mtkclient/blob/main/mtkclient/Library/mtk_preloader.py</a></li>
+<li>XML DA library (<code>mtkclient/xml_lib.py</code>)</li>
+</ul>
+</li>
+<li>mtkclient authentication overview — <a href="https://deepwiki.com/bkerler/mtkclient/4.2-boot-and-initialization" class="bare">https://deepwiki.com/bkerler/mtkclient/4.2-boot-and-initialization</a></li>
+<li>mtkclient issues:
+<ul>
+<li><a href="https://github.com/bkerler/mtkclient/issues/86" class="bare">https://github.com/bkerler/mtkclient/issues/86</a></li>
+<li><a href="https://github.com/bkerler/mtkclient/issues/96" class="bare">https://github.com/bkerler/mtkclient/issues/96</a></li>
+<li><a href="https://github.com/bkerler/mtkclient/issues/364" class="bare">https://github.com/bkerler/mtkclient/issues/364</a></li>
+<li><a href="https://github.com/bkerler/mtkclient/issues/467" class="bare">https://github.com/bkerler/mtkclient/issues/467</a></li>
+<li><a href="https://github.com/bkerler/mtkclient/issues/526" class="bare">https://github.com/bkerler/mtkclient/issues/526</a> (<code>auth_sv5.auth</code>)</li>
+</ul>
+</li>
+<li>R0rt1z2, &quot;Dissecting a Mantis&quot; (Kamakiri) — <a href="https://blog.r0rt1z2.com/posts/dissecting-a-mantis/" class="bare">https://blog.r0rt1z2.com/posts/dissecting-a-mantis/</a></li>
+<li>R0rt1z2, &quot;Exploiting MediaTek's Download Agent&quot; — <a href="https://blog.r0rt1z2.com/posts/exploiting-mediatek-datwo/" class="bare">https://blog.r0rt1z2.com/posts/exploiting-mediatek-datwo/</a></li>
+<li>penumbra (shomykohai) documentation:
+<ul>
+<li>HeapBait write-up — <a href="https://github.com/shomykohai/penumbra/blob/main/docs/content/Mediatek/Exploits/Heapbait.md" class="bare">https://github.com/shomykohai/penumbra/blob/main/docs/content/Mediatek/Exploits/Heapbait.md</a></li>
+<li>Carbonara write-up — <a href="https://github.com/shomykohai/penumbra/blob/main/docs/content/Mediatek/Exploits/Carbonara.md" class="bare">https://github.com/shomykohai/penumbra/blob/main/docs/content/Mediatek/Exploits/Carbonara.md</a></li>
+<li>Download Agent overview — <a href="https://github.com/shomykohai/penumbra/blob/main/docs/content/Mediatek/Common/DA/Download%20Agent.md" class="bare">https://github.com/shomykohai/penumbra/blob/main/docs/content/Mediatek/Common/DA/Download Agent.md</a></li>
+<li>USB backend (used for the BROM CDC endpoint discovery in <code>brom_d6_test.py</code>) — <a href="https://github.com/shomykohai/penumbra/blob/main/core/src/port/backend/usb_backend.rs" class="bare">https://github.com/shomykohai/penumbra/blob/main/core/src/port/backend/usb_backend.rs</a></li>
+</ul>
+</li>
+<li>jenshinaebal-creator, MT6789/MT8781V DA1 XML-parser write-up — <a href="https://jenshinaebal-creator.github.io/write-ups/mtk-da1.html" class="bare">https://jenshinaebal-creator.github.io/write-ups/mtk-da1.html</a></li>
+</ul>
+<h3 id="s06-mediatek-secure-boot-preloader-source-references">MediaTek secure boot / preloader source references</h3>
+<ul>
+<li>LIFECorp kernel/mediatek preloader headers (<code>cust_sec_ctrl.h</code>, <code>sec_usbdl_enabled</code>) — <a href="https://github.com/LIFECorp/mediatek/blob/master/custom/itek72_cwet_kk/preloader/inc/cust_sec_ctrl.h" class="bare">https://github.com/LIFECorp/mediatek/blob/master/custom/itek72_cwet_kk/preloader/inc/cust_sec_ctrl.h</a></li>
+<li>unplugged-kernel <code>sec_boot_lib.h</code> — <a href="https://os.unplugged.com/werunplugged/unplugged-kernel/raw/commit/d30235b04cd3197d935dd42181b0730359fa010c/drivers/misc/mediatek/masp/asfv2/asf_inc/sec_boot_lib.h" class="bare">https://os.unplugged.com/werunplugged/unplugged-kernel/raw/commit/d30235b04cd3197d935dd42181b0730359fa010c/drivers/misc/mediatek/masp/asfv2/asf_inc/sec_boot_lib.h</a></li>
+<li>MediaTek <code>sec_boot_core.c</code> (Android 3.18 kernel) — <a href="https://android.googlesource.com/kernel/mediatek/+/android-mtk-3.18/drivers/misc/mediatek/masp/asfv2/core/sec_boot_core.c" class="bare">https://android.googlesource.com/kernel/mediatek/+/android-mtk-3.18/drivers/misc/mediatek/masp/asfv2/core/sec_boot_core.c</a></li>
+</ul>
+<h3 id="s06-mt6789-device-fw-references">MT6789 device/FW references</h3>
+<ul>
+<li>MT6789 DTS (Gigaset) — <a href="https://github.com/techyminati/android_kernel_gigaset_mt6789/blob/android-12.0/arch/arm64/boot/dts/mediatek/mt6789.dts" class="bare">https://github.com/techyminati/android_kernel_gigaset_mt6789/blob/android-12.0/arch/arm64/boot/dts/mediatek/mt6789.dts</a></li>
+<li>MT6789 DTS (ozobot anvil kernel) — <a href="https://review.ozobot.com/plugins/gitiles/device/ozobot/anvil-kernel/+/6b94428fe0aae736e06693cda13bd284b88e93ed/arch/arm64/boot/dts/mediatek/mt6789.dts" class="bare">https://review.ozobot.com/plugins/gitiles/device/ozobot/anvil-kernel/+/6b94428fe0aae736e06693cda13bd284b88e93ed/arch/arm64/boot/dts/mediatek/mt6789.dts</a></li>
+<li>ozobot anvil-kernel commit — <a href="https://review.ozobot.com/plugins/gitiles/device/ozobot/anvil-kernel/+/7b3bf658671cf682685310ab22646ff9c608fdfd" class="bare">https://review.ozobot.com/plugins/gitiles/device/ozobot/anvil-kernel/+/7b3bf658671cf682685310ab22646ff9c608fdfd</a></li>
+<li>edk2-mtk MT6789 SoC package (DeepWiki) — <a href="https://deepwiki.com/linux-mediatek/edk2-mtk/3.4-mt6789-soc-package-%28helio-g99%29" class="bare">https://deepwiki.com/linux-mediatek/edk2-mtk/3.4-mt6789-soc-package-(helio-g99)</a></li>
+<li>Gist (MTK notes) — <a href="https://gist.github.com/TheGammaSqueeze/c00af43c1c1294ad7c09aa287914b5c7" class="bare">https://gist.github.com/TheGammaSqueeze/c00af43c1c1294ad7c09aa287914b5c7</a></li>
+</ul>
+<h2 id="s06-workspace-artifacts">Workspace artifacts</h2>
+<ul>
+<li><code>brom_d6_test.py</code> (repository root) — hardware test for the <code>0xD6</code> gate; see <code>05</code>.</li>
+<li>Scratch analysis scripts (not committed, in the sandbox <code>/tmp</code>):
+<ul>
+<li>Capture parsers: <code>parse_pcap.py</code>, <code>parse_pre.py</code>, <code>pre_timeline.py</code>, <code>pre_extract.py</code>, <code>pre_frames.py</code>, <code>pre_view.py</code>, <code>pre_view2.py</code>, <code>xml_frames.py</code></li>
+<li>BootROM tooling: <code>parse_brom.py</code>, <code>odis.py</code>, <code>tdis.py</code>, <code>callers.py</code></li>
+<li>Unicorn harnesses: <code>brom_emu_test.py</code>, <code>brom_wr_test.py</code>, <code>brom_wr_test2.py</code>, <code>brom_e5_test.py</code>, <code>brom_e5_flow.py</code>, <code>brom_e5_flow2.py</code>, <code>brom_e5_oracle.py</code>, <code>brom_policy_test.py</code>, <code>brom_mmm_test.py</code>, <code>brom_ovr_test.py</code></li>
+<li>Early hardware-test versions: <code>brom_d6_test.py</code>, <code>brom_d6_test3.py</code></li>
+<li>Notes/outputs: <code>emu_out2.txt</code>, <code>dispatch.txt</code>, <code>h_*.txt</code></li>
+<li>Comparison dumps: <code>/tmp/broms/repo/mediatek/*</code></li>
+</ul>
+</li>
+</ul>
+<h2 id="s06-checks-run-for-this-report">Checks run for this report</h2>
+<ul>
+<li><code>sha256sum</code> on all supplied artifacts and the BootROM dump (values above).</li>
+<li>Python byte checks: <code>DA_BR.bin</code> contains DA1 at offset 188 and DA2 at offset 433,344; DA1 body/sig split; <code>usbdl_*</code> string presence/absence between production and factory preloaders.</li>
+<li>ROM literal-pool resolution for <code>0xD6</code> (<code>0xfa78 -&gt; 0x102ddc</code>, <code>0xfa7e -&gt; 0x102e0e</code>).</li>
+<li><code>python3 -m py_compile brom_d6_test.py</code> — passes (file unchanged by this report).</li>
+</ul>
+
+</section>
+</body>
+</html>

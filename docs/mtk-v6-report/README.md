@@ -1,0 +1,106 @@
+# MediaTek MT6789 ("v6" SLA-enabled) security analysis report
+
+Complete write-up of the investigation into the two flash captures provided by the
+device owner (`flash.pcapng` = BROM path, `FLASHpre.pcapng` = preloader path),
+the leaked production and factory preloaders, the vendor DA container, and the
+MT6789 BootROM dump.
+
+**Device:** MediaTek MT6789 (hardware code `0x1208`), UFS storage, 4 GiB RAM,
+Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairFWKit`).
+
+**Bottom line**
+
+1. Both captures show a genuine, authorized MediaTek V6 flash flow: BootROM DAA
+   (Download Agent Authentication) verified the signed DA1, BROM SLA
+   (Serial Link Authentication) issued a 16-byte challenge and the host answered
+   with a real 2048-bit RSA signature, then DA1 verified DA2. There is no trace
+   of HeapBait, Carbonara, Kamakiri or any other known exploit in either capture.
+2. The BROM SLA response signs **only the 16-byte challenge** (raw PKCS#1 v1.5
+   type-1 padding, e = 65537). It is not bound to a hash, SoC ID, ME ID or
+   operation. That is the main structural weakness of the scheme: one valid
+   signature is replayable if the 16-byte challenge repeats.
+3. One real logic flaw was found in the MT6789 BootROM: the `0xD6` (jump to
+   preloader) command only enforces SLA if a write command was issued earlier
+   in the session (`0xfa60`, checks at `0xfa74` / `0xfabe`). Confirmed in
+   Unicorn emulation and on the owner's physical device. It is **not** a BROM
+   bypass: the only jump target is the already-verified preloader.
+4. The chain below BootROM is where the weaknesses are: the preloader download
+   (USBDL) mode has no SLA at all (only DAA), the production preloader has USBDL
+   compiled out while the factory preloader still has it, and the DA2 in this
+   capture reports `DA.SLA=DISABLED` and writes `logo_a` without any image
+   authentication (`logo-verified.bin` / `logo.sig` do not exist).
+5. No BootROM bypass was proven. Emulation of the ROM bytes showed the old
+   exploit primitives (register access `0xDA`, `0xE0` overwrite path) are
+   patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
+   MT6789 shares basecode with MT6855 (63 % identical bytes), with no weaker
+   sibling.
+
+## Report map
+
+| File | Contents |
+|---|---|
+| `01-captures-and-flash-flow.md` | Device profile, full protocol timeline of both captures, mtkclient V6 accuracy, ALL-IN-ONE signature |
+| `02-bootrom-structure.md` | MT6789 BootROM image, memory map, SRAM state, dispatch table, handlers, memory policy, eFuses |
+| `03-secure-boot-chain.md` | BROM -> preloader -> DA1 -> DA2 chain, SLA/DAA crypto details, production vs factory preloader, what each layer checks |
+| `04-findings-and-verdicts.md` | Every flaw lead tested (D6 gate, override word, E5/E0/E8 parsers, security_ao window, 0xFA/LD block), results and verdicts, open items |
+| `05-hardware-validation.md` | `brom_d6_test.py` usage and the two hardware runs on the owner's device |
+| `06-references.md` | Every external source, dump provenance, and the scratch emulation scripts used |
+
+## Artifact manifest
+
+All files were supplied by the device owner in the chat (uploads) except the
+BootROM dump, which came from the public `Zenofex/SoC-BootROMs` repository.
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `flash.pcapng` (BROM capture, USBPcap) | 4,156,288 | `93cd233467ccc9892032788fb9a16f31ce868a45f01ae17a63bc3a427e2cf59e` |
+| `FLASHpre.pcapng` (preloader/DA2 capture) | 1,033,836 | `930f2973a31dc632c507ca4d7cc76bec8ae25257606ccfcd62487dc5699c50ed` |
+| `auth_sv5.auth` | 2,256 | `f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34` |
+| `preloader_rock.bin` (production) | 382,664 | `e533d127daffa41e96b38da7bb74e5a816adf5f7275bdc2834efbe82b5d27f58` |
+| `preloader_rock.bin` (factory) | 392,904 | `b28232a1fec01ad7f6cb24af8b85caa6dabee27276004c03b37e229e8cf78512` |
+| `DA_BR.bin` (vendor V6 DA container) | 763,396 | `9fbe2e9a55ddf0d2c9f325814b174e60e5758ee59f44511da4ede1aa6e8ef3f3` |
+| `mt6789.bootrom.bin` (dump, 128 KiB) | 131,072 | `fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687` |
+
+Extracted from the captures:
+
+| Payload | Bytes | SHA-256 |
+|---|---:|---|
+| BROM `0xE2` auth blob (2256 B) | 2,256 | `f75f4387...1f6c34` (byte-identical to `auth_sv5.auth`) |
+| DA stage 1 (DA1), complete | 0x69C04 (433,156) | `197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99` |
+| DA1 body (without trailing 0x100 B DAA signature) | 0x69B04 | `3b7b304efa54966cfca082ffce2ef48b9158224967abae8c32e1b1967704b5ca` |
+| DA1 DAA signature (trailing 256 B) | 256 | `e8d53084ae3a2e8356720aead5a19da9a933414f892e0b9d834e872f0d546efc` |
+| DA stage 2 (DA2) | 0x50844 (329,796) | `9159361c...` (first 8 hex) |
+
+`DA_BR.bin` structure (verified by searching for the extracted stages): ASCII
+tag `MTK_DOWNLOAD_AGENT` at offset 0, DA1 at offset 188 (`0xbc`), DA2 at offset
+433,344 (`0x69cc0 = 188 + 433,156`), then a 256-byte trailing signature.
+
+## Evidence levels used in this report
+
+| Tag | Meaning |
+|---|---|
+| **[CAPTURE]** | Directly parsed from the USB packet capture(s) supplied |
+| **[FILE]** | Read from a supplied binary file (hash, strings, bytes) |
+| **[STATIC]** | Disassembly of a binary without execution |
+| **[EMU]** | Executed in Unicorn against the real `mt6789.bootrom.bin` bytes |
+| **[HW]** | Executed on the owner's physical device via `brom_d6_test.py` |
+| **[WEB]** | Public source (see `06-references.md`) |
+
+## Checks run for this report
+
+- `sha256sum` over all seven artifacts (table above).
+- Python byte-level checks: `DA_BR.bin` contains both captured DA stages; DA1 body/signature split; production preloader has no `usbdl_*` symbols, factory preloader has `usbdl_verify_da`, `usbdl_flush`, `usbdl_send_da`, `usbdl_jump_da`, `usbdl_vfy_da:disabled`.
+- Literal-pool resolution in `mt6789.bootrom.bin` for the `0xD6` handler (`0xfa78 -> 0x102ddc`, `0xfa7e -> 0x102e0e`).
+- `python3 -m py_compile brom_d6_test.py` (passes, unchanged).
+
+## Assumptions and limits
+
+- The BootROM dump is assumed to match the owner's MT6789 unit (same `0x1208`
+  hardware code, same V6 behaviour; the `0xD6` gate predicted statically matched
+  the device on hardware).
+- Emulation results are evidence about the ROM code, not a guarantee about
+  silicon-level behaviour (fuse values, bus errors, random source quality).
+- No challenge freshness test across sessions was possible from one BROM
+  capture (the second capture starts in preloader/DA2, after BROM).
+- The OS-level verified boot chain beyond DA2 was not part of any capture and
+  is described only where public sources confirm the same `sec_boot` logic.

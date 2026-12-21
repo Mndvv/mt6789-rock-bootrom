@@ -1,0 +1,250 @@
+# 02 — MT6789 BootROM structure and internals
+
+All addresses are addresses inside the 128 KiB BootROM image
+(`mt6789.bootrom.bin`, sha256 `fa847757...f27b687`) or the BootROM's SRAM
+working area, which is where the ROM code itself accesses them. The image was
+mapped flat at `0x0` (Thumb) in a Unicorn harness together with SRAM
+`0x100000..` and the `0x10000000` peripheral windows (`/tmp/brom_emu_test.py`).
+
+## 1. Image facts [FILE]
+
+| Item | Value |
+|---|---|
+| Size | 131,072 bytes (128 KiB) |
+| SHA-256 | `fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687` |
+| Provenance | `Zenofex/SoC-BootROMs` repository, `mediatek/mt6789.bootrom.bin` |
+| Sibling baseline | `mediatek/` folder of the same repo: MT6739..MT6895 dumps (13 used for diffing) |
+| Closest sibling | MT6855: 63 % identical bytes, same SRAM flag addresses and dispatcher |
+
+The ROM is a normal MTK BootROM image: handshake/protocol loop, command
+dispatcher, download-agent load/jump, SLA/DAA authentication, memory protection,
+and the "LD" (load/download-mode) block. It has no header; the code runs directly
+from the mapped base.
+
+## 2. SRAM working set (BootROM variables) [STATIC]/[EMU]
+
+| Address | Meaning |
+|---|---|
+| `0x102c00` region | 0x224-byte decompressed init block taken from ROM `0x15d5c` |
+| `0x102c10` | table entry written by `0x1004(4, 0, total_size, buf)` at `0x64e2` (E0/E8 parse, before the verify result is checked) |
+| `0x102c70` | "chunk5 verified" 16-byte object (set by `0xE2`-verified path) |
+| `0x102cf4` | pass marker; MMM verify success requires `0x66556655` here |
+| `0x102d24..0x102d4c` | five LD magic constants (checked by the `0xFA`/LD block) |
+| `0x102dd4` | hardware register read in the `0xD6` handler (literal at `0xfa6a`) |
+| `0x102ddc` | **SLA passed** flag (set only after `0x8e7e` verifies the E3 response) |
+| `0x102e0e` | **write-seen** one-shot flag; set only by `0xD2/0xD3/0xD4` (`0xf7de`) or a `0xDA` write (`0xf9d4`) |
+| `0x102e0f` | `0xE0`/`0xE8` state byte |
+| `0x102e10` | `0xE2` state byte |
+| `0x102e11` | `0xE3` state byte |
+| `0x102e12` | `0xE5` state byte |
+| `0x102200..0x102640` | `0xE5` receive buffer, capacity `0x440` |
+| `0x100a00` | scratch buffer used by the download commands; wiped with `0x44` on the `0xE0`/`0xE8` failure path |
+| `0x103024` | line-coding/state struct; writes land in `0x103030..0x103036` (verified in emulation: 7 bytes changed) |
+| `0x103080..0x1030af` | authentication state block; **every** failure path `memset`s it to zero |
+| `0x103094` | SLA "override" word, bit0 (see `04`) |
+| `0x1033d4`, `0x1033e4` | session tokens returned by `0xE1`/`0xE7`/`0xE6` (RC_INIT class) |
+| `0x103404..0x1034f8` | another zeroed state block (memset on certain paths) |
+| `0x106bc4` | slot descriptor table (64 + 0x94 type-1 slot) |
+| `0x101500` | chunk pointer returned by the E0/E8 MMM parser (`0x105ac`) |
+| `0x11002008` | UART1 enable register (written by `0xDB`/`0xDC`) |
+
+## 3. Boot flow control and dispatcher [STATIC]
+
+- `0x11a9e` (scan+verify wrapper), called unconditionally at `0xe89c`, runs
+  **before** the protocol loop at `0x101e8` is entered.
+- Slot descriptors at `0x106bc4`: field `[+0xd]` = state, `[+0xe]` = status,
+  `[+0x1c]`/`[+0x30]` = load offset/size basis.
+  - Scanner `0x10a06` sets state 3 / status 0.
+  - Verifier `0x11598` always ends at `0x1179a`, setting state 4 and status =
+    result code; failures are `>= 0xff` (e.g. `0x7027`, `0x103d`). Every
+    verification error path goes through `0x11760` -> `0x1179a`, no early
+    return.
+  - Jump helper `0x11ca0` -> `0x11b94`: requires the type-1 slot
+    `0x106bc4+0x94` to have `[+0xd] >= 4` and `[+0xe] < 0xff`, then jumps to
+    `[desc+0x1c] + [desc+0x30]`.
+- Dispatcher jump table for `0xD6..0xDD` at `0x10374`.
+- Jump helper to a loaded address: `0xE2EE(0x201100, 1)` (seen in the `0xD6`
+  emulation).
+
+### Command handlers located
+
+| Command | Address | Notes |
+|---|---|---|
+| `0xD2`/`0xD3`/`0xD4` | write path around `0xf7de` | sets `0x102e0e` (write-seen); `0xD4` = write32 |
+| `0xD5`/`0xDE` JUMP_DA | `0xfb9a` (on MT6855; equivalent on MT6789) | checks `[0x102ddc]` (SLA passed) directly, no write flag escape |
+| `0xD6` jump to preloader | `0xfa60`, checks at `0xfa74` and `0xfabe` | SLA enforced only if write-seen (see below) |
+| `0xD7` SEND_DA | `0xfca0` | checks `[0x102ddc]` |
+| `0xD8` GET_TARGET_CONFIG | `0xff10` | bits per table in `01` |
+| `0xDB`/`0xDC` UART1_EN | — | writes `0x11002008` |
+| `0xE0`/`0xE8` | `0xfd62`, `0x63d4` | MMM parser, **no SLA check** (see `04`) |
+| `0xE1`, `0xE6`, `0xE7` | — | info commands, return session tokens at `0x1033d4`/`0x1033e4`; `0xE5` compares host values against these tokens (fuse-gated) |
+| `0xE2` SEND_AUTH | — | verifies the 2256-byte auth blob; on success sets the chunk5 object at `0x102c70` |
+| `0xE3` SLA | — | requires E2-verified `[0x102c70]`, length `0x80`/`0x100`, buffer `0x100`; sets `[0x102ddc]=1` only after `0x8e7e` verifies; `0xD5`/`0xDE`/`0xDF`/`0xD7` all check that flag |
+| `0xE5` | `0x100ae`; parser `0x7186`; TLV scanner `0x10534` | see parser notes below |
+| `0xDA` register access | — | absent from both captures |
+
+## 4. The `0xD6` gate (verified byte-for-byte) [STATIC]/[EMU]/[HW]
+
+Disassembly shape at `0xfa60` (simplified, literals verified from the image):
+
+```
+0xfa60  handler 0xD6 (jump to preloader)
+0xfa68  ldrb r0,[p_hwreg]          ; p_hwreg = 0x102dd4  (literal @0xfa6a)
+0xfa74  bl   0x5b54                 ; "is SLA required?"  (E1-style check)
+        ldr  r6,[pc,#...]   ; 0xfa78 -> 0x102ddc   (SLA passed flag)
+        ldr  r7,[pc,#...]   ; 0xfa7e -> 0x102e0e   (write-seen flag)
+        cbz  r0, 0xfa8e             ; SLA not required -> allow
+        ldrb r0,[r6]; cbnz r0,0xfa8e ; SLA passed -> allow
+        ldrb r0,[r7]; cbz  r0,0xfa8e ; no write seen -> allow
+        -> status 0x1d0d             ; deny (this is the gate)
+0xfa8e  ldr r0,[pc,#...] -> 0x102c70 ; ... continues with slot/jump checks
+0xfabe  second check of the same condition
+```
+
+Literal-pool resolution run for this report (`python3` against the dump):
+
+```
+0xfa78 r6 -> 0x102ddc
+0xfa7e r7 -> 0x102e0e
+0xfa8e r0(ptr) -> 0x102c70
+0xfa6a r0(hwreg) -> 0x102dd4
+```
+
+So the exact rule is:
+
+```
+reject 0x1d0d  if  0x5b54() != 0  &&  byte[0x102ddc] == 0  &&  byte[0x102e0e] != 0
+```
+
+- `0x5b54()` = "this device requires SLA". It returns `0` if `[0x103094]` bit0
+  is set (emulated: eFuse bit3 -> 1; seeded override -> 0).
+- `0x102e0e` is set only by `0xD2/0xD3/0xD4` (`0xf7de`) or a `0xDA` write
+  (`0xf9d4`).
+- Sibling commands `0xD7` (`0xfca0`) and `0xD5`/`0xDE` (`0xfb9a`) check the SLA
+  flag `[0x102ddc]` directly with no write-flag escape.
+
+Emulation results [EMU] (Unicorn, real ROM bytes, exit 0):
+
+| Sequence | Result |
+|---|---|
+| pre-SLA, no write, resolvable boot slot | `0xE2EE(0x201100, 1)` called -> jumps |
+| pre-SLA, one write via `0xD4` | status `0x1d0d`, no jump |
+| post-SLA (flag set), write seen | jumps |
+| no boot slot | status `0x1007` |
+
+Why it is not a BROM bypass: the jump target is descriptor-derived and only
+reachable for a slot that scan+verify already turned into state 4 (status 0),
+i.e. the already-verified preloader. The earlier stale-stack concern (jump to an
+uninitialised `[sp+4]`) is not reachable because every scanned slot moves from
+state 3 to state 4 before the protocol loop starts.
+
+## 5. Memory protection (policy) [STATIC]/[EMU]
+
+Functions: `0xe044` (range/permission check, rejects zero-length/wrap),
+`0xf700` (enforcement point; confirms host writes pre-SLA are limited to RGU +
+`security_ao`), `0xf6d6` (refuses writes inside DA regions), exclusion table
+`0x109d8`, deny list `0x19f` (address-range table, shared across
+MT6739..MT6895).
+
+Emulation results [EMU]:
+
+| Target | Pre-SLA write result |
+|---|---|
+| `0x100a00` (SRAM scratch) | `0x1d02` denied |
+| eFuse window `0x11c10000` | `0x1d02` |
+| DRAM `0x200000` | `0x1d02` |
+| `0x1001a110` (past the window) | `0x1d02` |
+| RGU `0x10007000` | allowed |
+| `security_ao` `0x1001a080` / `0x1001a098` / `0x1001a0f0` | allowed (byte-masked) |
+
+So before SLA, host writes can only reach the RGU/WDT window and the
+`security_ao` range `0x1001a080..0x1001a10f`.
+
+## 6. `security_ao` window (`0x1001a080..0x1001a10f`) [STATIC]
+
+| Address | What it is | Effect on security state |
+|---|---|---|
+| `0x1001a080` | "LD magic" (download entry) | only delays or hangs boot. Hang path: `0xdcd4(0xffff0000)` -> `blx 0x14410` -> self-loop. Needs RAM `0x102d24..0x102d4c` to match five constants; that range is in the `0x19f` deny list, and the `0xde1a` blob zeroes it. no pre-SLA host write reaches it |
+| `0x1001a08c`, `0x1001a090` | reboot-reason registers (magic `BRST`, `STOP`, RS counter), handled by `0xe500` | DoS only (reboot/stop) |
+| `0x1001a098` | L3CF fuse-override for a cache/memory-map setting (`0x120f6`, `0xe1d4`) | exposes no new address range in restricted mode |
+| `0x1001a0f0` | pool size / similar | no security effect |
+| `0x1001a110` | first address outside the window | denied (`0x1d02`) |
+
+The four ROM readers of this window only affect delay, timeout and a pool size,
+not SLA state.
+
+## 7. eFuses and boot configuration [STATIC]/[EMU]
+
+- eFuse window `0x11c10000` (read via `0xD1` path); emulated read of eFuse bit3
+  changes the `0x5b54` override result.
+- `0x11c10120` bits 8/9 and `0x11c10260+0x20`: new MT6789 fuse bits feeding
+  only boot/hardware init.
+- `0x11c10130` bits 1 and 10: feed the `0xf65e` / `0xf622` target-config
+  predicates (the `0x40` and `0x20` bits).
+- The `0xD8` bit checks call `0x5b22` (SBC), `0x5b54` (SLA), `0x5b7a` (DAA),
+  `0x6f5c`/`0x6f30`, `0xf622`, `0xf65e`, `0xf69a`.
+
+## 8. Crypto helpers [STATIC]
+
+| Address | Role |
+|---|---|
+| `0x8e7e` | RSA signature verify (called by E3 and MMM verify paths) |
+| `0x8f2a` | hash routine used by the MMM path; length comes from a header field and can be up to ~2 GB (see `04`) |
+| `0x157dc`, `0x157e0` | root key pointers used by MMM verify modes 1/2/3/5 |
+| `0x8e7e`/`0x11598` | E3 response verify and DA/slot verify respectively |
+| `0x1004` | table/region registration helper; called by MMM parse at `0x64e2` **before** verify result is checked |
+
+Anti-tamper constants shared with MT6855 include `c5ac53b7...` (per the
+cross-dump diff).
+
+## 9. Parser notes (text `0xE5`, binary `0xE0`/`0xE8`) [STATIC]/[EMU]
+
+### `0xE5` (TLV text command)
+
+- Handler `0x100ae` -> parser `0x7186` -> TLV scanner `0x10534`.
+- Receive buffer `0x102200..0x102640`, capacity `0x440`; the TLV value length
+  is capped at `0x400` per element so the scanner stays inside the buffer.
+- The only edge found is a 4-byte out-of-bounds **read** at `0x102640` when a
+  top-level TLV has value length 0 with a declared total larger than `0x440`
+  (status `0x705b`). No write primitive.
+- Status codes seen: `0x7056`, `0x705a`, `0x705b`.
+- Host values are compared against the session tokens (`0x1033d4`/`0x1033e4`,
+  fuse-gated); no root key leak, no policy effect.
+
+### `0xE0` / `0xE8` (MMM binary blob, pre-SLA)
+
+- Handlers `0xfd62` / `0x63d4`. There is **no SLA check** and the parser trusts
+  declared lengths.
+- A crafted header is accepted; `0x105ac` returns a chunk pointer at `0x101500`
+  outside the `0xB00`-byte received buffer, and `0x8f2a` will hash up to ~2 GB
+  from it. Expected outcome is a Data Abort / reset (DoS inside BROM mode), not
+  a controlled write. Not present in either capture. `0xE2` bounds its size.
+- Older dumps (MT6853, CoolDUp `mt6853.dat`) show the same `E0/E8` failure path
+  wiping `0x100a00` with `0x44` -> this is shared basecode, not a V6 regression.
+- Verify modes: 0 and 4 return error `0x6017`; modes 1, 2, 3, 5 hash + RSA
+  verify against the root key pointers `0x157dc`/`0x157e0`; pass requires
+  `verify() == 0` **and** marker `0x102cf4 = 0x66556655`.
+- Related offsets: mode-2 offsets at `0x61e6`, `chunk4+0x40`; the verifier is
+  `0x11598`/`0x1179a`; the parser registers the chunk with `0x1004(4, 0,
+  total_size, buf)` at `0x64e2` before the verify result is checked, so a
+  failed unauthenticated parse still writes an entry into the table at
+  `0x102c10`.
+- Sub-parsers `0x5c2e`, `0x6fe8`, `0x12168` (pre-verify E0/E8) were **not**
+  fuzzed (open item).
+
+## 10. Older-generation comparison (13 BROM dumps) [FILE]/[EMU]
+
+- MT6789 vs MT6855: 63 % identical bytes; same SRAM flag addresses
+  (`0x102ddc` SLA, `0x102e0e` write-seen, `0x102c70` chunk5), same anti-tamper
+  constants, same dispatcher shape.
+- `0xD6` write-seen gate is old: MT6855 (`0xfb9a`), MT6895 (`0xe258`) and
+  MT6768 (`0xc65c`) share the same three-test shape (`sla_required &&
+  !sla_flag && write_seen -> 0x1d0d`) on their own SRAM pairs. It dates to at
+  least MT6768, so this is not a "v6 regression".
+- Memory policy (`0x19f` table) is shared across MT6739..MT6895; no weaker gate
+  exists in any sibling.
+- The `0xFA`/LD block exists only in MT6789 and MT6855.
+- New fuse bits (`0x11c10120` bits 8/9, `0x11c10260+0x20`) feed only
+  boot/hardware init.
+- Older public exploit primitives (register access `0xDA`, Kamakiri `0xE0`
+  path) do not reproduce on the MT6789 ROM bytes.
