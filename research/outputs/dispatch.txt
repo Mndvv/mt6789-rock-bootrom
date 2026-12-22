@@ -1,0 +1,128 @@
+1023c: cmp r1, r0
+1023e: bne #0x10250
+10240: ldr r0, [pc, #0x100] ; lit[10344]=00102d4c
+10242: ldr r1, [r0]
+10244: ldr r0, [pc, #0x100] ; lit[10348]=c5ac53b7
+10246: cmp r1, r0
+10248: bne #0x10250
+1024a: ldr r0, [pc, #0x100] ; lit[1034c]=ffffcccc
+1024c: bl #0xdcd4
+10250: bl #0x101d4
+10254: bl #0xf310
+10258: mov r4, r0
+1025a: bl #0x810a
+1025e: cbnz r0, #0x102aa
+10260: ldr r0, [r5]
+10262: cmp r0, r6
+10264: bne #0x102aa
+10266: ldr r0, [r7]
+10268: cmp r0, r8
+1026a: bne #0x102aa
+1026c: ldr.w r0, [sb]
+10270: cmp r0, sl
+10272: bne #0x1027e
+10274: ldr r0, [pc, #0xb0] ; lit[10328]=e934fd5a
+10276: ldr.w r1, [fp]
+1027a: cmp r1, r0
+1027c: beq #0x102a6
+1027e: ldr r0, [pc, #0xac] ; lit[1032c]=00102d40
+10280: ldr r1, [r0]
+10282: ldr r0, [pc, #0xac] ; lit[10330]=3b9a5e8f
+10284: cmp r1, r0
+10286: bne #0x10292
+10288: ldr r0, [pc, #0xa8] ; lit[10334]=00102d44
+1028a: ldr r1, [r0]
+1028c: ldr r0, [pc, #0xa8] ; lit[10338]=aa1c94b6
+1028e: cmp r1, r0
+10290: beq #0x102a6
+10292: ldr r0, [pc, #0xa8] ; lit[1033c]=00102d48
+10294: ldr r1, [r0]
+10296: ldr r0, [pc, #0xa8] ; lit[10340]=2e7b4f9c
+10298: cmp r1, r0
+1029a: bne #0x102aa
+1029c: ldr r0, [pc, #0xa4] ; lit[10344]=00102d4c
+1029e: ldr r1, [r0]
+102a0: ldr r0, [pc, #0xa4] ; lit[10348]=c5ac53b7
+102a2: cmp r1, r0
+102a4: bne #0x102aa
+102a6: cmp r4, #0xfa
+102a8: beq #0x10350
+102aa: cmp r4, #0xff
+102ac: beq #0x10360
+102ae: movs r1, #1
+102b0: mov r0, r4
+102b2: bl #0xf318
+102b6: cmp r4, #0xdd
+102b8: beq #0x103b2
+102ba: bgt #0x10386
+102bc: cmp r4, #0xd5
+102be: beq #0x103b4
+102c0: bgt #0x10374
+102c2: cmp r4, #0xd2
+102c4: beq #0x103b6
+102c6: bgt #0x1036a
+102c8: cmp r4, #0xa2
+102ca: beq #0x103b8
+102cc: cmp r4, #0xd0
+102ce: beq #0x103ba
+102d0: cmp r4, #0xd1
+102d2: bne #0x103bc
+102d4: b #0x103fa
+102d6: movs r0, r0
+102d8: adds r3, #0xd4
+102da: movs r0, r2
+102dc: adds r3, #0xe4
+102de: movs r0, r2
+102e0: cmp r5, #0xdc
+102e2: movs r0, r2
+102e4: cmp r6, #0xe
+102e6: movs r0, r2
+102e8: cmp r4, #0x70
+102ea: movs r0, r2
+102ec: movs r2, #0
+102ee: movs r0, r2
+102f0: adcs r5, r2
+102f2: strb r2, [r2, r1]
+102f4: cmp r8, r8
+102f6: movs r0, r2
+102f8: ldrsh r1, [r6, r4]
+102fa: ldr r6, [pc, #0x114] ; lit[10410]=fd43f7ff
+102fc: lsrs r3, r2, #0x1e
+102fe: movs r6, r1
+10300: movs r0, #0
+10302: asrs r0, r0, #4
+10304: cmp r5, #0xc0
+10306: movs r0, r2
+10308: adds r4, #4
+1030a: movs r0, r2
+1030c: cmp r5, #0x24
+1030e: movs r0, r2
+10310: adr r5, #0x36c
+10312: ldc2 p13, c2, [lr], {0x28}
+10316: movs r0, r2
+10318: subs r0, #0x26
+1031a: bx sl
+1031c: cmp r5, #0x38
+1031e: movs r0, r2
+10320: ldr r2, [r0, #0x3c]
+10322: strb r6, [r5, #0x16]
+10324: cmp r5, #0x3c
+10326: movs r0, r2
+10328: ldc2l p9, c14, [sl, #-0xd0]
+1032c: cmp r5, #0x40
+1032e: movs r0, r2
+10330: ldrsh r7, [r1, r2]
+10332: subs r3, #0x9a
+10334: cmp r5, #0x44
+10336: movs r0, r2
+10338: str r4, [sp, #0x2d8]
+1033a: add r2, sp, #0x70
+1033c: cmp r5, #0x48
+1033e: movs r0, r2
+10340: ldr r7, [pc, #0x270] ; lit[105b4]=2100460a
+10342: cmp r6, #0x7b
+10344: cmp r5, #0x4c
+10346: movs r0, r2
+10348: strh r7, [r6, r6]
+1034a: stm r5!, {r2, r3, r5, r7}
+1034c: ldm r4!, {r2, r3, r6, r7}

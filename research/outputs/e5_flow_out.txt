@@ -1,0 +1,3 @@
+oversized-total: final_r0=0x7057 err=None status_sent=['0x0', '0x7057'] ev=[('recv', '0x102200', 1088)] oob_reads=[] sla_flag=0
+well-formed: final_r0=0x7057 err=None status_sent=['0x0', '0x7057'] ev=[('recv', '0x102200', 64)] oob_reads=[] sla_flag=0
+sentinel: final_r0=0x7057 err=None status_sent=['0x0', '0x7057'] ev=[('recv', '0x102200', 68)] oob_reads=[] sla_flag=0

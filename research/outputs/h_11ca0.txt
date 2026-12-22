@@ -1,0 +1,45 @@
+=== 0x11ca0 0x11ca0
+  11ca0: push {r3, r4, lr}
+  11ca2: mov r4, r0
+  11ca4: movs r0, #0xff
+  11ca6: str r0, [sp]
+  11ca8: movs r0, #0
+  11caa: bl #0x11b94
+  11cae: cbz r0, #0x11cc0
+  11cb0: movs r1, #0
+  11cb2: str r1, [sp]
+  11cb4: ldr r1, [r0, #0x1c]
+  11cb6: ldr r0, [r0, #0x30]
+  11cb8: add r0, r1
+  11cba: str r0, [r4]
+  11cbc: ldr r0, [sp]
+  11cbe: pop {r3, r4, pc}
+  11cc0: bl #0x11c8c
+  11cc4: str r0, [sp]
+  11cc6: b #0x11cbc
+  11cc8: push {r3, r4, r5, r6, r7, lr}
+  11cca: ldr r0, [pc, #0x13c] ; lit[11e08]=00106bc4
+  11ccc: movs r2, #0x84
+  11cce: movs r1, #0
+=== 0xe2ee 0xe2ee
+  e2ee: ldr r2, [pc, #0x38c] ; lit[e67c]=00014b1c
+  e2f0: ldr r2, [r2]
+  e2f2: ldr r2, [r2, #4]
+  e2f4: bx r2
+  e2f6: push.w {r3, r4, r5, r6, r7, r8, sb, lr}
+  e2fa: bl #0x7a84
+  e2fe: movw r1, #0x1f4
+  e302: udiv r0, r0, r1
+  e306: uxtb r4, r0
+  e308: blx #0x7858
+  e30c: mov r6, r0
+  e30e: bfi r6, r4, #8, #0x18
+  e312: bl #0x403a
+  e316: mov r8, r0
+  e318: bl #0x4040
+  e31c: mov r7, r0
+  e31e: movs r0, #0
+  e320: bl #0x11b94
+  e324: mov r4, r0
+  e326: blx #0x338
+  e32a: blx #0x3c8

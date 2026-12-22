@@ -1,0 +1,15 @@
+====  @100ea
+====  @72c0
+72c0: orr      r0, r0, #4
+72c4: str      r0, [r7, #8]
+72c6: b        #0x72ce
+72c8: bic      r0, r0, #4
+72cc: str      r0, [r7, #8]
+72ce: str      r4, [r7, #0xc]
+72d0: ldr      r0, [pc, #0x50]  ; lit[7324]=00102dd8
+72d2: str      r5, [r0]
+72d4: cmp      r4, #0xff
+72d6: blo      #0x72f4
+72d8: ldr      r0, [r7, #8]
+72da: bic      r0, r0, #2
+72de: str      r0, [r7, #8]

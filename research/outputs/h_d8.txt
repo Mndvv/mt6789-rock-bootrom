@@ -1,0 +1,55 @@
+=== 0xff10 D8
+  ff10: push {r4, r5, r6, lr}
+  ff12: movs r4, #0
+  ff14: movs r5, #0
+  ff16: bl #0x5b22
+  ff1a: cbz r0, #0xff1e
+  ff1c: movs r4, #1
+  ff1e: bl #0x5b54
+  ff22: cbz r0, #0xff28
+  ff24: orr r4, r4, #2
+  ff28: bl #0x5b7a
+  ff2c: cbz r0, #0xff32
+  ff2e: orr r4, r4, #4
+  ff32: bl #0xf622
+  ff36: cbz r0, #0xff3c
+  ff38: orr r4, r4, #0x20
+  ff3c: bl #0xf65e
+  ff40: cbz r0, #0xff46
+  ff42: orr r4, r4, #0x40
+  ff46: bl #0xf69a
+  ff4a: cbz r0, #0xff50
+  ff4c: orr r4, r4, #0x80
+  ff50: bl #0x6f5c
+  ff54: cbz r0, #0xff60
+  ff56: bl #0x6f30
+  ff5a: cbnz r0, #0xff60
+  ff5c: orr r4, r4, #0x10
+  ff60: bl #0x80a8
+  ff64: cbz r0, #0xff70
+  ff66: bl #0x65da
+  ff6a: cbz r0, #0xff70
+  ff6c: orr r4, r4, #0x100
+  ff70: movs r1, #1
+  ff72: mov r0, r4
+  ff74: bl #0xf338
+  ff78: movs r0, #0
+  ff7a: movs r1, #1
+  ff7c: bl #0xf328
+  ff80: mov r0, r5
+  ff82: b #0xfe54
+=== 0xfeee E7
+  feee: push {r4, lr}
+  fef0: movs r4, #0
+  fef2: movs r1, #1
+  fef4: movs r0, #0x20
+  fef6: bl #0xf338
+  fefa: ldr r0, [pc, #0x3e0] ; lit[102dc]=001033e4
+  fefc: movs r2, #0
+  fefe: movs r1, #0x20
+  ff00: bl #0xf4be
+  ff04: movs r0, #0
+  ff06: movs r1, #1
+  ff08: bl #0xf328
+  ff0c: mov r0, r4
+  ff0e: pop {r4, pc}

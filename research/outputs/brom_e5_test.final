@@ -1,0 +1,20 @@
+T5 0xE5 handler receive bound (buf 0x102200, end 0x102640, capacity 0x440):
+  count=0x0: status=['0x7056'] recv=[] wipe=[] err=None
+  count=0x1: status=['0x0', '0x705a'] recv=[('recv', '0x102200', 1, 1)] wipe=[('wipe', '0x102200', '0x44', 1)] err=None
+  count=0x43f: status=['0x0', '0x705a'] recv=[('recv', '0x102200', 1087, 1)] wipe=[('wipe', '0x102200', '0x44', 1087)] err=None
+  count=0x440: status=['0x0', '0x705a'] recv=[('recv', '0x102200', 1088, 1)] wipe=[('wipe', '0x102200', '0x44', 1088)] err=None
+  count=0x441: status=['0x7056'] recv=[] wipe=[] err=None
+  count=0x1000: status=['0x7056'] recv=[] wipe=[] err=None
+  count=0xffffffff: status=['0x7056'] recv=[] wipe=[] err=None
+
+T6 0x10534 TLV scanner — declared total size vs bytes actually received (0x440 max):
+  A all-'E' 0x440: (32773, None)
+  B valid hdr total=0x440 + EEEE: (0, None)
+  C valid hdr total=0x100000, 0x40 bytes received: 0x0 None oob_reads= 0 []
+  D total=0x40000: (32773, None)
+
+T7 scanner(type=3) with 'skip' segment len=0x400 at 0x40 (received 0x440): ret=0x8001 err=None oob_reads=0 first=[]
+T7b identical buffer: 0x8001 None 0 []
+
+T8 scanner(type=3), hdr total=0x100000 (attacker field), received 0x440, seg jump to 0x440:
+   ret=0x8001 err=None oob_reads=1 first=[('0x102640', 4)]

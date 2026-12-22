@@ -1,0 +1,102 @@
+====  @10350
+10350: bl       #0xdc40
+10354: ldr      r0, [pc, #0x1b4]  ; lit[1050c]=ffff0000
+10356: bl       #0xdcd4
+1035a: bl       #0xdd30
+1035e: b        #0x1035e
+10360: movs     r1, #1
+10362: movs     r0, #5
+10364: bl       #0xf318
+10368: b        #0x10254
+1036a: cmp      r4, #0xd3
+1036c: beq      #0x103d2
+1036e: cmp      r4, #0xd4
+10370: bne      #0x103bc
+10372: b        #0x103f0
+10374: subs     r4, #0xd6
+10376: cmp      r4, #7
+10378: bhs      #0x103bc
+1037a: tbb      [pc, r4]
+1037e: str      r3, [sp, #0x220]
+10380: str      r5, [sp, #0x10c]
+10382: ldr      r6, [r3, #0x64]
+10384: lsls     r3, r6, #1
+10386: cmp      r4, #0xe4
+10388: beq      #0x10444
+1038a: bgt      #0x1039e
+1038c: sub.w    r4, r4, #0xde
+10390: cmp      r4, #6
+10392: bhs      #0x103bc
+10394: tbb      [pc, r4]
+10398: ldr      r2, [r0, #0x48]
+1039a: subs     r7, #0x45
+1039c: ldrb     r3, [r6, #1]
+1039e: cmp      r4, #0xe8
+103a0: beq      #0x1042e
+103a2: bgt      #0x103be
+103a4: cmp      r4, #0xe5
+103a6: beq      #0x1044a
+103a8: cmp      r4, #0xe6
+103aa: beq      #0x10454
+103ac: cmp      r4, #0xe7
+103ae: bne      #0x104a8
+103b0: b        #0x1041c
+103b2: b        #0x1046a
+103b4: b        #0x10494
+103b6: b        #0x103c8
+103b8: b        #0x103e6
+103ba: b        #0x103dc
+103bc: b        #0x103d0
+103be: cmp      r4, #0xfc
+103c0: beq      #0x10410
+103c2: cmp      r4, #0xfd
+103c4: bne      #0x104a8
+103c6: b        #0x1040a
+103c8: movs     r1, #1
+103ca: movs     r0, #0
+103cc: bl       #0xf7de
+103d0: b        #0x104a8
+103d2: movs     r1, #0
+103d4: mov      r0, r1
+103d6: bl       #0xf7de
+103da: b        #0x104a8
+103dc: movs     r1, #0
+103de: mov      r0, r1
+103e0: bl       #0xf8e0
+103e4: b        #0x104a8
+103e6: movs     r1, #1
+103e8: movs     r0, #0
+103ea: bl       #0xf8e0
+103ee: b        #0x104a8
+103f0: movs     r1, #1
+103f2: mov      r0, r1
+103f4: bl       #0xf7de
+103f8: b        #0x104a8
+103fa: movs     r1, #0
+103fc: movs     r0, #1
+103fe: bl       #0xf8e0
+10402: b        #0x104a8
+10404: bl       #0xff10
+10408: b        #0x104a8
+1040a: bl       #0xfe7c
+1040e: b        #0x104a8
+10410: bl       #0xfe9a
+10414: b        #0x104a8
+10416: bl       #0xfecc
+1041a: b        #0x104a8
+1041c: bl       #0xfeee
+10420: b        #0x104a8
+10422: movs     r0, #0
+10424: bl       #0xfd62
+10428: bl       #0x4d0
+1042c: b        #0x104a8
+1042e: movs     r0, #1
+10430: bl       #0xfd62
+10434: bl       #0x4d0
+10438: b        #0x104a8
+1043a: bl       #0xf99a
+1043e: bl       #0x4d0
+10442: b        #0x104a8
+10444: bl       #0x1009c
+10448: b        #0x104a8
+1044a: bl       #0x100ae

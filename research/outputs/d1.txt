@@ -1,0 +1,33 @@
+====  @7186
+7186: push.w   {r0, r1, r4, r5, r6, r7, r8, sb, sl, fp, lr}
+718a: sub      sp, #0x3c
+718c: mov      r8, r0
+718e: movs     r6, #0
+7190: movs     r4, #0
+7192: mov.w    r0, #0x56565656
+7196: bl       #0xee90
+719a: add      r3, sp, #0x20
+719c: mov      r0, r8
+719e: add      r2, sp, #0x24
+71a0: add      r1, sp, #0x28
+71a2: bl       #0x710c
+71a6: mov      r5, r0
+71a8: ldr.w    sb, [pc, #0x16c]
+71ac: ldr      r7, [pc, #0x150]  ; lit[7300]=00105bd0
+71ae: cmp      r5, #0xff
+71b0: mov      sl, r4
+71b2: blo      #0x71ba
+71b4: movw     r4, #0x7057
+71b8: b        #0x72ce
+71ba: ldr      r0, [sp, #0x28]
+71bc: ldrh     r1, [r0, #0x18]
+71be: cmp      r1, #0xa
+71c0: beq      #0x71c8
+71c2: movw     r4, #0x7058
+71c6: b        #0x72ce
+71c8: ldrb     r0, [r0, #0x1b]
+71ca: cmp      r0, #2
+71cc: beq      #0x71d4
+71ce: movw     r4, #0x7059
+71d2: b        #0x72ce
+71d4: movs     r2, #3

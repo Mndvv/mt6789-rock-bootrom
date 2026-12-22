@@ -1,0 +1,100 @@
+=== 0x5f9c 0x5f9c
+  5f9c: ldr r1, [pc, #0x38c] ; lit[632c]=00101500
+  5f9e: ldr r2, [pc, #0x390] ; lit[6330]=00100a00
+  5fa0: subs r1, r1, r2
+  5fa2: cmp r0, #0
+  5fa4: beq #0x5faa
+  5fa6: cmp r1, r0
+  5fa8: bhs #0x5fb0
+  5faa: movw r0, #0x700f
+  5fae: bx lr
+  5fb0: movs r0, #0
+  5fb2: bx lr
+  5fb4: mov r2, r0
+  5fb6: movs r0, #0
+  5fb8: cmp r2, #0
+  5fba: beq #0x5fcc
+  5fbc: ldrh r2, [r2, #8]
+  5fbe: uxth r2, r2
+  5fc0: cmp.w r2, #0x348
+  5fc4: beq #0x5fd2
+  5fc6: movw r0, #0x8031
+  5fca: bx lr
+  5fcc: movw r0, #0x8030
+  5fd0: bx lr
+  5fd2: cbz r1, #0x5fe4
+  5fd4: ldrh r1, [r1, #8]
+  5fd6: uxth r1, r1
+  5fd8: cmp.w r1, #0x13c
+  5fdc: beq #0x5fd0
+  5fde: movw r0, #0x8039
+  5fe2: bx lr
+  5fe4: movw r0, #0x8038
+  5fe8: bx lr
+  5fea: mov r2, r0
+=== 0x63d4 0x63d4
+  63d4: push.w {r0, r1, r4, r5, r6, r7, r8, sb, sl, fp, lr}
+  63d8: sub sp, #0x1c
+  63da: mov fp, r0
+  63dc: movs r5, #0
+  63de: mov.w r0, #0x56565656
+  63e2: bl #0xee90
+  63e6: movs r1, #0
+  63e8: mov r0, fp
+  63ea: add r2, sp, #8
+  63ec: bl #0x105ac
+  63f0: mov r4, r0
+  63f2: ldr.w r8, [pc, #0x3c8]
+  63f6: ldr r7, [pc, #0x3c8] ; lit[67c0]=00103080
+  63f8: cmp r4, #0xff
+  63fa: ldr.w sb, [pc, #0x3c8]
+  63fe: blo #0x6406
+  6400: movw r5, #0x7012
+  6404: b #0x6568
+  6406: ldr r0, [sp, #8]
+  6408: bl #0x10632
+  640c: mov r4, r0
+  640e: cmp r4, #0xff
+  6410: blo #0x6418
+  6412: movw r5, #0x7013
+  6416: b #0x6568
+  6418: movs r1, #4
+  641a: mov r0, fp
+  641c: add r2, sp, #4
+  641e: bl #0x105ac
+  6422: mov r4, r0
+=== 0xefb8 0xefb8
+  efb8: push {r4, r5, r6, lr}
+  efba: movs r0, #2
+  efbc: blx #0x3dc
+  efc0: mov r5, r0
+  efc2: blx #0x338
+  efc6: mov r6, r0
+  efc8: ldr r4, [pc, #0x5c] ; lit[f028]=11002000
+  efca: b #0xefd2
+  efcc: ldrb r0, [r4, #0x14]
+  efce: lsls r0, r0, #0x19
+  efd0: bmi #0xefde
+  efd2: mov r1, r5
+  efd4: mov r0, r6
+  efd6: blx #0x344
+  efda: cmp r0, #0
+  efdc: beq #0xefcc
+  efde: pop {r4, r5, r6, pc}
+=== 0xefe0 0xefe0
+  efe0: push {r4, lr}
+  efe2: ldr r2, [pc, #0x44] ; lit[f028]=11002000
+  efe4: movs r3, #3
+  efe6: strb r3, [r2, #0xc]
+  efe8: strb.w r3, [r2, #0x24]
+  efec: add.w r0, r0, r1, lsr #1
+  eff0: udiv r1, r0, r1
+  eff4: add.w r0, r1, #0xff
+  eff8: lsrs r0, r0, #8
+  effa: udiv r1, r1, r0
+  effe: subs r1, r1, #1
+  f000: lsrs r4, r1, #1
+  f002: strb.w r1, [r2, #0x28]
+  f006: strb.w r4, [r2, #0x2c]
+  f00a: ldrb r1, [r2, #0xc]
+  f00c: orr r4, r1, #0x80

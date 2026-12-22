@@ -1,0 +1,7 @@
+word=0x00000000              -> host status=['0x0', '0x7057'] oob_reads=2 rc=0x7057 err=None
+word='EEEE'                  -> host status=['0x0', '0x7057'] oob_reads=2 rc=0x7057 err=None
+word='MMM\0' len=0           -> host status=['0x0', '0x7057'] oob_reads=4 rc=0x7057 err=None
+word='MMM\0' len=9           -> host status=['0x0', '0x7057'] oob_reads=4 rc=0x7057 err=None
+word='MMM\0' len=12          -> host status=['0x0', '0x7057'] oob_reads=8 rc=0x7057 err=None
+word='MMM\0' len=0x30        -> host status=['0x0', '0x7057'] oob_reads=8 rc=0x7057 err=None
+word=0x12345678              -> host status=['0x0', '0x7057'] oob_reads=2 rc=0x7057 err=None

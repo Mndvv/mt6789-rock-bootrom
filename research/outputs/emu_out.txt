@@ -1,0 +1,31 @@
+T1 linecode count= 7: changed bytes = ['0x103030', '0x103031', '0x103032', '0x103033', '0x103034', '0x103035', '0x103036']  span=0x103030..0x103036
+   data at 0x103030: 11121314111213aaaaaaaaaa
+T1 linecode count= 8: changed bytes = []  span=-
+T1 linecode count=11: changed bytes = []  span=-
+T1 linecode count= 6: changed bytes = []  span=-
+
+T2 0xDA cases:
+   read window0 off=0x00 len=4 (addr 0x100030)          -> status=['0x0', '0x0']
+   read window0 off=0x0c len=4 (addr 0x10003c)          -> status=['0x0', '0x0']
+   read window0 off=0x0e len=4 (past end)               -> status=['0x1d1c']
+   read window0 off=0x2d80 (target 0x102db0 auth flag)  -> status=['0x1d1a']
+   read window1 (mode=2) off=0x28 len=4                 -> status=['0x0', '0x0']
+   read window1 (mode=2) off=0x2a len=4 (past end)      -> status=['0x1d1c']
+   write window1 (mode=3) off=0x28 len=4                -> status=['0x0', '0x0']
+   write window0 (mode=1) off=0x00 len=16               -> status=['0x0', '0x0']
+   write window0 (mode=1) off=0x00 len=17               -> status=['0x1d1b']
+
+T3 SEND_DA (0xD7) with SLA enabled (cfg bit1) :
+  EMU FAULT pc=33c lr=e4c9 sp=6007fff0 r0=10008000 Invalid memory read (UC_ERR_READ_UNMAPPED)
+   sla_flag(0x102ddc)=0 -> statuses=['0x1d0d']  recv_da_called=[]
+  EMU FAULT pc=33c lr=e4c9 sp=6007fff0 r0=10008000 Invalid memory read (UC_ERR_READ_UNMAPPED)
+   sla_flag(0x102ddc)=1 -> statuses=['0x0', '0x7017']  recv_da_called=[('recv_da', '0x200000', 256)]
+
+T4 WRITE32 (0xD4) with mem-write auth required:
+   BROM SRAM var 0x102ddc (SLA flag)      -> status=['0x1d02'] mem_after=0x0
+   BROM code/ROM 0x0000f99a               -> status=['0x1d01'] mem_after=0x41f0e92d
+   BROM SRAM buffer 0x100a00              -> status=['0x1d02'] mem_after=0x0
+   eFuse block 0x11c10000                 -> status=['0x1d02'] mem_after=0x0
+   RGU/WDT 0x10007000                     -> status=['0x1d02'] mem_after=n/a
+   0x1001a080                             -> status=['0x1d02'] mem_after=n/a
+   DRAM 0x200000                          -> status=['0x1d02'] mem_after=n/a

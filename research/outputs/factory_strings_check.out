@@ -1,0 +1,569 @@
+=== range 0x45500 0x48000
+0x45519 hAF@
+0x45520 IFJ
+0x45539 `AF
+0x45586 !oJ
+0x455b9 h&i
+0x455e2 AFJFSF
+0x45628 ERROR: tr->DQ_P2S_RATIO= %2d, Not support!!
+0x45654 ERROR: tr->CA_P2S_RATIO= %2d, Not support!!
+0x45680 WARN: tr->DQ_AAMCK_DIV= %2d, Because of DQ_SEMI_OPEN, It's don't care.
+0x456c7 ERROR: tr->CA_ADMCK_DIV= %2d, Not support!!
+0x456f3 ERROR: Gating Mode choose unexpected Mode!!!!
+0x45722 ERROR: Gating tracking Mode choose unexpected Mode!!!!
+0x45759 ERROR:Unexcepted A_D.DQ_P2S_RATIO = %2d 
+0x45783 =================================== 
+0x457a9 LPDDR4 DRAM CONFIGURATION
+0x457c4 EX_ROW_EN[0]    = 0x%1x
+0x457dd EX_ROW_EN[1]    = 0x%1x
+0x457f6 LP4Y_EN      = 0x%1x
+0x4580c WORK_FSP     = 0x%1x
+0x45822 WL           = 0x%1x
+0x45838 RL           = 0x%1x
+0x4584e BL           = 0x%1x
+0x45864 RPST         = 0x%1x
+0x4587a RD_PRE       = 0x%1x
+0x45890 WR_PRE       = 0x%1x
+0x458a6 WR_PST       = 0x%1x
+0x458bc DBI_WR       = 0x%1x
+0x458d2 DBI_RD       = 0x%1x
+0x458e8 OTF          = 0x%1x
+0x458fe ERROR: Unexpected data_rate:%4d under LPDDR4 
+0x4592d [ModeRegister RLWL Config] data_rate:%4d-MR2_RLWL:%1x
+0x45964 ERROR: Unexpected MR_RL_field_value:%1x under LPDDR4 
+0x4599b [ReadLatency GET] BYTE_MODE_EN:%1d-DBI_EN:%1d-MR_RL_field_value:%1x-RL:%2d
+0x459e7 ERROR: Unexpected MR_WL_field_value:%1x under LPDDR4 
+0x45a1e [WriteLatency GET] Version:%1d-MR_RL_field_value:%1x-WL:%2d
+0x45a5b Fail rollback to %s
+0x45a70 /home/work/release-build-home-normal/vendor/mediatek/proprietary/bootable/bootloader/preloader/platform/common/bootctrl/ab_bootcheck.c
+0x45af9 rollback to %s
+0x45b09 %s invalid boot part: %d
+0x45b23 [AB]
+0x45b28 %s Current boot: Preloader_a
+0x45b49 %s Current boot: Preloader_b
+0x45b6a %s ab_suffix: %s, ab_retry: %d
+0x45b8a %s boot_success is 1!
+0x45ba1 %s no valid slot! boot_mode: %d
+0x45bc2 [fg_get_time] fg_get_data_ready_status timeout 1 !
+0x45bf7 [fg_get_time] fg_get_data_ready_status timeout 2 !
+0x45c2c [fg_get_time] low:0x%x high:0x%x rtime:0x%lx 0x%x p1=%d p2=%d!
+0x45c6d [fg_get_soff_time] low:0x%x high:0x%x rtime:0x%lx 0x%x, check_valid:%d
+0x45cb6 [PMIC ERROR]NO EFUSE!! %d
+0x45cd1 [fg_init] b_monitor_soff_validtime:%d fg_soff_valid %d, shutdown_pmic_time %d
+0x45d1f BATTERY PRELOADER:ret=%d, bef FGADC_CON1=0x%x ,af:0x%x
+0x45d57 BATTERY PRELOADER:ret=%d, af FGADC_CON1:0x%x
+0x45d85 [fg_init] fg_reset_status %d do_init_fgadc_reset %d fg_curr_time %d fg_soff_valid:%d 
+0x45ddc shutdown_pmic_time %d hw_id 0x%x sw_id 0x%x, %d %d 0x%x 0x%x %d %d efuse_cal %d
+0x45e2d [fg_set_2sec_reboot]set PMIC_RG_SYSTEM_INFO_CON0_ADDR
+0x45e64 [pl_battery_init] is_fg_init: %d , skip init
+0x45e92 [pl_battery_init] fg:1 is_fg_init:%d , force_init:%d bat:%d
+0x45ecf [pl_battery_init] is_fg_init:%d , force_init:%d bat:%d , skip init
+0x45f13 suffix NULL
+0x45f20 get_suffix fail, ret: 0x%x
+0x45f3c booctrl magic not match init default value
+0x45f68 metadata.slot_info[0].priority = %d, %d
+0x45f91 metadata.slot_info[0].retry = %d, %d
+0x45fb7 rollback_slot fail, slot: 0x%x
+0x45fd7 rollback_slot fail, ret: 0x%x
+0x45ff6 partition_write fail, ret: 0x%x
+0x46017 check fail, slot: 0x%x
+0x4602f partition_read fail, ret: 0x%x
+0x4604f write partition fail, ret: 0x%x
+0x46070 invliad slot , slot: 0x%x
+0x4608b part read fail, ret: 0x%x
+0x460a6 part write fail, ret: 0x%x
+0x460c2 invliad slot, slot: 0x%x
+0x460dc bctrl is NULL
+0x460eb bootctrl
+0x460f4 [%s] read boot_control fail
+0x46111 [%s] boot control has initialized
+0x46134 [%s] skip bootctrl write because it's not inited
+0x46166 [%s] write avb boot_control fail
+0x46188 [%s] write boot_control fail
+0x461a6 unknown mode
+0x461b4 misc
+0x461b9 para
+0x461be [AVB] Error Correction Convert To Default Boot Control Format
+0x461fd Incorrect boot control crc, reset to default
+0x4622b avb boot control found, convert to default boot control
+0x46264 boot control is not initialised or corrupted.
+0x46293 avb bootcontrol slots: priority = %d,%d, retry = %d, %d
+0x462cc [%s] set boot part to A fail
+0x462ea [%s] convert boot control to avb boot control
+0x46319 [PMIC]just_rst = %d
+0x4632e step A2 : Standard USB Host!
+0x4634d [mt_charger_type_detection] Got data !!, %d, %d
+0x4637f ignore bat check
+0x46391 bat is exist.
+0x463a0 bat NOT exist.
+0x463b0 [%s]: check VBAT=%d mV with %d mV, VCHR %d mV ,VCHR_HV=%d  start charging... 
+0x463ff pl_check_bat_protect_status
+0x4641b [PL][BATTERY] No Charger, Power OFF !
+0x46442 [PL][BATTERY] charger voltage is too high :%d , threshold is %d !
+0x46485 [PL][BATTERY] charging current=%d charger volt=%d
+0x464b9 [PL][BATTERY] charging current and charger volt too low !! 
+0x464f7 [%s]: check VBAT=%d mV  chr=%d
+0x46517 [%s]: check VBAT=%d mV with %d mV, stop charging... 
+0x4654d /home/work/release-build-home-normal/vendor/mediatek/proprietary/bootable/bootloader/preloader/platform/mt6789/src/drivers/circbuf.c
+0x465d2 buf != NULL
+0x465de size <= USBTTY_BUFFER_SIZE
+0x465f9 Starting clkbuf preloader init~
+0x4661a Done clkbuf preloader init~
+0x46637 %s: PMIC_CLK_BUF
+0x46648 clk_buf_dump_dct_log
+0x4665d  %d /
+0x46664 DCT XO_MODE =
+0x46672  %u
+0x46677 DCT XO_EN =
+0x46684 DRV_STRENGTH =
+0x46693  %d
+0x46698 DRV_CURR =
+0x466a5 %s DCXO_CW00/02/11/13/14/15/16/top_spi_con1=0x%x %x %x %x %x %x %x %x
+0x466ec clk_buf_dump_clkbuf_log
+0x46704 %s: DCXO interface EN status: %x
+0x46726 clk_buf_init_pmic_wrap
+0x4673d %s: DCXO interface ARB status: %x
+0x46760 %s: DCXO_CONN_ADDR/WDATA/=0x%x/%x
+0x46783 %s: DCXO_NFC_ADDR/WDATA=0x%x/%x
+0x467a4 [%s] env is already inited
+0x467c0 DOE_ENV
+0x467c8 [%s]read_env_area fail, ret = %d
+0x467ea ENV_v1
+0x467f1 [%s]checksum mismatch s %d d %d!
+0x46813 [%s]ENV initialize success
+0x4682f [%s]ENV SIG is wrong
+0x46845 [%s]get_env %s
+0x46855 [%s] print env data
+0x4686a [%s] no init yet
+0x4687c [%s]no valid env
+0x4688e [%s]%s
+0x46896 boot_para
+0x468a0 [%s] No doconfig setting
+0x468ba dconfig
+0x468c2 gsort
+0x468c8 gsort read fail!
+0x468da gsort read size :%u
+0x468ef [PL]%s:offset:0x%x.val:0x%x
+0x4690c magic_str
+0x46916 gsort_version
+0x46924 gsort_size
+0x4692f global_clk_in_khz
+0x46941 test_trigger_bitmap
+0x46955 test_history_bitmap
+0x46969 retest_count
+0x46976 test_result_bitmap
+0x46989 test_prompter
+0x46997 pattern_offset
+0x469a6 pattern_count
+0x469b4 pattern_error_bitmap
+0x469c9 result_offset
+0x469d7 result_count
+0x469e4 result_item_size
+0x469f5 ddr_training_times
+0x46a08 ddr_training_bootflag
+0x46a1e ddr_train_failtimes
+0x46a32 checksum
+0x46a3b padding[0]
+0x46a46 swap_rank
+0x46a50 [%s] magic str match
+0x46a66 GSORT
+0x46a6c [%s] magic str mismatch
+0x46a85 [%s] dram_rank_num=%d
+0x46a9c [%s] dram_rank0_size=0x%llx
+0x46ab9 [%s] dram_rank1_size=0x%llx
+0x46ad6 [%s] trigger bit map is missmatch
+0x46af8 [%s] trigger bit map is null
+0x46b15 [%s] start ddr test
+0x46b2a [%s] end ddr test
+0x46b3d [%s] ddr_test, len = 0x%llx
+0x46b5a [%s] start ddr test for pattern 0x%llx-0x%llx
+0x46b89 [%s] start write at 0x%llx to 0x%llx
+0x46baf [%s] start read 1st at 0x%llx to 0x%llx
+0x46bd8 [%s] read 0x%llx at 0x%llx
+0x46bf4 [%s] start read 2st at 0x%llx to 0x%llx
+0x46c1d [%s] start compare at 0x%llx to 0x%llx
+0x46c45 [%s]:Fail addr:0x%x, write:0x%llx, Read:0x%llx
+0x46c75 [DEVAPC]Device APC domain init setup:
+0x46c9c [DEVAPC]APC_CON: %s(0x%x), %s(0x%x), %s(0x%x), %s(0x%x), %s(0x%x)
+0x46cdf INFRA_AO
+0x46ce8 PERI_AO
+0x46cf0 PERI_AO2
+0x46cf9 PERI_PAR_AO
+0x46d05 FMEM_AO
+0x46d0d [DEVAPC]%s:0x%x, %s:0x%x, %s:0x%x, %s:0x%x
+0x46d39 INFRA_AO_MAS_SEC_0
+0x46d4c PERI_AO_MAS_SEC_0
+0x46d5e PERI_PAR_AO_MAS_SEC_0
+0x46d74 FMEM_AO_MAS_SEC_0
+0x46d86 [DEVAPC]Domain Setup: INFRA_AO (0x%x), (0x%x)
+0x46db5 [DEVAPC]Domain Setup: PERI_AO (0x%x), (0x%x)
+0x46de3 [DEVAPC]Domain Setup: PERI_PAR_AO (0x%x), (0x%x)
+0x46e15 [DEVAPC]Domain Setup: FMEM_AO (0x%x), (0x%x)
+0x46e43 [DEVAPC]MFG SEC HYP Setup: %s: 0x%x
+0x46e68 INFRA_AO_SEC_MFG_HYP
+0x46e7d [DEVAPC]SRAMROM DOM_REMAP 0:0x%x, 1:0x%x
+0x46ea7 [DEVAPC]MMSYS DOM_REMAP 0:0x%x
+0x46ec7 [DEVAPC]CONNSYS DOM_REMAP 0:0x%x
+0x46ee9 [DEVAPC]TINYSYS master DOM_REMAP to infra 0:0x%x, to emi 0:0x%x
+0x46f2a [DEVAPC]TINYSYS/MD slave DOM_REMAP 0:0x%x, 1:0x%x
+0x46f5d [DEVAPC][ERROR] out of boundary, %s=0x%x, %s=0x%x
+0x46f90 master_type
+0x46f9c master_index
+0x46fa9 %s Error: DA length overflow.
+0x46fc8 [UDL]
+0x46fce /home/work/release-build-home-normal/vendor/mediatek/proprietary/bootable/bootloader/preloader/platform/mt6789/src/core/download.c
+0x47051 %s usbdl_send_da: clean invalid da
+0x47075 usbdl_vfy_da:disabled
+0x4708c %s usbdl_verify_da: da_len (0x%x) is less than sig_len (0x%x)
+0x470cb %s usbdl_jump_da: %x
+0x470e1 %s USB Disconnect and Enter Dead Loop.
+0x47109 %s g_dram_buf start addr: 0x%x 
+0x4712a [Dram_Buffer]
+0x47138 %s g_dram_buf->msdc_gpd_pool start addr: 0x%x 
+0x47168 %s g_dram_buf->msdc_bd_pool start addr: 0x%x 
+0x47197 Error, no match AC timing, not apply table
+0x471c3 [ACTimingOptimize]
+0x471d6 MR8 density err!
+0x471e8 freqGroup err!
+0x471f8 Density (MR8 OP[5:2]) %u, TRFC %u, TRFC_05T %u, TXREFCNT %u, TRFCpb %u, TRFCpb_05T %u
+0x4724f match AC timing %d
+0x47263 dramType %d, freq %d, readDBI %d, DivMode %d, cbtMode %d
+0x4729d Error DramType[%d] !!!
+0x472b5 Calculate Datlat value is %d on freq %d
+0x472de Error: %d is unexpected p2s ratio 
+0x47302 Error: when p2s ratio is 2, frate should be 1. But p2s ratio is %d, frate is %d
+0x4735b [HQALOG] %d%s 
+0x4736a %d%s 
+0x47370 CHIP_SEGMENT_CODE 0x%x
+0x47388 CHIP_HUID 0x%x 0x%x 0x%x 0x%x
+0x473a7 SLT_BIN%d
+0x473b2 SLT_BIN1
+0x473bc DBI_W_ONOFF %d
+0x473cf [HQA] information for measurement, 
+0x473f4 Dram Data rate = 
+0x47406 Frequency = %u
+0x47416 Frequency = %d
+0x47426 fsp = %d
+0x47430 odt_onoff = %d
+0x47440 byte_mode = %d
+0x47450 DivMode = %d
+0x4745e [Impedance Calibration]
+0x47477 Impedance freq_region=0 
+0x47490 DRVP
+0x47495 DRVN
+0x4749a ODTN
+0x4749f Impedance freq_region=1 
+0x474b9 [Cmd Bus Training window]
+0x474d4 VrefCA
+0x474dc VrefCA Channel%d Rank%d %d
+0x474f8 CA_Window
+0x47506 _Window
+0x4750e _Window_bit
+0x4751a CA_Window Channel%d Rank%d %d (bit %d)
+0x47542 CA Min Window(%%)
+0x47555 _Window(%)
+0x47560 _Window_PF
+0x4756b PASS
+0x47570 FAIL
+0x47575 CA_Window(%%) Channel%d Rank%d %d%% (%s)
+0x475a0 [RX minimum per bit window]
+0x475bd Delaycell measurement(/100ps)
+0x475dc delaycell %d
+0x475ea VrefRX
+0x475f2 VrefRX Channel%d Rank%d Byte%d %d
+0x47615 VrefRX Channel%d Byte%d %d
+0x47631 RX_Window
+0x4763f RX_Window Channel%d Rank%d %d (bit %d)
+0x47667 RX Window(%%)
+0x47676 RX_Window(%%) Channel%d Rank%d %d/100ps (%d%%) (%s)
+0x476ac [TX minimum per bit window]
+0x476c9 VrefDQ Range : %d
+0x476dc VrefDQ
+0x476e4 VrefDQ Channel%d Rank%d %d
+0x47700 TX DQ Vref Scan : Disable
+0x4771b TX_Window
+0x47729 TX_Window Channel%d Rank%d %d (bit %d)
+0x47751 TX Min Window(%%)
+0x47764 TX_Window(%%) Channel%d Rank%d %d%% (%s)
+0x4778e [duty Calibration]
+0x477a2 CLK Duty Final Delay Cell
+0x477bd DUTY CLK_Final_Delay Channel%d %d
+0x477e0 CLK Duty MAX
+0x477ee DUTY CLK_
+0x477f8 MAX
+0x477fc DUTY CLK_MAX Channel%d %d%%(X100)
+0x4781f CLK Duty MIN
+0x4782d MIN
+0x47831 MAX-MIN
+0x47839 DUTY CLK_MIN Channel%d %d%%(X100)
+0x4785c DQS Duty Final Delay Cell
+0x47877 DUTY DQS_Final_Delay Channel%d DQS0 %d
+0x4789f DUTY DQS_Final_Delay Channel%d DQS1 %d
+0x478c7 DQS Duty MAX
+0x478d6 DUTY DQS_MAX
+0x478e3 DUTY DQS_MAX Channel%d DQS0 %d%%(X100)
+0x4790b DUTY DQS_MAX Channel%d DQS1 %d%%(X100)
+0x47933 DQS Duty MIN
+0x47941 DUTY DQS_
+0x4794b DUTY DQS_MIN Channel%d DQS0 %d%%(X100)
+0x47973 DUTY DQS_MIN Channel%d DQS1 %d%%(X100)
+0x4799c [DramcMiockJmeter]
+0x479b1 1 delay cell
+0x479bf %d/100 ps
+0x479ce %s%s
+0x479d6  Channel%d 
+0x479e2  Channel%d Rank%d 
+0x479f5 Byte%d %d
+0x47a00 Bit%x %d
+0x47a0a CA%x %d
+0x47a17  %s
+0x47a1c VDDQ=%dmV
+0x47a27 %s Window
+0x47a32 %s Channel%d 
+0x47a40 Final_Vref Byte%d Vcent %d(%dmV(X100))
+0x47a68 Range %d Final_Vref Vcent=%d(%dmV(X100))
+0x47a92 %s VdlVWHigh_Upper 
+0x47aa6 Range=%d 
+0x47ab0 Vcent=%d(%dmV(X100))
+0x47ac6 Byte%d 
+0x47ace %s VdlVWHigh_Lower 
+0x47ae2 delay cell %d/100ps
+0x47af7 Channel%d Rank%d Bit%d(DRAM DQ%d)
+0x47b19 Higher VdlTW=%d/100ps
+0x47b2f Lower VdlTW=%d/100ps
+0x47b45 Channel%d Rank%d %s%d
+0x47b5b Bit
+0x47b5f (DRAM DQ%d)
+0x47b6c Higher VdlTW=%dPI(%d/100ps)(%s)
+0x47b8c Lower VdlTW=%dpi(%d/100ps)(%s)
+0x47bac WARNING
+0x47bb7 [CH%d] MRR(MR4) [10:8]=%x
+0x47bd3 [CH%d] RK0 B0 Int Status=0x%x
+0x47bf3 [CH%d] RK1 B0 Int Status=0x%x
+0x47c13 [CH%d] RK0 B1 Int Status=0x%x
+0x47c33 [CH%d] RK1 B1 Int Status=0x%x
+0x47c53 [CH%d] MISC_STATUSA_REFRESH_RATE=%d
+0x47c7a [DramcModeReg_Check] Freq_%d, FSP_%d
+0x47ca0 FSP_%d, CH_%d, RK%d
+0x47cb5 DramcModeReg_Read_FSP_
+0x47ccc 0_MR
+0x47cd1 1_MR
+0x47cd8 MR%d = 0x%x (global = 0x%x)
+0x47cf4 %smatch
+0x47cfd mis
+0x47d01 [Vref Range = %d, Vref Value = %d]
+0x47d25 Samsung
+0x47d2d Micron
+0x47d34 Nanya
+0x47d3a Hynix
+0x47d40 mismatch
+0x47d4b MR%d = 0x%x %s
+0x47d5b [HQA] Log parsing, 
+0x47d6f complex R/W mem 0x%x test %s, cmpValue: %d
+0x47d9b fail
+0x47da0 pass
+0x47da5 VCORE
+0x47dab VDDQ
+0x47db0 VDD2
+0x47db5 _SHMOO_TEST_RESULT %d PASS
+0x47dd1 _SHMOO_TEST_RESULT %d FAIL
+0x47ded _SHMOO_TEST_VMIN %d
+0x47e02 [EYESCAN_LOG] 
+0x47e11 CBT
+0x47e15 %s Eye Scan Vcent Voltage
+0x47e30 _Final_Vref Vcent
+0x47e42 _VdlVWHigh_Upper Vcent
+0x47e59 _VdlVWHigh_Lower Vcent
+0x47e70 %s Eye Scan Vcent_UpperBound window
+0x47e95 _Vcent_UpperBound_Window
+0x47eae %s Eye Scan Vcent_UpperBound_Window worse bit
+0x47edd _Vcent_UpperBound_Window_bit
+0x47efa %s Eye Scan Vcent_UpperBound Min Window(%%)
+0x47f27 _Vcent_UpperBound_Window(%)
+0x47f43 %s Eye Scan Vcent_LowerBound window
+0x47f68 _Vcent_LowerBound_Window
+0x47f81 %s Eye Scan Vcent_LowerBound_Window worse bit
+0x47fb0 _Vcent_LowerBound_Window_bit
+0x47fcd _Vcent_LowerBound_Window(%)
+0x47fe9 %s Eye Scan per_bit win
+=== range 0x56c00 0x58500
+0x56c00 quest, ret = %d 
+0x56c12 ufshcd_swp_conf_block_write_prepare
+0x56c36 [%s]: Write swpcb
+0x56c49 ufshcd_authen_data_write_rsp_check
+0x56c6c [%s]: RPMB Fail in Mac Check!
+0x56c8b Device Return 
+0x56c9a [%s]: RPMB Fail in Write Counter Increasement!
+0x56cca ABORT
+0x56cd0 ABORT_TM
+0x56cd9 FATAL_ERROR_TRANSACTION_TYPE_TM
+0x56cf9 FATAL_ERROR_COMMAND_TYPE_NOT_ONE
+0x56d1a FATAL_ERROR_RUO_LESS_THAN_EIGHT
+0x56d3a FATAL_ERROR_RUL_LESS_THAN_EIGHT
+0x56d5a FATAL_ERROR_RTT_UPIU_MISMATCH_SIZE
+0x56d7d FATAL_ERROR_DATAIN_UPIU_MISMATCH_SIZE
+0x56da3 FATAL_ERROR_NOPI_UPIU_MISMATCH_SIZE
+0x56dc7 FATAL_ERROR_REJECT_UPIU_MISMATCH_SIZE
+0x56ded FATAL_ERROR_WRONG_RECEIVED_UPIU
+0x56e0d FATAL_ERROR_LOSE_TRANSFER_REQUEST
+0x56e2f FATAL_ERROR_LOSE_TM_REQUEST
+0x56e4b INVALID_PRDT_ATTRIBUTES
+0x56e63 INVALID_TASK_MANAGEMENT_FUNCTION_ATTRIBUTES_DSL_NOT_ZERO
+0x56e9c INVALID_TASK_MANAGEMENT_FUNCTION_ATTRIBUTES_FUNC_ERROR
+0x56ed3 INVALID_CMD_TABLE_ATTRIBUTES_TRANSACTION_TYPE_NOT_ONE
+0x56f09 INVALID_CMD_TABLE_ATTRIBUTES_COMMAND_SET_TYPE_NOT_ZERO
+0x56f40 INVALID_CMD_TABLE_ATTRIBUTES_DSL_NOT_ZERO
+0x56f6a INVALID_CMD_TABLE_ATTRIBUTES_PRDT_OFFSET_LESS_THAN_8
+0x56f9f INVALID_CMD_TABLE_ATTRIBUTES_TRANSACTION_TYPE
+0x56fcd PEER_COMMUNICATION_FAILURE_TM
+0x56feb PEER_COMMUNICATION_FAILURE
+0x57006 MISMATCH_TASK_MANAGEMENT_REQUEST_SIZE
+0x5702c MISMATCH_DATA_BUFFER_SIZE
+0x57046 MISMATCH_RESPONSE_UPIU_SIZE
+0x57062 MISMATCH_TASK_MANAGEMENT_RESPONSE_SIZE_UPIU
+0x5708e MISMATCH_TASK_MANAGEMENT_RESPONSE_SIZE_DSL_NOT_ZERO
+0x570c2 [UFS] err: LBA out of range!
+0x570e0 [UFS] err: Logical unit not supported!
+0x57108 [UFS] warn: Power on, reset, or bus device reset occupied
+0x57143 [UFS] Sense Data: ASC=%x, ASCQ=%x
+0x57166 [USBD] USB High Speed
+0x5717d [USBD] USB Full Speed
+0x57194 [USB] STANDARD REQUEST NOT SUPPORTED
+0x571ba        bmRequestType = %x
+0x571d5        bRequest = %x
+0x571eb        wValue = %x
+0x571ff        wIndex = %x
+0x57213        wLength = %x
+0x57229 [USB] CLASS REQUEST NOT SUPPORTED
+0x5724c [USB] ALL VENDOR-SPECIFIC REQUESTS ARE NOT SUPPORTED!!
+0x57284 STDREQ_CLEAR_FEATURE,ep_num=%d, dir=%d
+0x572ac Unsupported command for STDREQ_CLEAR_FEATURE
+0x572da something is wrong
+0x572ed MediaTek
+0x572f6 MT65xx Preloader
+0x57307 USB CDC ACM for preloader
+0x57321 CDC ACM Data Interface
+0x57338 CDC ACM Communication Interface
+0x57358 usbdl_flush timeout
+0x5736d write_buffer, no available urbs
+0x5738e [RGU] empty pwrap_disable
+0x573a9 [RGU] pmic do nothing
+0x573c0 [RGU] empty drm_latch_en
+0x573da [RGU] WDT SW RESET
+0x573ee [RGU] SW reset happen ...
+0x57409 [RGU] PMIC full rst: true
+0x57424 [RGU] mtk_arch_reset at pre-loader!
+0x57449 [RGU] Wrong input %d, should be 1(enable) or 0(disable) in %s
+0x57488 rgu_dram_reserved
+0x5749a [RGU] %s: MTK_WDT_MODE(%x)
+0x574b6 [RGU] DDR is in self-refresh. %x
+0x574d8 [RGU] DDR is not in self-refresh. %x
+0x574fe [RGU] %s: ERROR! Update reg 0x%x timeout! Mask: 0x%x Target: 0x%x
+0x57541 rgu_wait_for_reg_update_done
+0x5755e [RGU] %s: Invalid! Set bit 0x%x in reg 0x%x fail!
+0x57591 rgu_update_reg
+0x575a0 [RGU] %s: %d, bits: 0x%x, addr: 0x%x, val: 0x%x
+0x575d1 [RGU] WDT DDR reserve mode success! %x
+0x575f9 [RGU] WDT DDR reserve mode FAIL! %x
+0x5761e [RGU] DDR RESERVE Success %d
+0x5763c [RGU] EMI_DCS_SUCCESS %d
+0x57656 [RGU] DVFSRC_SUCCESS %d
+0x5766f apwdt_en
+0x57678 rstmode
+0x57680 [RGU] WDT is already inited
+0x5769d [RGU] MODE:               0x%x
+0x576bd [RGU] STA:                0x%x
+0x576dd [RGU] LENGTH:             0x%x
+0x576fd [RGU] INTERVAL:           0x%x
+0x5771d [RGU] SWSYSRST:           0x%x
+0x5773d [RGU] LATCH_CTL:          0x%x
+0x5775d [RGU] LATCH_CTL2:         0x%x
+0x5777d [RGU] NONRST_REG:         0x%x
+0x5779d [RGU] NONRST_REG2:        0x%x
+0x577bd [RGU] REQ_MODE:           0x%x
+0x577dd [RGU] REQ_IRQ_EN:         0x%x
+0x577fd [RGU] DEBUG_CTL:          0x%x
+0x5781d [RGU] ========bypass CFG_APWDT_REQ_BYPASS========
+0x57850 [RGU] Set NONRST_REG to 0x%x
+0x5786e [RGU] %s: MTK_WDT_DEBUG_CTL(0x%x)
+0x57891 mtk_wdt_pre_init
+0x578a2 [RGU] %s: MTK_WDT_DEBUG_CTL2(0x%x)
+0x578c6 [RGU] %s: MTK_WDT_LATCH_CTL(0x%x)
+0x578e9 [RGU] %s: MTK_WDT_REQ_MODE(%x), MTK_WDT_REQ_IRQ_EN(%x)
+0x57921 [RGU] g_rgu_status: %d (0x%x)
+0x57940 [RGU] STA from reg:       0x%x
+0x57960 [RGU] disable pwrap before WDT
+0x57980 [RGU] mtk_wdt_reset WDT MODE=%x
+0x579a1 [RGU] mtk_wdt_mode_config mode value=%x, tmp:%x
+0x579d2 [RGU] rst from: 
+0x579eb kernel
+0x579f7 BL2EXT
+0x579ff AEE
+0x57a04 TFA
+0x57a0c [RGU] Disable DRM latch failed
+0x57a2c [RGU] parse g_rgu_status: %d (0x%x)
+0x57a51 [RGU] %s: MTK_WDT_RSTDEG_EN1(%x), MTK_WDT_RSTDEG_EN2(%x)
+0x57a8b mtk_wdt_reset_deglitch_enable
+0x57aa9 [RGU] bypass pwrkey: 
+0x57abf set
+0x57ac4 NOT set
+0x57acd wdt does not trigger rst
+0x57ae7 [%s] pubk not initialized
+0x57b02 [%s] Verification Pass
+0x57b1a [%s] Verification Fail(0x%x)
+0x57b38 [%s] cert img_hdr_type = 0x%x
+0x57b57 [%s] cert verify, part = %s, img = %s...
+0x57b80 fail, ret = 0x%x
+0x57b92 [%s] img auth ok
+0x57ba4 [%s] img auth fail(0x%x)
+0x57bbe [%s] dump (imghdr + image) hash...
+0x57be2 [%s] sec_level = %u
+0x57bf7 [%s] root_key_ver = %u
+0x57c11 sbc_en = %d
+0x57c1e sbc_en = 1
+0x57c2a [%s] In check_socid asn1_get_oid failed
+0x57c53 [%s] In check_socid asn1_get_next_obj failed
+0x57c81 [%s] No socid or socid size wrong, return with no error!
+0x57cbb [%s] Find socid in cert2, check with device socid!
+0x57cef [%s] Invalid cust name length
+0x57d0e /mfs/mtkslt1130/mtk25301/CAS_REAL/Coverity_Issue/merged/vendor/mediatek/proprietary/bootable/bootloader/preloader/platform/mt6789/src/secure_lib/common/src/core/sec_export.c
+0x57dbc [%s] SW ENC
+0x57dc9 [%s] HW ENC
+0x57dd6 [%s] SW DEC
+0x57de3 [%s] HW DEC
+0x57df0 0x%x,0x%x,0x%x,0x%x
+0x57e05 [%s] Name = %s
+0x57e15 [%s] Config = 0x%x, 0x%x
+0x57e30 [%s] Loading SEC config
+0x57e49 [%s] seclib_img_auth_load_sig 
+0x57e68 [%s] CFG read size '0x%x' '0x%x'
+0x57e8a [%s] SEC CFG read size not enough '0x%x' 
+0x57eb5 [%s] SEC CFG doesn't exist
+0x57ed1 0x%x
+0x57ed7 [%s] SEC CFG 'v%d' exists
+0x57ef2 [%s] SEC CFG is valid. Lock state is %d 
+0x57f1c [%s] invalid susbdl config '0x%x'
+0x57f3f /mfs/mtkslt1130/mtk25301/CAS_REAL/Coverity_Issue/merged/vendor/mediatek/proprietary/bootable/bootloader/preloader/platform/mt6789/src/secure_lib/common/src/core/sec_state.c
+0x57fec [%s] S-CHIP
+0x57ff9 [%s] NS-CHIP
+0x58007 [%s] invalid sboot config '0x%x'
+0x58029 [%s] malloc: try to allocate size zero
+0x58051 STDLIB
+0x58058 [%s] malloc: heap size too small
+0x5807a [%s] malloc: heap size not enough
+0x5809d [%s] free: heap size not enough
+0x580be Error: wrong input parameter for pkcs_1_mgf1_sha384 operation
+0x580fd Error: fail to init sha384 for pkcs_1_mgf1_sha384 operation
+0x5813a Error: fail to process sha384 (1) for pkcs_1_mgf1_sha384 operation
+0x5817e Error: fail to process sha384 (2) for pkcs_1_mgf1_sha384 operation
+0x581c2 Error: fail to finish sha384 for pkcs_1_mgf1_sha384 operation
+0x58201 Error: fail to allocate memory for DB for pkcs_1_pss_decode_sha384 operation
+0x5824f Error: fail to allocate memory for salt for pkcs_1_pss_decode_sha384 operation
+0x5829f Error: fail to allocate memory for hash for pkcs_1_pss_decode_sha384 operation
+0x582ef Error: fail to allocate memory for mask for pkcs_1_pss_decode_sha384 operation
+0x5833f Error: wrong input parameter for pkcs_1_pss_decode_sha384 operation
+0x58384 Error: input modules length (%d) is larger than expected size (d%) for pkcs_1_pss_decode_sha384 operation
+0x583ef Error: wrong input parameter length (m = %d, h = %d, s = %d, sig = %d) for pkcs_1_pss_decode_sha384 operation
+0x5845e Error: fail to check 0xBC for pkcs_1_pss_decode_sha384 operation
+0x584a0 Error: fail to check MSB for pkcs_1_pss_decode_sha384 operation
+0x584e1 Error: fail to perform mgf1 for

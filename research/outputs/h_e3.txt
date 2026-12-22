@@ -1,0 +1,58 @@
+=== 0xff84
+  ff84: push.w {r4, r5, r6, r7, r8, sb, lr}
+  ff88: sub sp, #0x10c
+  ff8a: movs r6, #0xff
+  ff8c: str r6, [sp, #0x100]
+  ff8e: bl #0x5b54
+  ff92: cbz r0, #0xff9a
+  ff94: ldr r7, [pc, #0x348] ; =000102e0 -> 00102ddc
+  ff96: ldrb r0, [r7]
+  ff98: cbz r0, #0xffa2
+  ff9a: movw r0, #0x1d0d
+  ff9e: str r0, [sp, #0x100]
+  ffa0: b #0x1008a
+  ffa2: ldr r0, [pc, #0x340] ; =000102e4 -> 00102e0e
+  ffa4: ldrb r1, [r0, #3]
+  ffa6: cbz r1, #0xffb0
+  ffa8: movw r0, #0x1d0c
+  ffac: str r0, [sp, #0x100]
+  ffae: b #0x1008a
+  ffb0: mov.w r8, #1
+  ffb4: strb.w r8, [r0, #3]
+  ffb8: ldr r0, [pc, #0x32c] ; =000102e8 -> 00102c70
+  ffba: ldr r0, [r0]
+  ffbc: cbz r0, #0xffe2
+  ffbe: ldr r1, [r0, #0x28]
+  ffc0: movs r3, #0xc
+  ffc2: movw r2, #0x7044
+  ffc6: movw r5, #0x100
+  ffca: cmp.w r3, r1, lsr #28
+  ffce: bne #0xffea
+  ffd0: tst.w r1, #0x6000
+  ffd4: beq #0xffea
+  ffd6: ldr.w r4, [r0, #0x384]
+  ffda: cmp r4, r5
+  ffdc: beq #0xfffc
+  ffde: str r2, [sp, #0x100]
+  ffe0: b #0x1008a
+  ffe2: movw r0, #0x7017
+  ffe6: str r0, [sp, #0x100]
+  ffe8: b #0x1008a
+  ffea: ldr.w r0, [r0, #0x384]
+  ffee: lsls r4, r0, #1
+  fff0: cmp r4, #0x80
+  fff2: beq #0xfffc
+  fff4: cmp r4, r5
+  fff6: beq #0xfffc
+  fff8: str r2, [sp, #0x100]
+  fffa: b #0x1008a
+  fffc: movs r0, #0
+  fffe: str r0, [sp, #0x100]
+  10000: movs r1, #1
+  10002: bl #0xf328
+  10006: str r6, [sp, #0x100]
+  10008: add r1, sp, #0x104
+  1000a: add r0, sp, #0x108
+  1000c: bl #0x6888
+  10010: str r0, [sp, #0x100]
+  10012: ldr r0, [sp, #0x100]

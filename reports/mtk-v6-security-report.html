@@ -1736,14 +1736,15 @@ above are from the owner's Windows machine (<code>C:\Users\Stark\Downloads</code
 <h2 id="s06-workspace-artifacts">Workspace artifacts</h2>
 <ul>
 <li><code>brom_d6_test.py</code> (repository root) — hardware test for the <code>0xD6</code> gate; see <code>05</code>.</li>
-<li>Scratch analysis scripts (not committed, in the sandbox <code>/tmp</code>):
+<li>Research archive in <code>research/</code> (index: <code>research/README.md</code>, hashes: <code>research/MANIFEST.sha256</code>):
 <ul>
-<li>Capture parsers: <code>parse_pcap.py</code>, <code>parse_pre.py</code>, <code>pre_timeline.py</code>, <code>pre_extract.py</code>, <code>pre_frames.py</code>, <code>pre_view.py</code>, <code>pre_view2.py</code>, <code>xml_frames.py</code></li>
-<li>BootROM tooling: <code>parse_brom.py</code>, <code>odis.py</code>, <code>tdis.py</code>, <code>callers.py</code></li>
-<li>Unicorn harnesses: <code>brom_emu_test.py</code>, <code>brom_wr_test.py</code>, <code>brom_wr_test2.py</code>, <code>brom_e5_test.py</code>, <code>brom_e5_flow.py</code>, <code>brom_e5_flow2.py</code>, <code>brom_e5_oracle.py</code>, <code>brom_policy_test.py</code>, <code>brom_mmm_test.py</code>, <code>brom_ovr_test.py</code></li>
-<li>Early hardware-test versions: <code>brom_d6_test.py</code>, <code>brom_d6_test3.py</code></li>
-<li>Notes/outputs: <code>emu_out2.txt</code>, <code>dispatch.txt</code>, <code>h_*.txt</code></li>
-<li>Comparison dumps: <code>/tmp/broms/repo/mediatek/*</code></li>
+<li><code>research/inputs/</code> — supplied captures, auth bundle, preloaders, DA container, BootROM dump</li>
+<li><code>research/derived/</code> — payloads extracted from the captures</li>
+<li><code>research/scripts/capture/</code> — capture parsers (<code>parse_pcap.py</code>, <code>parse_pre.py</code>, <code>pre_timeline.py</code>, <code>pre_extract.py</code>, <code>pre_frames.py</code>, <code>pre_view.py</code>, <code>pre_view2.py</code>, <code>xml_frames.py</code>, <code>parse_brom.py</code>)</li>
+<li><code>research/scripts/bootrom/</code> — BootROM tooling (<code>odis.py</code>, <code>tdis.py</code>, <code>callers.py</code>) and Unicorn harnesses (<code>brom_emu_test.py</code>, <code>brom_wr_test.py</code>, <code>brom_wr_test2.py</code>, <code>brom_e5_test.py</code>, <code>brom_e5_flow.py</code>, <code>brom_e5_flow2.py</code>, <code>brom_e5_oracle.py</code>, <code>brom_policy_test.py</code>, <code>brom_mmm_test.py</code>, <code>brom_ovr_test.py</code>)</li>
+<li><code>research/scripts/hardware/</code> — early D6 emulation scripts (<code>d6_emu_v1.py</code>, <code>d6_emu_v3.py</code>, originally <code>brom_d6_test.py</code>, <code>brom_d6_test3.py</code>)</li>
+<li><code>research/outputs/</code> — logs, disassembly and run notes (<code>emu_out2.txt</code>, <code>dispatch.txt</code>, <code>h_*.txt</code>, <code>mt6789_dis.txt</code>, …)</li>
+<li><code>research/reference/bootroms/</code> — comparison dumps from <code>Zenofex/SoC-BootROMs</code> (commit <code>9c5ef466336252a3cf72634e3b910f206e27e6d5</code>)</li>
 </ul>
 </li>
 </ul>

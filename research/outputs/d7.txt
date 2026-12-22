@@ -1,0 +1,34 @@
+====  @105e0
+105e0: push     {r4, lr}
+105e2: mov      r4, r0
+105e4: ldr      r1, [pc, #0xac]  ; lit[10694]=4d4d4d00
+105e6: ldr      r0, [r4]
+105e8: cmp.w    r1, r0, lsl #8
+105ec: bne      #0x105fe
+105ee: ldrh     r0, [r4, #6]
+105f0: cbnz     r0, #0x105fe
+105f2: adr      r1, #0xa4
+105f4: add.w    r0, r4, #8
+105f8: blx      #0x128e0
+105fc: cbz      r0, #0x10604
+105fe: movw     r0, #0x8005
+10602: pop      {r4, pc}
+10604: ldr      r0, [r4, #0x28]
+10606: movw     r2, #0x8006
+1060a: cbz      r0, #0x10612
+1060c: cmp.w    r0, #0x100000
+10610: bls      #0x10616
+10612: mov      r0, r2
+10614: pop      {r4, pc}
+10616: ldr      r1, [r4, #0x20]
+10618: cbz      r1, #0x10620
+1061a: cmp.w    r1, #-0x80000000
+1061e: bls      #0x10626
+10620: movw     r0, #0x8007
+10624: pop      {r4, pc}
+10626: cmp      r0, r1
+10628: bls      #0x1062e
+1062a: mov      r0, r2
+1062c: pop      {r4, pc}
+1062e: movs     r0, #0
+10630: pop      {r4, pc}

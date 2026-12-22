@@ -1,0 +1,51 @@
+====  @10534
+10534: push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
+10538: mov      r7, r0
+1053a: mov      r8, r2
+1053c: mov      sl, r3
+1053e: ldr.w    sb, [sp, #0x20]
+10542: movs     r6, #0
+10544: lsls     r0, r7, #0x1e
+10546: beq      #0x10550
+10548: movw     r0, #0x800c
+1054c: pop.w    {r4, r5, r6, r7, r8, sb, sl, pc}
+10550: mov      r0, r7
+10552: bl       #0x105e0
+10556: cmp      r0, #0xff
+10558: bhs      #0x1054c
+1055a: ldr      r2, [r7, #0x28]
+1055c: movs     r1, #0
+1055e: movw     r3, #0x8001
+10562: b        #0x105a4
+10564: adds     r4, r7, r1
+10566: ldr      r0, [r4]
+10568: cmp.w    r0, #0x45454545
+1056c: beq      #0x105a8
+1056e: ldr      r5, [pc, #0x6c]  ; lit[105dc]=4d4d4d00
+10570: cmp.w    r5, r0, lsl #8
+10574: beq      #0x1057a
+10576: mov      r0, r3
+10578: b        #0x1054c
+1057a: ldrh     r5, [r4, #4]
+1057c: add      r1, r5
+1057e: cmp      r5, #8
+10580: blo      #0x1058a
+10582: cmp      r2, r1
+10584: blo      #0x1058a
+10586: lsls     r0, r5, #0x1e
+10588: beq      #0x10590
+1058a: movw     r0, #0x8004
+1058e: b        #0x1054c
+10590: ldrh     r0, [r4, #6]
+10592: cmp      r0, r8
+10594: bne      #0x105a4
+10596: cmp      r6, sb
+10598: bne      #0x105a2
+1059a: str.w    r4, [sl]
+1059e: movs     r0, #0
+105a0: b        #0x1054c
+105a2: adds     r6, r6, #1
+105a4: cmp      r1, r2
+105a6: blo      #0x10564
+105a8: mov      r0, r3
+105aa: b        #0x1054c

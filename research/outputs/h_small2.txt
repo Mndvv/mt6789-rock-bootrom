@@ -1,0 +1,95 @@
+=== 0xff10 D8
+  ff10: push {r4, r5, r6, lr}
+  ff12: movs r4, #0
+  ff14: movs r5, #0
+  ff16: bl #0x5b22
+  ff1a: cbz r0, #0xff1e
+  ff1c: movs r4, #1
+  ff1e: bl #0x5b54
+  ff22: cbz r0, #0xff28
+  ff24: orr r4, r4, #2
+  ff28: bl #0x5b7a
+  ff2c: cbz r0, #0xff32
+  ff2e: orr r4, r4, #4
+  ff32: bl #0xf622
+  ff36: cbz r0, #0xff3c
+  ff38: orr r4, r4, #0x20
+  ff3c: bl #0xf65e
+  ff40: cbz r0, #0xff46
+  ff42: orr r4, r4, #0x40
+  ff46: bl #0xf69a
+  ff4a: cbz r0, #0xff50
+  ff4c: orr r4, r4, #0x80
+  ff50: bl #0x6f5c
+  ff54: cbz r0, #0xff60
+  ff56: bl #0x6f30
+  ff5a: cbnz r0, #0xff60
+  ff5c: orr r4, r4, #0x10
+  ff60: bl #0x80a8
+  ff64: cbz r0, #0xff70
+  ff66: bl #0x65da
+  ff6a: cbz r0, #0xff70
+  ff6c: orr r4, r4, #0x100
+  ff70: movs r1, #1
+  ff72: mov r0, r4
+  ff74: bl #0xf338
+  ff78: movs r0, #0
+  ff7a: movs r1, #1
+  ff7c: bl #0xf328
+=== 0xfecc E1
+  fecc: push {r4, lr}
+  fece: movs r4, #0
+  fed0: movs r1, #1
+  fed2: movs r0, #0x10
+  fed4: bl #0xf338
+  fed8: ldr r0, [pc, #0x3fc] ; lit[102d8]=001033d4
+  feda: movs r2, #0
+  fedc: movs r1, #0x10
+  fede: bl #0xf4be
+  fee2: movs r0, #0
+  fee4: movs r1, #1
+  fee6: bl #0xf328
+  feea: mov r0, r4
+  feec: pop {r4, pc}
+=== 0xfeee E7
+  feee: push {r4, lr}
+  fef0: movs r4, #0
+  fef2: movs r1, #1
+  fef4: movs r0, #0x20
+  fef6: bl #0xf338
+  fefa: ldr r0, [pc, #0x3e0] ; lit[102dc]=001033e4
+  fefc: movs r2, #0
+=== 0xfe9a FC
+  fe9a: push {r4, r5, r6, lr}
+  fe9c: movs r5, #0
+  fe9e: mov.w r4, #0x8000000
+  fea2: ldr r0, [r4, #4]
+  fea4: movs r1, #1
+  fea6: uxth r0, r0
+  fea8: bl #0xf328
+  feac: ldr r0, [r4, #8]
+  feae: movs r1, #1
+  feb0: uxth r0, r0
+  feb2: bl #0xf328
+  feb6: ldr r0, [r4, #0xc]
+  feb8: movs r1, #1
+  feba: uxth r0, r0
+  febc: bl #0xf328
+  fec0: movs r0, #0
+  fec2: movs r1, #1
+  fec4: bl #0xf328
+  fec8: mov r0, r5
+  feca: b #0xfe54
+=== 0xfe7c FD
+  fe7c: push {r4, lr}
+  fe7e: movs r4, #0
+  fe80: mov.w r0, #0x8000000
+  fe84: ldr r0, [r0]
+  fe86: movs r1, #1
+  fe88: uxth r0, r0
+  fe8a: bl #0xf328
+  fe8e: movs r0, #0
+  fe90: movs r1, #1
+  fe92: bl #0xf328
+  fe96: mov r0, r4
+  fe98: pop {r4, pc}

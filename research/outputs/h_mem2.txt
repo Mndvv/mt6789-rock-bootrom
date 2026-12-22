@@ -1,0 +1,146 @@
+=== 0xf884 tail of 0xf7de
+  f884: cmp.w sl, #0
+  f888: beq #0xf892
+  f88a: movs r1, #1
+  f88c: mov r0, r7
+  f88e: bl #0xf328
+  f892: add.w r0, r8, r6, lsl #1
+  f896: cmp.w sb, #0
+  f89a: beq #0xf89e
+  f89c: uxtb r7, r7
+  f89e: strh r7, [r0]
+  f8a0: adds r6, r6, #1
+  f8a2: cmp r6, r5
+  f8a4: blo #0xf87e
+  f8a6: b #0xf8d2
+  f8a8: bl #0xf330
+  f8ac: mov r7, r0
+  f8ae: cmp.w sl, #0
+  f8b2: beq #0xf8bc
+  f8b4: movs r1, #1
+  f8b6: mov r0, r7
+  f8b8: bl #0xf338
+  f8bc: add.w r0, r8, r6, lsl #2
+  f8c0: cmp.w sb, #0
+  f8c4: beq #0xf8ca
+  f8c6: and r7, r7, #0xff00ff
+  f8ca: str r7, [r0]
+  f8cc: adds r6, r6, #1
+  f8ce: cmp r6, r5
+  f8d0: blo #0xf8a8
+  f8d2: uxth r0, r4
+  f8d4: movs r1, #1
+  f8d6: bl #0xf328
+  f8da: mov r0, r4
+  f8dc: pop.w {r4, r5, r6, r7, r8, sb, sl, pc}
+  f8e0: push.w {r4, r5, r6, r7, r8, lr}
+=== 0xf8e0 0xf8e0 read?
+  f8e0: push.w {r4, r5, r6, r7, r8, lr}
+  f8e4: mov r6, r0
+  f8e6: mov r8, r1
+  f8e8: bl #0xf330
+  f8ec: mov r7, r0
+  f8ee: movs r1, #1
+  f8f0: mov r0, r7
+  f8f2: bl #0xf338
+  f8f6: bl #0xf330
+  f8fa: mov r5, r0
+  f8fc: movs r1, #1
+  f8fe: mov r0, r5
+  f900: bl #0xf338
+  f904: cbz r5, #0xf916
+  f906: movw r4, #0x1d19
+  f90a: cbz r6, #0xf91c
+  f90c: lsls r0, r7, #0x1e
+  f90e: beq #0xf930
+  f910: movw r4, #0x1d07
+  f914: b #0xf986
+  f916: movw r4, #0x1d09
+  f91a: b #0xf986
+  f91c: lsls r0, r7, #0x1f
+  f91e: beq #0xf926
+  f920: movw r4, #0x1d06
+  f924: b #0xf986
+  f926: cmp.w r5, #-0x80000000
+  f92a: bhs #0xf986
+  f92c: lsls r1, r5, #1
+  f92e: b #0xf938
+  f930: cmp.w r5, #0x40000000
+  f934: bhs #0xf986
+  f936: lsls r1, r5, #2
+  f938: mov r0, r7
+  f93a: movs r2, #1
+  f93c: bl #0xf700
+  f940: mov r4, r0
+  f942: cmp r4, #0xff
+  f944: bhs #0xf986
+  f946: cmp.w r8, #0
+  f94a: bne #0xf954
+  f94c: uxth r0, r4
+  f94e: movs r1, #1
+  f950: bl #0xf328
+  f954: cbz r6, #0xf95a
+  f956: movs r6, #0
+  f958: b #0xf97c
+  f95a: movs r6, #0
+  f95c: b #0xf96a
+  f95e: ldrh.w r0, [r7, r6, lsl #1]
+  f962: movs r1, #0
+  f964: bl #0xf328
+  f968: adds r6, r6, #1
+  f96a: cmp r6, r5
+  f96c: blo #0xf95e
+  f96e: b #0xf980
+  f970: ldr.w r0, [r7, r6, lsl #2]
+  f974: movs r1, #0
+  f976: bl #0xf338
+  f97a: adds r6, r6, #1
+  f97c: cmp r6, r5
+  f97e: blo #0xf970
+  f980: ldr r0, [pc, #0x84] ; lit[fa08]=00102df0
+  f982: ldr r0, [r0]
+  f984: blx r0
+  f986: cmp.w r8, #0
+  f98a: bne #0xf994
+  f98c: uxth r0, r4
+  f98e: movs r1, #1
+=== 0xf700 0xf700
+  f700: push.w {r3, r4, r5, r6, r7, r8, sb, sl, fp, lr}
+  f704: mov r7, r0
+  f706: mov r8, r1
+  f708: mov r4, r2
+  f70a: movs r5, #0xff
+  f70c: str r5, [sp]
+  f70e: movw r2, #0x19f
+  f712: mov r1, r8
+  f714: mov r0, r7
+  f716: bl #0xe1a0
+  f71a: str r0, [sp]
+  f71c: ldr r0, [sp]
+  f71e: cmp r0, #0xff
+  f720: bhs #0xf7d8
+  f722: ldr r0, [sp]
+  f724: movw sl, #0x1d08
+  f728: movw r6, #0x1d02
+  f72c: cmp r0, #1
+  f72e: beq #0xf73c
+  f730: cbz r4, #0xf738
+  f732: str.w sl, [sp]
+  f736: b #0xf7d8
+  f738: str r6, [sp]
+  f73a: b #0xf7d8
+  f73c: str r5, [sp]
+  f73e: mov r1, r8
+  f740: mov r0, r7
+  f742: bl #0x109d8
+  f746: str r0, [sp]
+  f748: ldr r0, [sp]
+  f74a: cmp r0, #0xff
+  f74c: blo #0xf760
+  f74e: cbz r4, #0xf758
+  f750: movw r0, #0x1d0a
+  f754: str r0, [sp]
+  f756: b #0xf7d8
+  f758: movw r0, #0x1d04
+  f75c: str r0, [sp]
+  f75e: b #0xf7d8

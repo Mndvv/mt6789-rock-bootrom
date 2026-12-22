@@ -1,0 +1,45 @@
+====  @71f4
+71f4: movs     r1, #0
+71f6: movs     r0, #3
+71f8: bl       #0xfbc
+71fc: ldr      r0, [pc, #0x11c]  ; lit[731c]=000157e0
+71fe: add      r2, sp, #0x2c
+7200: mov      r3, sp
+7202: ldr      r1, [r0]
+7204: ldr      r0, [pc, #0x118]  ; lit[7320]=000157dc
+7206: ldr      r0, [r0]
+7208: bl       #0x8f2a
+720c: mov      r5, r0
+720e: movs     r1, #1
+7210: movs     r0, #3
+7212: bl       #0xfbc
+7216: ldr      r0, [sp, #0x28]
+7218: movs     r1, #0
+721a: mov      r3, r8
+721c: ldr      r2, [r0, #0x20]
+721e: movs     r0, #3
+7220: bl       #0x1004
+7224: cmp      r5, #0xff
+7226: blo      #0x722e
+7228: movw     r4, #0x705b
+722c: b        #0x72ce
+722e: ldrb     r0, [r7, #8]
+7230: ldr.w    fp, [pc, #0xcc]
+7234: lsls     r0, r0, #0x1f
+7236: add.w    fp, fp, #0x14
+723a: beq      #0x7280
+723c: ldr      r0, [sp, #0x20]
+723e: movs     r2, #0x20
+7240: add.w    r1, fp, #0x28
+7244: adds     r0, #8
+7246: bl       #0x125ec
+724a: cbz      r0, #0x7252
+724c: movw     r4, #0x705f
+7250: b        #0x72ce
+7252: ldr      r0, [sp, #0x20]
+7254: ldrh.w   r1, [r7, #0x5c]
+7258: ldrh     r0, [r0, #0x28]
+725a: cmp      r0, r1
+725c: bne      #0x7278
+725e: bl       #0x823c
+7262: mov      r2, r0

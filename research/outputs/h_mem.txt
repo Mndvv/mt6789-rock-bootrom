@@ -1,0 +1,69 @@
+=== 0xf7de WRITE? 0xf7de
+  f7de: push.w {r4, r5, r6, r7, r8, sb, sl, lr}
+  f7e2: mov r6, r0
+  f7e4: mov sl, r1
+  f7e6: mov.w sb, #0
+  f7ea: ldr r1, [pc, #0x218] ; lit[fa04]=00102e0e
+  f7ec: movs r0, #1
+  f7ee: strb r0, [r1]
+  f7f0: bl #0xf330
+  f7f4: mov r8, r0
+  f7f6: movs r1, #1
+  f7f8: mov r0, r8
+  f7fa: bl #0xf338
+  f7fe: bl #0xf330
+  f802: mov r5, r0
+  f804: movs r1, #1
+  f806: mov r0, r5
+  f808: bl #0xf338
+  f80c: cbz r5, #0xf820
+  f80e: movw r4, #0x1d18
+  f812: cbz r6, #0xf826
+  f814: lsls.w r0, r8, #0x1e
+  f818: beq #0xf83c
+  f81a: movw r4, #0x1d01
+  f81e: b #0xf8d2
+  f820: movw r4, #0x1d05
+  f824: b #0xf8d2
+  f826: lsls.w r0, r8, #0x1f
+  f82a: beq #0xf832
+  f82c: movw r4, #0x1d00
+  f830: b #0xf8d2
+  f832: cmp.w r5, #-0x80000000
+  f836: bhs #0xf8d2
+  f838: lsls r7, r5, #1
+  f83a: b #0xf844
+  f83c: cmp.w r5, #0x40000000
+  f840: bhs #0xf8d2
+  f842: lsls r7, r5, #2
+  f844: mov r0, r8
+  f846: movs r2, #0
+  f848: mov r1, r7
+  f84a: bl #0xf700
+  f84e: mov r4, r0
+  f850: cmp r4, #0xff
+  f852: bhs #0xf8d2
+  f854: movs r2, #0x60
+  f856: mov r1, r7
+  f858: mov r0, r8
+  f85a: bl #0xe1a0
+  f85e: mov r4, r0
+  f860: cmp r4, #0xff
+  f862: bhs #0xf8d2
+  f864: cmp r4, #1
+  f866: beq #0xf86c
+  f868: mov.w sb, #1
+  f86c: uxth r0, r4
+  f86e: movs r1, #1
+  f870: bl #0xf328
+  f874: cbz r6, #0xf87a
+  f876: movs r6, #0
+  f878: b #0xf8ce
+  f87a: movs r6, #0
+  f87c: b #0xf8a2
+  f87e: bl #0xf320
+  f882: mov r7, r0
+  f884: cmp.w sl, #0
+  f888: beq #0xf892
+  f88a: movs r1, #1
+  f88c: mov r0, r7

@@ -1,0 +1,37 @@
+host frames 196 rem 82249 | dev frames 133 rem 11
+==== ALL XML frames chronological (host <da> requests and device <host> commands)
+  t= 0.2291 H> CMD:HOST-SUPPORTED-COMMANDS            
+  t= 0.2300 H> CMD:NOTIFY-INIT-HW                     
+  t= 0.2334 H> CMD:SET-HOST-INFO                      info=20251221T161354
+  t= 0.2341 H> CMD:BOOT-TO                            src=MEM://0x5fe3ce0:0x50844
+  t= 0.2936 H> CMD:HOST-SUPPORTED-COMMANDS            
+  t= 0.2980 H> CMD:NOTIFY-INIT-HW                     
+  t= 0.3025 H> CMD:CAN-HIGHER-USB-SPEED               
+  t= 0.3072 H> CMD:GET-SYS-PROPERTY                   key=DA.SLA
+  t= 0.3164 H> CMD:GET-HW-INFO                        
+  t= 0.3218 H> CMD:EMMC-CONTROL                       
+  t= 0.3386 H> CMD:WRITE-PARTITIONS                   src=D:\Oprek\OS1.0.3ULUIDXM-M5_RepairFWKit\images\MT6789_Android_scatter.xml
+  t= 0.2265 D> CMD:START                              
+  t= 0.2290 D> CMD:START                              
+  t= 0.2299 D> CMD:START                              
+  t= 0.2333 D> CMD:END                                res=OK msg=
+  t= 0.2334 D> CMD:START                              
+  t= 0.2340 D> CMD:START                              
+  t= 0.2935 D> CMD:START                              
+  t= 0.2979 D> CMD:END                                res=ERR!UNSUPPORTED msg=Unsupported command.
+  t= 0.2980 D> CMD:START                              
+  t= 0.3025 D> CMD:END                                res=OK msg=Unsupported command.
+  t= 0.3025 D> CMD:START                              
+  t= 0.3069 D> CMD:END                                res=ERR!UNSUPPORTED msg=Unsupported command.
+  t= 0.3069 D> CMD:START                              
+  t= 0.3161 D> CMD:END                                res=OK msg=
+  t= 0.3161 D> CMD:START                              
+  t= 0.3216 D> CMD:END                                res=OK msg=
+  t= 0.3216 D> CMD:START                              
+  t= 0.3266 D> CMD:END                                res=OK msg=
+  t= 0.3267 D> CMD:START                              
+  t= 0.4282 D> CMD:FILE-SYS-OPERATION                 key=EXISTS path=D:\Oprek\OS1.0.3ULUIDXM-M5_RepairFWKit\images\pi_img.sig
+  t= 0.4288 D> CMD:FILE-SYS-OPERATION                 key=EXISTS path=D:\Oprek\OS1.0.3ULUIDXM-M5_RepairFWKit\images\pi_img-verified.img
+  t= 0.4290 D> CMD:DOWNLOAD-FILE                      info=pi_img_a [1/1] src=D:\Oprek\OS1.0.3ULUIDXM-M5_RepairFWKit\images\pi_img.img
+  t= 0.4557 D> CMD:END                                res=OK msg=
+  t= 0.4557 D> CMD:START                              

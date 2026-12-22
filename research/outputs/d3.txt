@@ -1,0 +1,51 @@
+====  @710c
+710c: push.w   {r4, r5, r6, r7, r8, lr}
+7110: mov      r7, r0
+7112: mov      r5, r1
+7114: mov      r8, r2
+7116: mov      r6, r3
+7118: movs     r4, #0
+711a: movs     r0, #0
+711c: str      r0, [r5]
+711e: str.w    r0, [r8]
+7122: str      r0, [r6]
+7124: movs     r1, #0
+7126: mov      r2, r5
+7128: mov      r0, r7
+712a: bl       #0x105ac
+712e: cmp      r0, #0xff
+7130: blo      #0x7136
+7132: mov      r4, r0
+7134: b        #0x7180
+7136: ldr      r0, [r5]
+7138: bl       #0x10632
+713c: cmp      r0, #0xff
+713e: blo      #0x7144
+7140: mov      r4, r0
+7142: b        #0x7180
+7144: movs     r1, #3
+7146: mov      r2, r8
+7148: mov      r0, r7
+714a: bl       #0x105ac
+714e: cmp      r0, #0xff
+7150: blo      #0x7158
+7152: bl       #0x800e
+7156: cbz      r0, #0x716c
+7158: movs     r1, #0xb
+715a: mov      r2, r6
+715c: mov      r0, r7
+715e: bl       #0x105ac
+7162: cmp      r0, #0xff
+7164: blo      #0x7172
+7166: movw     r4, #0x8119
+716a: b        #0x7180
+716c: movw     r4, #0x8102
+7170: b        #0x7180
+7172: ldr      r1, [r6]
+7174: ldr      r0, [r5]
+7176: bl       #0x6eec
+717a: cmp      r0, #0xff
+717c: blo      #0x7180
+717e: mov      r4, r0
+7180: mov      r0, r4
+7182: pop.w    {r4, r5, r6, r7, r8, pc}

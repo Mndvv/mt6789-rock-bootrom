@@ -1,0 +1,80 @@
+word@0x14a58 = 0x106aac
+word@0x157dc = 0x105c3c word@0x157e0 = 0x105c4c
+=== 0x68f0 68f0 body
+  68f0: push {r4, r5, r6, r7, lr}
+  68f2: sub sp, #0x2c
+  68f4: mov r4, r0
+  68f6: mov r6, r1
+  68f8: ldr r7, [pc, #0x274] ; lit[6b70]=00102c6c
+  68fa: ldr r5, [r7, #0x14]
+  68fc: movs r1, #0
+  68fe: movs r0, #6
+  6900: bl #0xfbc
+  6904: mov.w r0, #0x56565656
+  6908: bl #0xee90
+  690c: ldr r2, [r7, #4]
+  690e: cbz r2, #0x694c
+  6910: str r4, [sp]
+  6912: str r6, [sp, #4]
+  6914: ldr r6, [pc, #0x25c] ; lit[6b74]=00014b0c
+  6916: subs r6, #0xb4
+  6918: ldr r0, [r6]
+  691a: str r0, [sp, #8]
+  691c: movw r0, #0x100
+  6920: str r0, [sp, #0xc]
+  6922: add.w r0, r2, #0x380
+  6926: str r0, [sp, #0x14]
+  6928: movs r0, #0
+  692a: str r0, [sp, #0x10]
+  692c: movs r1, #0xc
+  692e: ldr r0, [r2, #0x28]
+  6930: add r4, sp, #0x18
+  6932: cmp.w r1, r0, lsr #28
+  6936: bne #0x6952
+  6938: ubfx r0, r0, #0xc, #4
+  693c: bl #0x8258
+  6940: movs r2, #0x14
+  6942: mov r1, r0
+  6944: mov r0, r4
+  6946: blx #0x12738
+  694a: b #0x6960
+  694c: movw r4, #0x7017
+  6950: b #0x69ba
+  6952: bl #0x8254
+  6956: movs r2, #0x14
+  6958: mov r1, r0
+  695a: mov r0, r4
+  695c: blx #0x12738
+  6960: ldr r0, [pc, #0x204] ; lit[6b68]=000157e4
+  6962: movs r3, #0
+  6964: mov r2, sp
+  6966: ldr r1, [r0]
+  6968: ldr r0, [pc, #0x200] ; lit[6b6c]=000157dc
+  696a: ldr r0, [r0]
+  696c: bl #0x8e7e
+  6970: mov r4, r0
+  6972: cmp r4, #0xff
+  6974: blo #0x6980
+  6976: ldr r0, [pc, #0x200] ; lit[6b78]=00102dd8
+  6978: str r4, [r0]
+  697a: movw r4, #0x701f
+  697e: b #0x69ba
+  6980: ldr r0, [r7, #4]
+  6982: movw r7, #0x7020
+  6986: ldr r2, [pc, #0x1e8] ; lit[6b70]=00102c6c
+  6988: adds r2, #0x18
+  698a: ldrh.w r0, [r0, #0x38a]
+  698e: cbz r0, #0x69a8
+  6990: lsls r0, r0, #1
+  6992: ldr r1, [r6]
+  6994: add r1, r0
+  6996: add.w r0, r2, r5, lsl #4
+  699a: subs r1, #0x10
+  699c: movs r2, #0x10
+  699e: bl #0x125ec
+  69a2: cbz r0, #0x69ba
+  69a4: mov r4, r7
+  69a6: b #0x69ba
+  69a8: ldr r1, [r6]
+  69aa: add.w r0, r2, r5, lsl #4
+  69ae: movs r2, #0x10

@@ -1,0 +1,73 @@
+# Research archive — MT6789 V6 SLA investigation
+
+Everything used or produced during the investigation, organised by purpose. All
+files were recovered from the sandbox scratch space (`/tmp`) and the chat uploads
+on 2026-12-21; original filenames are kept (two D6 emulation scripts are renamed,
+see below). Full narrative and findings: `../reports/mtk-v6-security-report.html`
+and `../docs/mtk-v6-report/`.
+
+Integrity: `MANIFEST.sha256` lists SHA-256 for every file in this folder.
+
+## Layout
+
+| Folder | Contents |
+|---|---|
+| `inputs/` | Owner-supplied originals: `flash.pcapng` (BROM), `FLASHpre.pcapng` (preloader/DA2), `auth_sv5.auth`, `preloader_rock.production.bin`, `preloader_rock.factory.bin`, `DA_BR.bin` |
+| `inputs/bootrom/` | `mt6789.bootrom.bin` — public dump actually emulated (`Zenofex/SoC-BootROMs`) |
+| `derived/` | Payloads extracted from the captures: `cap_auth.bin`, `cap_da1.bin`, `cap_da2.bin`, `mtk_auth_sv5.bin`, `brom_da1_up.bin`, `brom_sla_sig.bin`, `sram_blob.bin`, `da2_extracted.bin`, `da2_full.bin`, `pre_da1*.bin`, `pre_da2*.bin` |
+| `scripts/capture/` | pcapng parsers and timeline/extraction tools for both captures |
+| `scripts/bootrom/` | BootROM disassembly helpers and Unicorn emulation harnesses |
+| `scripts/hardware/` | Early D6 test scripts: `d6_emu_v1.py`, `d6_emu_v3.py` (were `/tmp/brom_d6_test.py`, `/tmp/brom_d6_test3.py`; they are Unicorn emulations, not the hardware tool). The final hardware tool is `../brom_d6_test.py` |
+| `scripts/report/` | `make_report.py` — builds the HTML report from the Markdown sources |
+| `outputs/` | Logs, disassembly listings and run outputs: `brom_log.txt`, `pre_log.txt`, `mt6789_dis.txt`, `dispatch.txt`, `h_*.txt` (handler disassembly), `v*.txt` (vector/dispatcher views), `d*.txt`, `emu_out*.txt`, `*.fresh` / `*.final` (harness output diffs), `factory_strings_check.out`, `pre_tl.out`, `tlv_dis.txt` |
+| `reference/bootroms/` | MediaTek BootROM dump set from `Zenofex/SoC-BootROMs` at commit `9c5ef466336252a3cf72634e3b910f206e27e6d5` (mediatek folder + `SHA256SUMS`) |
+| `reference/penumbra/` | Penumbra source files consulted: `app.rs`, `pb_usb_backend.rs`, `pb_libusb_backend.rs`, `pb_serial_backend.rs` and module stubs |
+| `reference/bypass_payloads/` | `chaosmaster/bypass_payloads` at commit `8754513c5e95c43487ddae1788599a19efcb027b` (older BROM exploit payload reference) |
+| `reference/mtkclient/` | Commit recorded only (see its `README.md`; the 88 MB clone is not archived) |
+| `reference/python-wheels/` | `pyusb-1.2.1-py3-none-any.whl` — wheel used when preparing the Windows USB path |
+
+## Script roles
+
+### Capture parsers (`scripts/capture/`)
+
+| Script | Purpose |
+|---|---|
+| `parse_pcap.py` | Parse `flash.pcapng` (USBPcap) into packets |
+| `parse_brom.py` | BROM-path frame/command parsing |
+| `parse_pre.py` | Parse `FLASHpre.pcapng` |
+| `pre_view.py`, `pre_view2.py` | Session gap / control-transfer overview for the preloader capture |
+| `pre_timeline.py` | Protocol timeline of the preloader capture (`pre_tl.out`) |
+| `pre_extract.py`, `pre_frames.py` | Extract DA1/DA2 payloads from the preloader capture |
+| `xml_frames.py` | Reassemble XML DA commands from the BROM capture (`xml_frames.txt`) |
+
+### BootROM analysis (`scripts/bootrom/`)
+
+| Script | Purpose |
+|---|---|
+| `odis.py`, `tdis.py`, `dbg_t4.py` | Capstone disassembly helpers with literal-pool resolution |
+| `callers.py` | Find call sites of a handler |
+| `brom_emu_test.py` | Main Unicorn harness: command dispatch, line coding, register access, SEND_DA and WRITE32 gating |
+| `brom_wr_test.py`, `brom_wr_test2.py` | Pre-SLA write / memory-policy checks |
+| `brom_e5_test.py`, `brom_e5_flow.py`, `brom_e5_flow2.py`, `brom_e5_oracle.py` | `0xE5` TLV parser reachability and fuzzing |
+| `brom_policy_test.py` | Memory-policy window (`0x1001a080..0x1001a110`) |
+| `brom_mmm_test.py` | MMM / chunk parsing (`0x61e6`) |
+| `brom_ovr_test.py` | SLA override word (`0x103094`) and signature-failure memset |
+
+## Re-running the scripts
+
+The scripts are archived exactly as they ran. They expect:
+
+- `PYTHONPATH=/tmp/pydeps` (packages installed there during the research: `unicorn 2.1.4`, `capstone 5.0.9`, `pycryptodomex 3.24.2`; install with `pip install unicorn capstone pycryptodomex pyusb pyserial`)
+- Capture files at their original chat-upload paths (`/vercel/sandbox/uploads/<id>/original/...`) — change the `P=` constant at the top of the parser, e.g. to `research/inputs/flash.pcapng`
+- The MT6789 BootROM dump at `/tmp/broms/repo/mediatek/mt6789.bootrom.bin` — copy `research/reference/bootroms/mt6789.bootrom.bin` there, or edit the `ROM = open(...)` line
+
+`../brom_d6_test.py` (hardware) is self-contained and has no path assumptions; run it from the repo root or copy it to the Windows machine.
+
+## Provenance of third-party trees
+
+| Tree | URL | Commit | Date |
+|---|---|---|---|
+| `reference/bootroms` | https://github.com/Zenofex/SoC-BootROMs | `9c5ef466336252a3cf72634e3b910f206e27e6d5` | 2026-12-18 |
+| `reference/penumbra` | https://github.com/shomykohai/penumbra | files fetched 2026-12-21 | — |
+| `reference/bypass_payloads` | https://github.com/chaosmaster/bypass_payloads | `8754513c5e95c43487ddae1788599a19efcb027b` | 2021-08-07 |
+| mtkclient (not archived) | https://github.com/bkerler/mtkclient | `f591dcffa90684ea6e6973c373dd06a8a0a5c640` | 2026-11-25 |

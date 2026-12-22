@@ -1,0 +1,84 @@
+=== 0x338 0x338
+  338: lsls r4, r5, #4
+  33a: b #0xfffffe7c
+  33c: lsls r0, r1, #2
+  33e: b #0xfffffe62
+  340: vrhadd.u16 d14, d14, d31
+  344: movs r0, #0
+  346: b #0x68a
+  348: b #0x354
+  34a: b #0xfffffda8
+=== 0x1201a 0x1201a
+  1201a: ldr r1, [pc, #0x9c] ; lit[120b8]=1000a000
+  1201c: ldr r2, [r1, #8]
+  1201e: lsls r2, r2, #0x10
+  12020: bpl #0x1201c
+  12022: cbz r0, #0x12064
+  12024: add.w r1, r1, #0x100
+  12028: str r0, [r1, #0x10]
+  1202a: ror.w r2, r0, #8
+  1202e: str r2, [r1, #0x14]
+  12030: ror.w r2, r0, #0x10
+  12034: str r2, [r1, #0x18]
+  12036: ror.w r0, r0, #0x18
+  1203a: str r0, [r1, #0x1c]
+  1203c: movs r0, #7
+  1203e: str r0, [r1]
+  12040: sub.w r1, r1, #0x100
+  12044: movs r0, #1
+  12046: str.w r0, [r1, #0x104]
+  1204a: ldr.w r0, [r1, #0x104]
+  1204e: lsls r0, r0, #0x10
+  12050: bpl #0x1204a
+  12052: ldr.w r0, [r1, #0x120]
+  12056: ldr r2, [r1, #8]
+  12058: lsls r2, r2, #0x10
+=== 0x1206c 0x1206c
+  1206c: ldr r1, [pc, #0x4c] ; lit[120bc]=1020f000
+  1206e: cmp r0, #0
+  12070: beq #0x12074
+  12072: str r0, [r1, #4]
+  12074: ldr r0, [r1, #0xc]
+  12076: orr r0, r0, #0xc0000
+  1207a: str r0, [r1, #0xc]
+  1207c: ldr r0, [r1]
+  1207e: orr r0, r0, #1
+  12082: str r0, [r1]
+  12084: ldr r0, [r1]
+  12086: cmp r0, #0
+  12088: bge #0x12084
+  1208a: ldr r0, [r1, #8]
+  1208c: ldr r2, [r1]
+  1208e: bic r2, r2, #1
+  12092: str r2, [r1]
+  12094: bx lr
+  12096: movs r0, r0
+  12098: cmp r5, #0x24
+  1209a: movs r0, r2
+=== 0x11f1a 0x11f1a
+  11f1a: movs r1, #0
+  11f1c: ldr r2, [pc, #0x50] ; lit[11f70]=11c10000
+  11f1e: add.w r3, r2, r1, lsl #2
+  11f22: ldr.w r3, [r3, #0x140]
+  11f26: str.w r3, [r0, r1, lsl #2]
+  11f2a: adds r1, r1, #1
+  11f2c: cmp r1, #2
+  11f2e: blo #0x11f1e
+  11f30: bx lr
+  11f32: ldr r0, [pc, #0x40] ; lit[11f74]=11c10120
+  11f34: ldr r0, [r0]
+  11f36: ubfx r0, r0, #3, #1
+  11f3a: bx lr
+  11f3c: ldr r0, [pc, #0x34] ; lit[11f74]=11c10120
+=== 0x12892 0x12892
+  12892: mov.w r2, #0
+  12896: push {lr}
+  12898: mov r3, r2
+  1289a: mov ip, r2
+  1289c: mov lr, r2
+  1289e: subs r1, #0x20
+  128a0: ittt hs
+  128a2: stmhs.w r0!, {r2, r3, ip, lr}
+  128a6: stmhs.w r0!, {r2, r3, ip, lr}
+  128aa: subshs.w r1, r1, #0x20
+  128ae: bhs.w #0x128a0

@@ -1,0 +1,63 @@
+=== 0x67f6 0x67f6
+  67f6: push {r4, r5, r6, lr}
+  67f8: sub sp, #0x50
+  67fa: mov r4, r0
+  67fc: movs r1, #8
+  67fe: add r0, sp, #4
+  6800: bl #0x12892
+  6804: ldr r0, [pc, #0x358] ; lit[6b60]=00103c00
+  6806: str r0, [sp, #0xc]
+  6808: ldr r1, [pc, #0x358] ; lit[6b64]=00106ca0
+  680a: subs r0, r1, r0
+  680c: str r0, [sp, #0x10]
+  680e: bl #0x81ee
+  6812: movs r2, #0x1c
+  6814: mov r1, r0
+  6816: add r0, sp, #0x14
+  6818: blx #0x12738
+  681c: movs r0, #0
+  681e: str r0, [sp]
+  6820: ldr r0, [pc, #0x344] ; lit[6b68]=000157e4
+  6822: add r3, sp, #0x30
+  6824: add r2, sp, #0xc
+  6826: ldr r1, [r0]
+  6828: ldr r0, [pc, #0x340] ; lit[6b6c]=000157dc
+  682a: ldr r0, [r0]
+  682c: bl #0x8e96
+  6830: mov r5, r0
+  6832: add r0, sp, #4
+  6834: bl #0x11f1a
+  6838: blx #0x338
+  683c: ldr r1, [sp, #4]
+  683e: eors r0, r1
+  6840: str r0, [r4]
+  6842: ldr r1, [sp, #0x30]
+  6844: ubfx r1, r1, #1, #0x17
+  6848: eor.w r0, r0, r1, lsl #1
+  684c: str r0, [r4]
+  684e: blx #0x338
+  6852: and r6, r0, #1
+  6856: blx #0x338
+  685a: ldr r1, [r4]
+  685c: orr.w r0, r6, r0, lsl #24
+  6860: orrs r0, r1
+  6862: str r0, [r4]
+  6864: movs r0, #0
+  6866: bl #0x1206c
+  686a: ldr r1, [r4]
+  686c: eors r0, r1
+  686e: str r0, [r4]
+  6870: movs r0, #0
+  6872: bl #0x1201a
+  6876: mov r6, r0
+  6878: ldr r0, [r4]
+  687a: bl #0x1201a
+  687e: eors r6, r0
+  6880: str r6, [r4]
+  6882: add sp, #0x50
+  6884: mov r0, r5
+  6886: pop {r4, r5, r6, pc}
+  6888: push {r4, r5, r6, lr}
+  688a: sub sp, #0x20
+  688c: mov r5, r0
+  688e: mov r6, r1

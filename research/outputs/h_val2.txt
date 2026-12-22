@@ -1,0 +1,65 @@
+table 0x102d40-0x102dc0:
+  102d40: 
+  102d50: 
+  102d60: 
+  102d70: 
+  102d80: 
+  102d90: 
+  102da0: 
+  102db0: 
+=== 0xe152 0xe152 rangecheck
+  e152: push {r2, r3, r4, r5, r6, r7, lr}
+  e154: mov r6, r0
+  e156: mov r7, r1
+  e158: mov r4, r2
+  e15a: mov r5, r3
+  e15c: ldr r0, [pc, #0x70] ; lit[e1d0]=00102d5c
+  e15e: subs r0, r0, #4
+  e160: ldr r2, [r0]
+  e162: cmp r2, #0
+  e164: beq #0xe19c
+  e166: ldr r3, [r0, #4]
+  e168: cbz r3, #0xe19c
+  e16a: strd r4, r5, [sp]
+  e16e: mov r1, r7
+  e170: mov r0, r6
+  e172: bl #0xe0d0
+  e176: cmp r0, #0xff
+  e178: bhs #0xe19a
+  e17a: cmp r0, #1
+  e17c: bne #0xe19a
+  e17e: ldr r1, [pc, #0x50] ; lit[e1d0]=00102d5c
+  e180: adds r1, #0xc
+  e182: ldr r1, [r1, #8]
+  e184: cmp r1, #0
+  e186: beq #0xe19a
+  e188: ldr r2, [pc, #0x44] ; lit[e1d0]=00102d5c
+  e18a: movs r3, #1
+  e18c: strd r4, r5, [sp]
+  e190: adds r2, #0xc
+  e192: mov r1, r7
+  e194: mov r0, r6
+  e196: bl #0xe0d0
+  e19a: pop {r2, r3, r4, r5, r6, r7, pc}
+  e19c: movs r0, #1
+  e19e: pop {r2, r3, r4, r5, r6, r7, pc}
+  e1a0: movs r3, #0
+=== 0xf6d6 0xf6d6
+  f6d6: push {r4, lr}
+  f6d8: ldr r2, [pc, #0x320] ; lit[f9fc]=001034a8
+  f6da: subs r2, #0xa4
+  f6dc: ldr r3, [r2]
+  f6de: cmp r3, #0xa
+  f6e0: blo #0xf6e8
+  f6e2: movw r0, #0x1d10
+  f6e6: pop {r4, pc}
+  f6e8: ldr r2, [pc, #0x310] ; lit[f9fc]=001034a8
+  f6ea: bl #0xe0c4
+  f6ee: cmp r0, #0xff
+  f6f0: bhs #0xf6e6
+  f6f2: cmp r0, #1
+  f6f4: beq #0xf6fc
+  f6f6: movw r0, #0x1d0e
+  f6fa: pop {r4, pc}
+  f6fc: movs r0, #0
+  f6fe: pop {r4, pc}

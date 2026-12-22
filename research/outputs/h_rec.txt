@@ -1,0 +1,92 @@
+=== 0xfc80 0xfca0..
+  fc80: movs r1, #1
+  fc82: mov r0, r5
+  fc84: bl #0xf338
+  fc88: mov.w r8, #1
+  fc8c: bl #0xf330
+  fc90: mov r7, r0
+  fc92: movs r1, #1
+  fc94: mov r0, r7
+  fc96: bl #0xf338
+  fc9a: bl #0x5b54
+  fc9e: cbz r0, #0xfca6
+  fca0: ldr r0, [pc, #0x1b8] ; lit[fe5c]=00102ddc
+  fca2: ldrb r0, [r0]
+  fca4: cbz r0, #0xfd24
+  fca6: str r4, [sp]
+  fca8: mov r2, r7
+  fcaa: mov r1, r5
+  fcac: mov r0, r6
+  fcae: bl #0xfbe6
+  fcb2: str r0, [sp]
+  fcb4: ldr r0, [sp]
+  fcb6: cmp r0, #0xff
+  fcb8: bhs #0xfd4e
+  fcba: str r4, [sp]
+  fcbc: mov r1, r5
+  fcbe: mov r0, r6
+  fcc0: bl #0xf6d6
+  fcc4: str r0, [sp]
+  fcc6: ldr r0, [sp]
+  fcc8: cmp r0, #0xff
+  fcca: bhs #0xfd4e
+  fccc: bl #0x11cc8
+  fcd0: ldr r1, [pc, #0x184] ; lit[fe58]=00102dd4
+  fcd2: str r0, [r1]
+  fcd4: movs r1, #1
+  fcd6: ldr r0, [sp]
+  fcd8: uxth r0, r0
+  fcda: bl #0xf328
+  fcde: mov r2, r8
+  fce0: mov r1, r5
+  fce2: mov r0, r6
+  fce4: bl #0xf3ce
+  fce8: bl #0x55c
+  fcec: bl #0x5b7a
+  fcf0: cbz r0, #0xfd10
+  fcf2: ldr r0, [pc, #0x170] ; lit[fe64]=00102c70
+  fcf4: ldr r0, [r0]
+  fcf6: cbz r0, #0xfd3e
+  fcf8: str r4, [sp]
+  fcfa: mov r3, r7
+  fcfc: ldr r0, [pc, #0x168] ; lit[fe68]=00103404
+  fcfe: mov r2, r5
+  fd00: mov r1, r6
+  fd02: ldr r0, [r0]
+  fd04: bl #0x69c8
+  fd08: str r0, [sp]
+  fd0a: ldr r0, [sp]
+  fd0c: cmp r0, #0xff
+  fd0e: bhs #0xfd44
+  fd10: str r4, [sp]
+  fd12: mov r2, r7
+  fd14: mov r1, r5
+  fd16: mov r0, r6
+  fd18: bl #0xfc30
+  fd1c: str r0, [sp]
+  fd1e: ldr r0, [sp]
+  fd20: cmp r0, #0xff
+  fd22: b #0xfd26
+  fd24: b #0xfd36
+  fd26: bhs #0xfd44
+  fd28: ldr r0, [sp]
+  fd2a: movs r1, #1
+  fd2c: pop.w {r3, r4, r5, r6, r7, r8, sb, lr}
+  fd30: uxth r0, r0
+  fd32: b.w #0xf328
+  fd36: movw r0, #0x1d0d
+  fd3a: str r0, [sp]
+  fd3c: b #0xfd4e
+  fd3e: movw r0, #0x7017
+  fd42: str r0, [sp]
+  fd44: movs r1, #0x44
+  fd46: mov r2, r5
+  fd48: mov r0, r6
+  fd4a: bl #0x1287c
+  fd4e: ldr r0, [sp]
+  fd50: movs r1, #1
+  fd52: uxth r0, r0
+  fd54: bl #0xf328
+  fd58: pop.w {r3, r4, r5, r6, r7, r8, sb, lr}
+  fd5c: movs r0, #0
+  fd5e: b.w #0xe4ee

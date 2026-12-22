@@ -36,6 +36,7 @@ preloader/DA2 path), the production and factory preloaders, the vendor DA contai
 |---|---|
 | `reports/mtk-v6-security-report.html` | Full self-contained report (printable to PDF) |
 | `docs/mtk-v6-report/` | Markdown source: captures & flash flow, BootROM structure, secure-boot chain, findings & verdicts, hardware validation, references |
+| `research/` | Complete archive of the investigation: inputs, derived payloads, scripts, emulation outputs, reference dumps (index in `research/README.md`) |
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
 
 ## `brom_d6_test.py`

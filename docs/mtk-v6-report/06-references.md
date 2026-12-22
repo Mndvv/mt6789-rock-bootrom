@@ -63,13 +63,14 @@ Comparison baseline: the recursive `mediatek/` folder of `Zenofex/SoC-BootROMs`
 ## Workspace artifacts
 
 - `brom_d6_test.py` (repository root) — hardware test for the `0xD6` gate; see `05`.
-- Scratch analysis scripts (not committed, in the sandbox `/tmp`):
-  - Capture parsers: `parse_pcap.py`, `parse_pre.py`, `pre_timeline.py`, `pre_extract.py`, `pre_frames.py`, `pre_view.py`, `pre_view2.py`, `xml_frames.py`
-  - BootROM tooling: `parse_brom.py`, `odis.py`, `tdis.py`, `callers.py`
-  - Unicorn harnesses: `brom_emu_test.py`, `brom_wr_test.py`, `brom_wr_test2.py`, `brom_e5_test.py`, `brom_e5_flow.py`, `brom_e5_flow2.py`, `brom_e5_oracle.py`, `brom_policy_test.py`, `brom_mmm_test.py`, `brom_ovr_test.py`
-  - Early hardware-test versions: `brom_d6_test.py`, `brom_d6_test3.py`
-  - Notes/outputs: `emu_out2.txt`, `dispatch.txt`, `h_*.txt`
-  - Comparison dumps: `/tmp/broms/repo/mediatek/*`
+- Research archive in `research/` (index: `research/README.md`, hashes: `research/MANIFEST.sha256`):
+  - `research/inputs/` — supplied captures, auth bundle, preloaders, DA container, BootROM dump
+  - `research/derived/` — payloads extracted from the captures
+  - `research/scripts/capture/` — capture parsers (`parse_pcap.py`, `parse_pre.py`, `pre_timeline.py`, `pre_extract.py`, `pre_frames.py`, `pre_view.py`, `pre_view2.py`, `xml_frames.py`, `parse_brom.py`)
+  - `research/scripts/bootrom/` — BootROM tooling (`odis.py`, `tdis.py`, `callers.py`) and Unicorn harnesses (`brom_emu_test.py`, `brom_wr_test.py`, `brom_wr_test2.py`, `brom_e5_test.py`, `brom_e5_flow.py`, `brom_e5_flow2.py`, `brom_e5_oracle.py`, `brom_policy_test.py`, `brom_mmm_test.py`, `brom_ovr_test.py`)
+  - `research/scripts/hardware/` — early D6 emulation scripts (`d6_emu_v1.py`, `d6_emu_v3.py`, originally `brom_d6_test.py`, `brom_d6_test3.py`)
+  - `research/outputs/` — logs, disassembly and run notes (`emu_out2.txt`, `dispatch.txt`, `h_*.txt`, `mt6789_dis.txt`, …)
+  - `research/reference/bootroms/` — comparison dumps from `Zenofex/SoC-BootROMs` (commit `9c5ef466336252a3cf72634e3b910f206e27e6d5`)
 
 ## Checks run for this report
 
