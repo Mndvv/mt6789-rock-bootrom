@@ -1,0 +1,10 @@
+=== b51.py ===
+magic=False: 7a8a ret=0x1 err=None stateByte@102ced=0 magicNow=00000000000000000000000000000000
+magic=True: 7a8a ret=0x1 err=None stateByte@102ced=0 magicNow=27c52446bd3ca8cca22b2f6c90cea0c0
+Traceback (most recent call last):
+  File "C:\Users\Stark\Documents\brom_research\research\scripts\bootrom\reinvestigation\b51.py", line 46, in <module>
+    uc.mem_write(0x1000a000, struct.pack('<I',0x00010000))
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Stark\AppData\Roaming\Python\Python314\site-packages\unicorn\unicorn_py3\unicorn.py", line 998, in mem_write
+    raise UcError(status, address, size)
+unicorn.unicorn_py3.unicorn.UcError: Invalid memory write (UC_ERR_WRITE_UNMAPPED)

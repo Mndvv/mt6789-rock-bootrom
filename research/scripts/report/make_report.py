@@ -2,8 +2,14 @@ import re, html, sys
 from pathlib import Path
 from markdown_it import MarkdownIt
 
-SRC = Path("/vercel/sandbox/repo/docs/mtk-v6-report")
-OUT = Path("/vercel/sandbox/repo/reports/mtk-v6-security-report.html")
+HERE = Path(__file__).resolve()
+REPO = HERE.parents[3] if len(HERE.parents) > 3 else Path("/vercel/sandbox/repo")
+SRC = REPO / "docs" / "mtk-v6-report"
+if not SRC.is_dir():
+    SRC = Path("/vercel/sandbox/repo/docs/mtk-v6-report")
+OUT = REPO / "reports" / "mtk-v6-security-report.html"
+if not REPO.is_dir():
+    OUT = Path("/vercel/sandbox/repo/reports/mtk-v6-security-report.html")
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 md = MarkdownIt("commonmark", {"linkify": True, "typographer": False})
@@ -20,6 +26,7 @@ FILES = [
     ("s04", "04-findings-and-verdicts.md", "04 — Flaw leads, experiments and verdicts"),
     ("s05", "05-hardware-validation.md", "05 — Hardware validation"),
     ("s06", "06-references.md", "06 — References, provenance and tooling"),
+    ("s07", "07-reinvestigation-addendum.md", "07 — Re-investigation addendum (2026-12-22)"),
 ]
 
 def slug(s):

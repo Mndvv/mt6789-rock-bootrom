@@ -1,0 +1,66 @@
+=== b60.py ===
+DA read window1 off=0x1c len=16 (0x100020):
+   ('echo', '0x2')
+   ('echo', '0x1c')
+   ('echo', '0x10')
+   ('status', '0x0')
+   ('send', '0x100020', 16, '5c5d5e5f606162636465666768696a6b')
+   ('status', '0x0')
+  ret 0x0 err None
+
+DA read window0 off=0 len=4 (0x100030):
+   ('echo', '0x0')
+   ('echo', '0x0')
+   ('echo', '0x4')
+   ('status', '0x0')
+   ('send', '0x100030', 4, '90919293')
+   ('status', '0x0')
+  ret 0x0 err None
+
+DA write window1 off=0x1c len=16 magic:
+   ('echo', '0x3')
+   ('echo', '0x1c')
+   ('echo', '0x10')
+   ('status', '0x0')
+   ('recv', '0x100020', 16, '27c52446bd3ca8cca22b2f6c90cea0c0')
+   ('status', '0x0')
+  ret 0x0 err None mem@100020: 27c52446bd3ca8cca22b2f6c90cea0c0
+
+DA write window1 off=4 len=4 (0x100008) = 0x42000002:
+   ('echo', '0x3')
+   ('echo', '0x4')
+   ('echo', '0x4')
+   ('status', '0x0')
+   ('recv', '0x100008', 4, '02000042')
+   ('status', '0x0')
+  ret 0x0 err None
+
+DA out-of-window: mode=0 off=0 len=17:
+   ('echo', '0x0')
+   ('echo', '0x0')
+   ('echo', '0x11')
+   ('status', '0x1d1b')
+  ret 0x1d1b err None
+
+DA read window1 off=0x2d len=4 (past 0x2c):
+   ('echo', '0x2')
+   ('echo', '0x2d')
+   ('echo', '0x4')
+   ('status', '0x1d1a')
+  ret 0x1d1a err None
+
+DA read window1 off=0x2c len=0:
+   ('echo', '0x2')
+   ('echo', '0x2c')
+   ('echo', '0x0')
+   ('status', '0x1d1a')
+  ret 0x1d1a err None
+
+DA read window1 off=0x28 len=4:
+   ('echo', '0x2')
+   ('echo', '0x28')
+   ('echo', '0x4')
+   ('status', '0x0')
+   ('send', '0x10002c', 4, '68696a6b')
+   ('status', '0x0')
+  ret 0x0 err None

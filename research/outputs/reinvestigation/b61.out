@@ -1,0 +1,72 @@
+=== all literals in 0x10007000..0x10008000 ===
+0xc00c 0x10007000
+0xe70c 0x10007000
+0x15a08 0x10007000
+0x15a18 0x10007000
+=== 0xbfa8 callback from 0xe572: context ===
+00e550: lsls       r4, r1, #2                        
+00e552: mov        r0, r2                            
+00e554: movw       r3, #0x5253                       
+00e558: cmp.w      r3, r0, lsr #16                   
+00e55c: bne        #0xe576                           
+00e55e: adds       r0, r0, #1                        
+00e560: uxth       r0, r0                            
+00e562: orrs       r0, r2                            
+00e564: str.w      r0, [r1, #0x90]                   
+00e568: movw       r0, #0x3e8                        
+00e56c: blx        #0x414                            
+00e570: movs       r0, #0                            
+00e572: bl         #0xbfa8                           
+00e576: bl         #0x810a                           
+00e57a: cbnz       r0, #0xe59a                       
+00e57c: ldr        r0, [pc, #0x190]                    ; lit@0xe710=0x102d24
+00e57e: ldr        r1, [pc, #0x194]                    ; lit@0xe714=0xfc9ea5db
+00e580: ldr        r0, [r0]                          
+00e582: cmp        r0, r1                            
+00e584: bne        #0xe59a                           
+00e586: ldr        r0, [pc, #0x190]                    ; lit@0xe718=0x102d28
+00e588: ldr        r1, [pc, #0x190]                    ; lit@0xe71c=0x47513826
+00e58a: ldr        r0, [r0]                          
+00e58c: cmp        r0, r1                            
+00e58e: bne        #0xe59a                           
+00e590: bl         #0xdc38                           
+00e594: bl         #0xdd3c                           
+00e598: b          #0xe598                           
+00e59a: bl         #0xf050                           
+00e59e: cmp        r0, #1                            
+=== 0xc000 region (bff2/bffc callers) ===
+0052b0: movs       r7, #0                            
+0052b2: ldr        r0, [pc, #0x25c]                    ; lit@0x5510=0x1057c8
+0052b4: str        r7, [r0]                          
+0052b6: add.w      r0, r0, #0x204                    
+0052ba: str        r7, [r0]                          
+0052bc: ldr        r6, [pc, #0x1fc]                    ; lit@0x54bc=0x10404c
+0052be: strb.w     r7, [r6, #0x1e5]                  
+0052c2: bl         #0xbff2                           
+0052c6: movs       r0, #1                            
+0052c8: bl         #0x5212                           
+0052cc: movw       r5, #0x1388                       
+0052d0: b          #0x52e2                           
+0052d2: adds       r4, r4, #1                        
+0052d4: bl         #0x4e32                           
+0052d8: cmp        r4, r5                            
+0052da: bne        #0x52e2                           
+0052dc: bl         #0xbff2                           
+0052e0: movs       r4, #0                            
+0052e2: bl         #0x51ec                           
+0052e6: cmp        r0, #1                            
+0052e8: bne        #0x52f2                           
+0052ea: ldrb.w     r0, [r6, #0x1e5]                  
+0052ee: cmp        r0, #3                            
+0052f0: bne        #0x52d2                           
+0052f2: bl         #0xbff2                           
+0052f6: ldrb.w     r0, [r6, #0x1e5]                  
+0052fa: cmp        r0, #3                            
+0052fc: beq        #0x5302                           
+0052fe: movs       r0, #0                            
+=== 0xdd0c blx 0x14410 target check: use ARM disasm at 0x14410 ===
+Traceback (most recent call last):
+  File "C:\Users\Stark\Documents\brom_research\research\scripts\bootrom\reinvestigation\b61.py", line 24, in <module>
+    ca=Cs(CS_ARCH_ARM,CS_MODE_ARM)
+                      ^^^^^^^^^^^
+NameError: name 'CS_MODE_ARM' is not defined. Did you mean: 'CS_ARCH_ARM'?

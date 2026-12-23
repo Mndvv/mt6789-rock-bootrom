@@ -38,6 +38,7 @@ preloader/DA2 path), the production and factory preloaders, the vendor DA contai
 | `docs/mtk-v6-report/` | Markdown source: captures & flash flow, BootROM structure, secure-boot chain, findings & verdicts, hardware validation, references |
 | `research/` | Complete archive of the investigation: inputs, derived payloads, scripts, emulation outputs, reference dumps (index in `research/README.md`) |
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
+| `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
 
 ## `brom_d6_test.py`
 
@@ -68,3 +69,23 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
 
 The BootROM dump is assumed to match the unit (same `0x1208` hardware code; the `0xD6` static
 prediction matched hardware). Emulation is evidence about ROM code, not silicon behaviour.
+
+## Addendum (2026-12-22)
+
+A re-investigation pass was added without changing the conclusions above; details
+are in `docs/mtk-v6-report/07-reinvestigation-addendum.md`.
+
+- Corrections: `0xE0`/`0xE8` are SLA-gated (not "no SLA check"); full-file byte
+  identity with MT6855 is 10.1 %, not 63 %; `0xDA` is present and ungated
+  pre-SLA.
+- New lead: `0xDA` (`0xf99a`) is a pre-SLA read/write window over BROM SRAM
+  `0x100004..0x100040` (mode bit0 = write, bit1 = window). It reaches the
+  16-byte magic at `0x100020` consumed by `0x7a8a` during the next boot's
+  scan+verify (eFuse `0x11c10060` bit 11 gates it; `0xe110` preserves the block
+  across a warm reset once `"RESV"` is at `0x100000`), and the mask at
+  `0x100008` read by `0x11366` when `[0x102dcc] == 0x25252525`. No bypass was
+  proven; the hardware test is `brom_da_test.py` (`read`, `write`, `persist`,
+  `magic`, `reset`, `check`).
+- Artifacts: `research/scripts/bootrom/reinvestigation/` (scripts, index),
+  `research/outputs/reinvestigation/` (emulation outputs); `research/MANIFEST.sha256`
+  and the HTML report were updated for the added files.

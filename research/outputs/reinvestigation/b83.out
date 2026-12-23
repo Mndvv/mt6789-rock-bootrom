@@ -1,0 +1,4 @@
+efuse 0x11c10060=0x00a -> 7a8a ret=0x1 state=0 magic=27c52446bd3ca8cca22b2f6c90cea0c0 err=None
+efuse 0x11c10060=0x808 -> 7a8a ret=0x1 state=1 magic=00000000000000000000000000000000 err=None
+efuse 0x11c10060=0x800 -> 7a8a ret=0x1 state=1 magic=00000000000000000000000000000000 err=None
+efuse 0x11c10060=0x000 -> 7a8a ret=0x1 state=0 magic=27c52446bd3ca8cca22b2f6c90cea0c0 err=None

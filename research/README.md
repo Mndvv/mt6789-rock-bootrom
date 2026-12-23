@@ -19,6 +19,8 @@ Integrity: `MANIFEST.sha256` lists SHA-256 for every file in this folder.
 | `scripts/bootrom/` | BootROM disassembly helpers and Unicorn emulation harnesses |
 | `scripts/hardware/` | Early D6 test scripts: `d6_emu_v1.py`, `d6_emu_v3.py` (were `/tmp/brom_d6_test.py`, `/tmp/brom_d6_test3.py`; they are Unicorn emulations, not the hardware tool). The final hardware tool is `../brom_d6_test.py` |
 | `scripts/report/` | `make_report.py` — builds the HTML report from the Markdown sources |
+| `scripts/bootrom/reinvestigation/` | Re-investigation pass (2026-12-22): `b1..b83`, `audit*`, `fuzz*` scripts; index in its `README.md` |
+| `outputs/reinvestigation/` | Emulation outputs of the re-investigation pass (see `07-reinvestigation-addendum.md`) |
 | `outputs/` | Logs, disassembly listings and run outputs: `brom_log.txt`, `pre_log.txt`, `mt6789_dis.txt`, `dispatch.txt`, `h_*.txt` (handler disassembly), `v*.txt` (vector/dispatcher views), `d*.txt`, `emu_out*.txt`, `*.fresh` / `*.final` (harness output diffs), `factory_strings_check.out`, `pre_tl.out`, `tlv_dis.txt` |
 | `reference/bootroms/` | MediaTek BootROM dump set from `Zenofex/SoC-BootROMs` at commit `9c5ef466336252a3cf72634e3b910f206e27e6d5` (mediatek folder + `SHA256SUMS`) |
 | `reference/penumbra/` | Penumbra source files consulted: `app.rs`, `pb_usb_backend.rs`, `pb_libusb_backend.rs`, `pb_serial_backend.rs` and module stubs |
@@ -71,3 +73,10 @@ The scripts are archived exactly as they ran. They expect:
 | `reference/penumbra` | https://github.com/shomykohai/penumbra | files fetched 2026-12-21 | — |
 | `reference/bypass_payloads` | https://github.com/chaosmaster/bypass_payloads | `8754513c5e95c43487ddae1788599a19efcb027b` | 2021-08-07 |
 | mtkclient (not archived) | https://github.com/bkerler/mtkclient | `f591dcffa90684ea6e6973c373dd06a8a0a5c640` | 2026-11-25 |
+
+## Re-investigation pass (2026-12-22)
+
+Additive: scripts are in `scripts/bootrom/reinvestigation/` (with a `README.md`
+index) and their outputs in `outputs/reinvestigation/`. Findings and corrections
+are in `../docs/mtk-v6-report/07-reinvestigation-addendum.md`. The hardware tool
+is `../brom_da_test.py`. `MANIFEST.sha256` includes the added files.
