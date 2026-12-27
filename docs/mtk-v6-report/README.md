@@ -46,6 +46,7 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
 | `05-hardware-validation.md` | `brom_d6_test.py` usage and the two hardware runs on the owner's device |
 | `06-references.md` | Every external source, dump provenance, and the scratch emulation scripts used |
 | `07-reinvestigation-addendum.md` | Additive re-investigation (2026-12-22): corrections, the `0xDA` pre-SLA SRAM window lead, and the `brom_da_test.py` hardware test |
+| `08-rom-packages-and-efuse-map.md` | Retail production and factory ROM packages (2026-12-27): `efuse.img` format, fuse field map from the production preloader, package vs capture comparison, SLA verdict |
 
 ## Artifact manifest
 
@@ -114,3 +115,11 @@ SLA-gated; the MT6855 byte-identity figure is 10.1 % full-file, not 63 %; `0xDA`
 is present, ungated pre-SLA and exposes SRAM `0x100004..0x100040`) and adds one
 new pre-SLA state-write lead with a hardware test script (`brom_da_test.py`).
 The HTML report was regenerated with section 07 appended.
+
+## Addendum (2026-12-27)
+
+Retail production and factory engineering ROM packages were analysed in
+`08-rom-packages-and-efuse-map.md`. They confirm the DA/auth match the captures,
+document the `efuse.img` flash partition and the preloader's fuse-blow field map
+(`sbc_en`, `daa_en`, `sla_en`, `Disable_Rom_Cmd`, `sbc_pub_key_hash`, locks),
+but provide no BROM SLA bypass. Conclusions in sections 01–07 are unchanged.

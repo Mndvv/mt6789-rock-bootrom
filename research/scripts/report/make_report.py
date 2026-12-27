@@ -27,6 +27,7 @@ FILES = [
     ("s05", "05-hardware-validation.md", "05 — Hardware validation"),
     ("s06", "06-references.md", "06 — References, provenance and tooling"),
     ("s07", "07-reinvestigation-addendum.md", "07 — Re-investigation addendum (2026-12-22)"),
+    ("s08", "08-rom-packages-and-efuse-map.md", "08 — Retail ROM packages and eFuse map (2026-12-27)"),
 ]
 
 def slug(s):

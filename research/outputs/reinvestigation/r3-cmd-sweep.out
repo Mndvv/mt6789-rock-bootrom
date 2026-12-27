@@ -1,0 +1,22 @@
+Full command sweep 0x00-0xFF through real protocol loop (fresh pre-SLA session each)
+cmd a2: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd d0: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd d1: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd d2: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd d3: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd d4: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd d5: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd d6: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd d7: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd da: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd dc: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd de: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd e0: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd e1: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd e2: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd e3: STATE CHANGED {'WR_SEEN': '0->1000000', 'E3ST': '0->1', 'E2ST': '0->100'} err=None
+cmd e5: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd e6: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd e7: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+cmd e8: STATE CHANGED {'MMM_PASS': '0->55665566', 'E3ST': '0->ff000000', 'E5ST': '0->ff0000'} err=None
+commands that moved security state: 20

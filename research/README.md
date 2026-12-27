@@ -14,6 +14,7 @@ Integrity: `MANIFEST.sha256` lists SHA-256 for every file in this folder.
 |---|---|
 | `inputs/` | Owner-supplied originals: `flash.pcapng` (BROM), `FLASHpre.pcapng` (preloader/DA2), `auth_sv5.auth`, `preloader_rock.production.bin`, `preloader_rock.factory.bin`, `DA_BR.bin` |
 | `inputs/bootrom/` | `mt6789.bootrom.bin` — public dump actually emulated (`Zenofex/SoC-BootROMs`) |
+| `inputs/rom-packages/` | Retail production and factory ROM package extracts (2026-12-27): `efuse.production.img`, `efuse.factory.img`, `pi_img.*.img`, scatter, `misc.*.txt`, `provision.*.xml`, `fw_checklist.bin`, `anti_version.txt`, per-image hash lists. Archive SHA-256s: production 7z `1b133537...1a0c692`, factory RAR `7a704937...f79a12d` |
 | `derived/` | Payloads extracted from the captures: `cap_auth.bin`, `cap_da1.bin`, `cap_da2.bin`, `mtk_auth_sv5.bin`, `brom_da1_up.bin`, `brom_sla_sig.bin`, `sram_blob.bin`, `da2_extracted.bin`, `da2_full.bin`, `pre_da1*.bin`, `pre_da2*.bin` |
 | `scripts/capture/` | pcapng parsers and timeline/extraction tools for both captures |
 | `scripts/bootrom/` | BootROM disassembly helpers and Unicorn emulation harnesses |
@@ -80,3 +81,11 @@ Additive: scripts are in `scripts/bootrom/reinvestigation/` (with a `README.md`
 index) and their outputs in `outputs/reinvestigation/`. Findings and corrections
 are in `../docs/mtk-v6-report/07-reinvestigation-addendum.md`. The hardware tool
 is `../brom_da_test.py`. `MANIFEST.sha256` includes the added files.
+
+## ROM packages pass (2026-12-27)
+
+Additive: retail production and factory ROM extracts are in
+`inputs/rom-packages/`; findings and the eFuse map are in
+`../docs/mtk-v6-report/08-rom-packages-and-efuse-map.md`. The round-3
+re-investigation scripts/outputs (`scripts/bootrom/reinvestigation/round3/`,
+`outputs/reinvestigation/r3-*.out`) are included in `MANIFEST.sha256`.

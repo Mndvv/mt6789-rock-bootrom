@@ -1,0 +1,186 @@
+=== P1: code at 5b12 loads 0x103080 (pool 5ed8)
+5b12: ldr      r0, [pc, #0x3c4]  ; =00103080
+5b14: ldr      r1, [r0, #0xc]
+5b16: cmp      r1, #0
+5b18: beq      #0x5b1e
+5b1a: ldr      r0, [r0, #0x14]
+5b1c: bx       lr
+=== P2: code at 63f6 loads 0x103080 (pool 67c0)
+63f6: ldr      r7, [pc, #0x3c8]  ; =00103080
+63f8: cmp      r4, #0xff
+63fa: ldr.w    sb, [pc, #0x3c8]
+63fe: blo      #0x6406
+6400: movw     r5, #0x7012
+6404: b        #0x6568
+6406: ldr      r0, [sp, #8]
+6408: bl       #0x10632
+640c: mov      r4, r0
+640e: cmp      r4, #0xff
+6410: blo      #0x6418
+6412: movw     r5, #0x7013
+6416: b        #0x6568
+6418: movs     r1, #4
+641a: mov      r0, fp
+641c: add      r2, sp, #4
+641e: bl       #0x105ac
+6422: mov      r4, r0
+6424: cmp      r4, #0xff
+6426: blo      #0x642e
+6428: movw     r5, #0x8104
+642c: b        #0x6568
+642e: ldrd     r1, r0, [sp, #4]
+6432: bl       #0x10750
+6436: mov      r4, r0
+6438: cmp      r4, #0xff
+643a: blo      #0x6442
+643c: movw     r5, #0x7014
+6440: b        #0x6568
+6442: str.w    fp, [r7]
+6446: ldr      r0, [sp, #8]
+6448: ldr      r1, [r0, #0x20]
+644a: str      r1, [r7, #4]
+644c: str      r0, [r7, #8]
+644e: ldr      r0, [sp, #4]
+6450: str      r0, [r7, #0xc]
+6452: add      r0, sp, #0xc
+6454: mov      r1, fp
+=== P2: code at 64a8 loads 0x103080 (pool 67c0)
+64a8: ldr      r0, [pc, #0x314]  ; =00103080
+64aa: bl       #0x61e6
+64ae: mov      r4, r0
+64b0: cmp      r4, #0xff
+64b2: blo      #0x64b8
+64b4: mov      r5, sl
+64b6: b        #0x6568
+64b8: movs     r1, #0
+64ba: movs     r0, #4
+64bc: bl       #0xfbc
+64c0: ldr      r0, [pc, #0x304]  ; =000157e0
+64c2: movs     r3, #0
+64c4: add      r2, sp, #0xc
+64c6: ldr      r1, [r0]
+64c8: ldr      r0, [pc, #0x300]  ; =000157dc
+64ca: ldr      r0, [r0]
+64cc: bl       #0x8f2a
+64d0: mov      r4, r0
+64d2: movs     r1, #1
+64d4: movs     r0, #4
+64d6: bl       #0xfbc
+64da: ldr      r0, [sp, #8]
+64dc: movs     r1, #0
+64de: mov      r3, fp
+64e0: ldr      r2, [r0, #0x20]
+64e2: movs     r0, #4
+64e4: bl       #0x1004
+64e8: cmp      r4, #0xff
+64ea: blo      #0x64f2
+64ec: movw     r5, #0x700e
+64f0: b        #0x6568
+64f2: ldr      r0, [sp, #8]
+64f4: movw     r6, #0x7011
+64f8: ldrb     r0, [r0, #0x1b]
+64fa: cmp      r0, #5
+64fc: beq      #0x650e
+64fe: ldr      r0, [r7, #0x10]
+6500: bl       #0x5f20
+6504: mov      r4, r0
+6506: cmp      r4, #0xff
+=== P2: code at 6592 loads 0x103080 (pool 67c0)
+6592: ldr      r0, [pc, #0x22c]  ; =00103080
+6594: movs     r2, #0x30
+6596: movs     r1, #0
+6598: bl       #0x1287c
+659c: add      sp, #0x24
+659e: mov      r0, r5
+65a0: pop.w    {r4, r5, r6, r7, r8, sb, sl, fp, pc}
+65a4: push     {r4, r5, lr}
+65a6: cmp      r0, #0
+65a8: beq      #0x65cc
+65aa: cmp      r1, #0
+65ac: beq      #0x65cc
+65ae: cmp      r2, #0
+65b0: beq      #0x65cc
+65b2: cmp      r3, #0
+65b4: beq      #0x65cc
+65b6: ldr      r4, [pc, #0x208]  ; =00103080
+65b8: ldr      r5, [r4, #0xc]
+65ba: cbz      r5, #0x65ce
+65bc: ldr      r5, [r4, #0x18]
+65be: str      r5, [r0]
+65c0: ldr      r0, [r4, #0x1c]
+65c2: str      r0, [r1]
+65c4: ldr      r0, [r4, #0x20]
+65c6: str      r0, [r2]
+65c8: ldr      r0, [r4, #0x24]
+65ca: str      r0, [r3]
+65cc: pop      {r4, r5, pc}
+=== P2: code at 65b6 loads 0x103080 (pool 67c0)
+65b6: ldr      r4, [pc, #0x208]  ; =00103080
+65b8: ldr      r5, [r4, #0xc]
+65ba: cbz      r5, #0x65ce
+65bc: ldr      r5, [r4, #0x18]
+65be: str      r5, [r0]
+65c0: ldr      r0, [r4, #0x1c]
+65c2: str      r0, [r1]
+65c4: ldr      r0, [r4, #0x20]
+65c6: str      r0, [r2]
+65c8: ldr      r0, [r4, #0x24]
+65ca: str      r0, [r3]
+65cc: pop      {r4, r5, pc}
+=== P2: code at 65da loads 0x103080 (pool 67c0)
+65da: ldr      r0, [pc, #0x1e4]  ; =00103080
+65dc: ldr      r0, [r0, #0x28]
+65de: cmp      r0, #3
+65e0: beq      #0x65e6
+65e2: movs     r0, #0
+65e4: bx       lr
+=== P3: code at e2de loads 0x103080 (pool e678)
+e2de: ldr      r0, [pc, #0x398]  ; =00103080
+e2e0: movs     r2, #0xc
+e2e2: ldr      r0, [r0, #0x18]
+e2e4: uxth     r1, r0
+e2e6: lsrs     r0, r0, #0x10
+e2e8: bl       #0xedfe
+e2ec: pop      {r3, r4, r5, pc}
+=== P4: code at e9fa loads 0x103080 (pool eb44)
+e9fa: ldr      r2, [pc, #0x148]  ; =00103080
+e9fc: ldr      r4, [pc, #0x148]  ; =001008fc
+e9fe: ldr      r0, [r2]
+ea00: str      r0, [r4]
+ea02: ldr      r0, [r2, #4]
+ea04: str      r0, [r4, #4]
+ea06: ldr      r0, [pc, #0x144]  ; =00102c74
+ea08: ldr      r0, [r0]
+ea0a: str      r0, [r4, #8]
+ea0c: ldr      r0, [pc, #0x140]  ; =00102c78
+ea0e: ldr      r0, [r0]
+ea10: str      r0, [r4, #0xc]
+ea12: ldr      r0, [pc, #0x140]  ; =00102ce4
+ea14: ldr      r0, [r0]
+ea16: str      r0, [r4, #0x10]
+ea18: ldr      r0, [pc, #0x13c]  ; =00102ce8
+ea1a: ldr      r0, [r0]
+ea1c: str      r0, [r4, #0x14]
+ea1e: ldr      r2, [pc, #0x13c]  ; =00101500
+ea20: str      r2, [r4, #0x18]
+ea22: ldr      r0, [pc, #0x13c]  ; =00101900
+ea24: subs     r0, r0, r2
+ea26: str      r0, [r4, #0x1c]
+ea28: ldr      r1, [pc, #0x138]  ; =001033d4
+ea2a: movs     r2, #0x10
+ea2c: sub.w    r0, r4, #0x10
+ea30: blx      #0x12738
+ea34: ldr      r1, [pc, #0x130]  ; =001033e4
+ea36: movs     r2, #0x20
+ea38: add.w    r0, r4, #0x38
+ea3c: blx      #0x12738
+ea40: ldr      r2, [pc, #0x128]  ; =00106bac
+ea42: ldr      r0, [r2]
+ea44: str      r0, [r4, #0x68]
+ea46: ldr      r0, [r2, #4]
+ea48: str      r0, [r4, #0x6c]
+ea4a: movs     r2, #0x10
+ea4c: ldr      r1, [pc, #0x11c]  ; =00106bac
+ea4e: add.w    r0, r4, #0x58
+ea52: adds     r1, #8
+ea54: blx      #0x12738

@@ -132,6 +132,14 @@ sibling.</li>
 <td><code>06-references.md</code></td>
 <td>Every external source, dump provenance, and the scratch emulation scripts used</td>
 </tr>
+<tr>
+<td><code>07-reinvestigation-addendum.md</code></td>
+<td>Additive re-investigation (2026-12-22): corrections, the <code>0xDA</code> pre-SLA SRAM window lead, and the <code>brom_da_test.py</code> hardware test</td>
+</tr>
+<tr>
+<td><code>08-rom-packages-and-efuse-map.md</code></td>
+<td>Retail production and factory ROM packages (2026-12-27): <code>efuse.img</code> format, fuse field map from the production preloader, package vs capture comparison, SLA verdict</td>
+</tr>
 </tbody>
 </table>
 <h2 id="readme-artifact-manifest">Artifact manifest</h2>
@@ -277,6 +285,19 @@ capture (the second capture starts in preloader/DA2, after BROM).</li>
 <li>The OS-level verified boot chain beyond DA2 was not part of any capture and
 is described only where public sources confirm the same <code>sec_boot</code> logic.</li>
 </ul>
+<h2 id="readme-addendum-2026-12-22">Addendum (2026-12-22)</h2>
+<p>A second re-investigation pass is recorded in <code>07-reinvestigation-addendum.md</code>.
+It does not change the conclusions above; it corrects three details (E0/E8 are
+SLA-gated; the MT6855 byte-identity figure is 10.1 % full-file, not 63 %; <code>0xDA</code>
+is present, ungated pre-SLA and exposes SRAM <code>0x100004..0x100040</code>) and adds one
+new pre-SLA state-write lead with a hardware test script (<code>brom_da_test.py</code>).
+The HTML report was regenerated with section 07 appended.</p>
+<h2 id="readme-addendum-2026-12-27">Addendum (2026-12-27)</h2>
+<p>Retail production and factory engineering ROM packages were analysed in
+<code>08-rom-packages-and-efuse-map.md</code>. They confirm the DA/auth match the captures,
+document the <code>efuse.img</code> flash partition and the preloader's fuse-blow field map
+(<code>sbc_en</code>, <code>daa_en</code>, <code>sla_en</code>, <code>Disable_Rom_Cmd</code>, <code>sbc_pub_key_hash</code>, locks),
+but provide no BROM SLA bypass. Conclusions in sections 01–07 are unchanged.</p>
 
 </section>
 <nav class="toc" id="toc"><h2 class="toc-title">Contents</h2><ol>
@@ -287,6 +308,8 @@ is described only where public sources confirm the same <code>sec_boot</code> lo
 <li><a href="#readme-evidence-levels-used-in-this-report">Evidence levels used in this report</a></li>
 <li><a href="#readme-checks-run-for-this-report">Checks run for this report</a></li>
 <li><a href="#readme-assumptions-and-limits">Assumptions and limits</a></li>
+<li><a href="#readme-addendum-2026-12-22">Addendum (2026-12-22)</a></li>
+<li><a href="#readme-addendum-2026-12-27">Addendum (2026-12-27)</a></li>
 </ul>
 </li>
 <li><a href="#s01">01 — Captures and flash flow</a>
@@ -354,6 +377,15 @@ is described only where public sources confirm the same <code>sec_boot</code> lo
 <li><a href="#s07-4-consolidated-verdict-for-the-new-lead">4. Consolidated verdict for the new lead</a></li>
 <li><a href="#s07-5-hardware-test-code-brom-da-test-py-code">5. Hardware test: brom_da_test.py</a></li>
 <li><a href="#s07-6-artifacts-added-in-this-pass">6. Artifacts added in this pass</a></li>
+</ul>
+</li>
+<li><a href="#s08">08 — Retail ROM packages and eFuse map (2026-12-27)</a>
+<ul>
+<li><a href="#s08-relation-to-the-already-analysed-artifacts-file">Relation to the already-analysed artifacts  [FILE]</a></li>
+<li><a href="#s08-the-code-efuse-code-flash-partition-file">The efuse flash partition  [FILE]</a></li>
+<li><a href="#s08-preloader-efuse-blow-flow-file-static-strings">Preloader eFuse-blow flow  [FILE][STATIC strings]</a></li>
+<li><a href="#s08-other-package-contents-checked">Other package contents checked</a></li>
+<li><a href="#s08-verdict">Verdict</a></li>
 </ul>
 </li>
 </ol></nav>
@@ -2165,6 +2197,183 @@ checks read, write read-back and the three error codes.</li>
 <li>This file; additive notes in <code>README.md</code>, <code>docs/mtk-v6-report/README.md</code>,
 <code>research/README.md</code> and entries in <code>research/MANIFEST.sha256</code>.</li>
 </ul>
+
+</section>
+<section class="doc" id="s08">
+<p class="doclabel">08 — Retail ROM packages, eFuse image and factory preloader (2026-12-27)</p>
+<p>Two full firmware packages supplied by the owner were analysed to see whether the
+retail images contain anything that helps pass, ignore or disable BROM SLA.</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Source</th>
+<th style="text-align:right">Size</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Production ROM (7z)</td>
+<td><code>drive.google.com/file/d/147VHYxQnYtDnuQtyI3GtMamtkZYt1lI1</code></td>
+<td style="text-align:right">4,490,447,453</td>
+<td><code>1b133537a675c3c10cbe1cfb52be86e3d708cbfaa80b7efe83d93c9811a0c692</code></td>
+</tr>
+<tr>
+<td>Factory engineering ROM (RAR v5)</td>
+<td><code>drive.google.com/file/d/1A1C-LhhjImGqqGzsmtvRGyzQw8I9KfOr</code></td>
+<td style="text-align:right">1,306,185,359</td>
+<td><code>7a7049371d424a1d7d9f4df6fc97290ec59bfbe83079828a0f91d785ff79a12d</code></td>
+</tr>
+</tbody>
+</table>
+<p>Production build metadata (<code>misc.production.txt</code>): <code>device=rock</code>,
+<code>build_number=V816.0.7.0.ULUIDXM</code>, <code>userdata_version=20241021.0000.00</code>,
+<code>mi_os_build_version=OS1.0.7.0.ULUIDXM</code>. Factory build metadata
+(<code>misc.factory.txt</code>): <code>build_number=FACTORY-ROCK-0817</code>,
+<code>userdata_version=20220817.0000.00</code>.</p>
+<h2 id="s08-relation-to-the-already-analysed-artifacts-file">Relation to the already-analysed artifacts  [FILE]</h2>
+<ul>
+<li><code>auth_sv5.auth</code> in the production package is byte-identical to the owner's
+upload and the BROM capture blob (<code>f75f4387...1f6c34</code>).</li>
+<li><code>download_agent/DA_BR.bin</code> is byte-identical to the owner's upload
+(<code>9fbe2e9a...8ef3f3</code>).</li>
+<li>The factory preloader in the engineering ROM is byte-identical to the uploaded
+factory preloader (<code>b28232a1...f78512</code>, 392,904 bytes).</li>
+<li>The production preloader in the ROM is 382,664 bytes and differs from the
+uploaded production preloader (<code>e533d127...7f58</code>) in only 295 bytes:
+a version string at <code>0x4d018</code> (<code>03.6...</code> → <code>10.1...</code>) and a 281-byte
+signature block at <code>0x5d5a8..0x5d6c8</code>. Code is the same.</li>
+<li>All other extracted images (<code>lk</code>, <code>tee</code>, <code>gz</code>, <code>md1img</code>, <code>dpm</code>, <code>rescue</code>,
+<code>scp</code>, <code>sspm</code>, <code>mcupm</code>, <code>spmfw</code>, <code>vbmeta</code>) differ between the two packages
+(separate builds); <code>oem_misc1.img</code> is identical.</li>
+</ul>
+<p>Archived evidence (small files only; the 4.5 GB and 1.3 GB archives themselves
+are not committed): <code>research/inputs/rom-packages/</code>. That folder also contains
+<code>sha256.production-extracted.txt</code> and <code>sha256.factory-extracted.txt</code> with hashes
+for every extracted image.</p>
+<h2 id="s08-the-code-efuse-code-flash-partition-file">The <code>efuse</code> flash partition  [FILE]</h2>
+<p><code>MT6789_Android_scatter.txt</code> lists partition <code>efuse</code> (SYS39, <code>0x36c00000</code>,
+<code>NORMAL_ROM</code>, <code>file_name: efuse.img</code>, <code>is_download: true</code>). Both packages ship a
+512-byte <code>efuse.img</code>.</p>
+<p>Layout of <code>efuse.img</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Offset</th>
+<th style="text-align:right">Bytes</th>
+<th>Production</th>
+<th>Factory</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00</code></td>
+<td style="text-align:right">8</td>
+<td><code>87654321abcdef90</code></td>
+<td><code>f6e2b190c9a8d573</code></td>
+<td>magic checked by preloader (&quot;efuse image magic key is incorrect!&quot;)</td>
+</tr>
+<tr>
+<td><code>0x1c</code></td>
+<td style="text-align:right">32</td>
+<td><code>d1d93cd4...efc6c691</code></td>
+<td>identical</td>
+<td>only 32-byte blob in the image</td>
+</tr>
+<tr>
+<td><code>0x70</code></td>
+<td style="text-align:right">1</td>
+<td><code>0x4e</code></td>
+<td>identical</td>
+<td>config data byte</td>
+</tr>
+<tr>
+<td><code>0x90</code></td>
+<td style="text-align:right">1</td>
+<td><code>0x05</code></td>
+<td>identical</td>
+<td>config data byte</td>
+</tr>
+<tr>
+<td><code>0x1e0</code></td>
+<td style="text-align:right">32</td>
+<td><code>2d2d18e8...712ac077</code></td>
+<td><code>05f0d1f3...5afb82a</code></td>
+<td>footer = SHA-256 of bytes <code>0x000..0x1e0</code> (recomputed and verified)</td>
+</tr>
+</tbody>
+</table>
+<p><code>efuse.img</code> SHA-256: production <code>5e97c4a01ac2056a636e33b68dc07b8bed72d0629637973f5d60b41d5c14af30</code>,
+factory <code>ace0a99bd248ed62d2a2084c6e41185f9d4699b463c4d7995f0aaac9511304af</code>.
+Only bytes <code>0x00..0x07</code> (magic) and the footer hash differ between the two
+files; the body (<code>0x08..0x1df</code>, including the 32-byte <code>0x1c</code> value) is identical.</p>
+<p>The 32-byte value at <code>0x1c</code> is consistent in size and context with the
+<code>sbc_pub_key_hash</code> field printed by the preloader (<code>[EFUSE] sbc_pub_key_hash[%d] = %x</code>,
+checked by <code>[EFUSE] sbc_key_hash is incorrect</code> / <code>sbc_key_hash is correct</code>).
+It does <strong>not</strong> match <code>SHA-256</code> of any 256-byte block in the production
+preloader and does not match any of the 180 key hex blobs in mtkclient's
+<code>sla_keys.py</code> [FILE]. The exact field mapping inside the image was not proven by
+disassembly of the parser — treated as likely, not confirmed.</p>
+<h2 id="s08-preloader-efuse-blow-flow-file-static-strings">Preloader eFuse-blow flow  [FILE][STATIC strings]</h2>
+<p>The production preloader contains a full <code>da_efuse_blow</code> / <code>efuse_blow_all</code>
+implementation, including:</p>
+<ul>
+<li>image checks: magic key, footer image hash, config data;</li>
+<li>fuse field list printed before blowing: <code>sbc_en</code>, <code>daa_en</code>, <code>sla_en</code>,
+<code>jtag_dis</code>, <code>Enable_SW_JTAG_CON</code>, <code>Disable_Rom_Cmd</code>, <code>md1_sbc_en</code>,
+<code>c2k_sbc_en</code>, <code>sbc_pub_key_hash[%d]</code>, and lock bits <code>sec_ctrl_lock</code>,
+<code>sbc_pubk_hash_lock</code>;</li>
+<li>guard <code>[EFUSE] Error: SBC &amp; DAA &amp; (EN_JTAG_CON or Dis_JTAG) should be 1, forbidden blow</code>;</li>
+<li>storage helpers <code>efuse_storage_read in efuse_part_start_offset=%d</code>,
+<code>efuse_secure_read in efuse_part_start_offset=%d</code>, <code>call blkdev_read</code>;</li>
+<li>blow status markings <code>S_EFUSE_MARK_RUNTIME_BYPASS</code>, <code>S_EFUSE_MARK_SKIP</code>,
+log partition writing, result verification, and <code>Trigger HW reset after blow</code>.</li>
+</ul>
+<p>Security relevance:</p>
+<ul>
+<li>This code is part of the preloader/DA download flow. It runs only after the
+preloader has been reached (i.e. after BROM DAA + SLA on a locked device, or
+via the factory USBDL preloader), and it is a <strong>write-only fuse programmer</strong>
+with a hardware reset at the end. It cannot clear or alter already-blown
+fuses.</li>
+<li>The BROM itself reads fuse bits from the hardware eFuse controller
+(<code>0x11c10000</code> region, SLA-enable bit3 of <code>0x11c10060</code>, see section 02). The
+UFS <code>efuse</code> partition is read by the preloader via <code>blkdev_read</code>, not by BROM.
+Flashing a different <code>efuse.img</code> therefore does not affect the BROM SLA gate.</li>
+<li><code>Disable_Rom_Cmd</code> exists in this fuse map and the preloader has the string
+<code>[%s] BR cmd is disabled</code>; it is a hardening fuse that narrows BROM command
+availability, not a way to bypass authentication.</li>
+</ul>
+<h2 id="s08-other-package-contents-checked">Other package contents checked</h2>
+<ul>
+<li><code>md1img.img</code> (52,428,800 B in both): modem image, differs per build. Grep for
+<code>usbdl</code>, <code>sla_en</code>, <code>daa_en</code>, <code>sbc_pub</code>, <code>efuse_storage</code> found no matches.</li>
+<li><code>pi_img.img</code> (16,336 B production / 12,720 B factory): contains two small
+self-signed X.509 certificates (<code>cert1</code> / <code>cert2</code>, subject
+<code>AU / Some-State / Mediatek</code>, validity 2015–2035, RSA-1024-like, embedded key
+material) and repeated <code>pi_img</code> markers. Looks like a provisioning/test image
+shipped in both builds; no relation to SLA found.</li>
+<li><code>oem_misc1.img</code>: identical between packages; no security-relevant strings.</li>
+<li><code>fw_checklist.bin</code> (factory): ASCII list of SK hynix / YMTC flash part names.</li>
+<li><code>anti_version.txt</code> (factory): <code>1</code>.</li>
+<li><code>provision.xml</code> (both): identical provisioning table.</li>
+</ul>
+<h2 id="s08-verdict">Verdict</h2>
+<p>The ROM packages add useful ground truth — the exact fuse field map, the
+<code>efuse.img</code> format and its self-hash, the <code>sbc_pub_key_hash</code> value, and the
+confirmation that the captures' DA/auth come from this stock firmware set — but
+they do <strong>not</strong> provide a BROM SLA bypass, a way to ignore the SLA fuse, or a
+signed object usable to pass the SLA challenge without the vendor key. The
+<code>da_efuse_blow</code> code is reachable only from an already-running preloader/DA and
+only blows fuses.</p>
+<p>The only remaining BROM-SLA lead is the <code>0xE0</code> policy-package path from the
+previous pass (<code>07-reinvestigation-addendum.md</code> and the <code>0xE0</code>/<code>0xE8</code> section of
+<code>04-findings-and-verdicts.md</code>): the package verifier's structural gap reached
+<code>SLA-not-required</code> in emulation, but the PSS signature verdict was manufactured
+by the harness's fake crypto engine. Settling it requires either a real-modexp
+hook in the Unicorn harness or a hardware <code>0xE0</code> upload test on the device.</p>
 
 </section>
 </body>

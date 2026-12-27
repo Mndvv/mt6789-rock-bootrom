@@ -1,0 +1,160 @@
+--- ldr.w16 loads literal at fa00 (0x102c70) from f62a:
+f622: push     {r4, lr}
+f624: movs     r0, #8
+f626: bl       #0x11b94
+f62a: ldr      r1, [pc, #0x3d4]  ; lit[fa00]=00102c70
+f62c: ldr      r1, [r1]
+f62e: cbz      r1, #0xf63a
+f630: ldrh     r1, [r1, #0x28]
+f632: lsls     r1, r1, #0x17
+f634: bpl      #0xf63a
+f636: movs     r0, #0
+f638: pop      {r4, pc}
+f63a: cbz      r0, #0xf64a
+f63c: ldr      r0, [r0, #8]
+f63e: cmp      r0, #0
+f640: bge      #0xf64a
+f642: sbfx     r0, r0, #0x1c, #1
+f646: adds     r0, r0, #1
+f648: pop      {r4, pc}
+f64a: bl       #0x7fce
+f64e: cbnz     r0, #0xf656
+f650: bl       #0x7f9c
+f654: cbz      r0, #0xf65a
+f656: movs     r0, #1
+f658: pop      {r4, pc}
+f65a: movs     r0, #0
+f65c: pop      {r4, pc}
+--- ldr.w16 loads literal at fa00 (0x102c70) from f666:
+f65e: push     {r4, lr}
+f660: movs     r0, #8
+f662: bl       #0x11b94
+f666: ldr      r1, [pc, #0x398]  ; lit[fa00]=00102c70
+f668: ldr      r1, [r1]
+f66a: cbz      r1, #0xf676
+f66c: ldrh     r1, [r1, #0x28]
+f66e: lsls     r1, r1, #0x16
+f670: bpl      #0xf676
+f672: movs     r0, #0
+f674: pop      {r4, pc}
+f676: cbz      r0, #0xf686
+f678: ldr      r0, [r0, #8]
+f67a: cmp      r0, #0
+f67c: bge      #0xf686
+f67e: sbfx     r0, r0, #0x1d, #1
+f682: adds     r0, r0, #1
+f684: pop      {r4, pc}
+f686: bl       #0x7fce
+f68a: cbnz     r0, #0xf692
+f68c: bl       #0x7f9c
+f690: cbz      r0, #0xf696
+f692: movs     r0, #1
+f694: pop      {r4, pc}
+f696: movs     r0, #0
+f698: pop      {r4, pc}
+--- ldr.w16 loads literal at fa00 (0x102c70) from f6a2:
+f69a: push     {r4, lr}
+f69c: movs     r0, #8
+f69e: bl       #0x11b94
+f6a2: ldr      r1, [pc, #0x35c]  ; lit[fa00]=00102c70
+f6a4: ldr      r1, [r1]
+f6a6: cbz      r1, #0xf6b2
+f6a8: ldrh     r1, [r1, #0x28]
+f6aa: lsls     r1, r1, #0x15
+f6ac: bpl      #0xf6b2
+f6ae: movs     r0, #0
+f6b0: pop      {r4, pc}
+f6b2: cbz      r0, #0xf6c2
+f6b4: ldr      r0, [r0, #8]
+f6b6: cmp      r0, #0
+f6b8: bge      #0xf6c2
+f6ba: sbfx     r0, r0, #0x1e, #1
+f6be: adds     r0, r0, #1
+f6c0: pop      {r4, pc}
+f6c2: bl       #0x7fce
+f6c6: cbnz     r0, #0xf6ce
+f6c8: bl       #0x7f9c
+f6cc: cbz      r0, #0xf6d2
+f6ce: movs     r0, #1
+f6d0: pop      {r4, pc}
+f6d2: movs     r0, #0
+f6d4: pop      {r4, pc}
+--- ldr.w16 loads literal at fe64 (0x102c70) from fa8e:
+fa86: ldrb     r0, [r7]
+fa88: cbz      r0, #0xfa8e
+fa8a: str      r5, [sp]
+fa8c: b        #0xfad8
+fa8e: ldr      r0, [pc, #0x3d4]  ; lit[fe64]=00102c70
+fa90: ldr      r0, [r0]
+fa92: cbz      r0, #0xfaa4
+fa94: ldrb.w   r0, [r0, #0x28]
+fa98: lsls     r0, r0, #0x1e
+fa9a: bpl      #0xfaa4
+fa9c: movw     r0, #0x1d0b
+faa0: str      r0, [sp]
+faa2: b        #0xfad8
+faa4: str      r4, [sp]
+faa6: add      r0, sp, #4
+faa8: bl       #0x11ca0
+faac: str      r0, [sp]
+faae: ldr      r0, [sp]
+fab0: cmp      r0, #0xff
+fab2: bhs      #0xfad8
+fab4: ldr      r0, [sp]
+fab6: movs     r1, #1
+fab8: uxth     r0, r0
+faba: bl       #0xf328
+fabe: bl       #0x5b54
+fac2: cbz      r0, #0xfad0
+--- ldr.w16 loads literal at fe64 (0x102c70) from faf6:
+faee: ldr      r5, [pc, #0x378]  ; lit[fe68]=00103404
+faf0: ldr      r3, [r5]
+faf2: cmp      r3, #0
+faf4: beq      #0xfb10
+faf6: ldr      r1, [pc, #0x36c]  ; lit[fe64]=00102c70
+faf8: ldr      r1, [r1]
+fafa: cbz      r1, #0xfb16
+fafc: ldrb.w   r2, [r1, #0x28]
+fb00: lsls     r2, r2, #0x1f
+fb02: beq      #0xfb16
+fb04: ldr      r1, [r1, #0x2c]
+fb06: cmp      r1, r3
+fb08: beq      #0xfb16
+fb0a: movw     r0, #0x1d17
+fb0e: pop      {r4, r5, pc}
+fb10: movw     r0, #0x1d16
+fb14: pop      {r4, r5, pc}
+fb16: movs     r1, #0
+fb18: b        #0xfb32
+fb1a: add.w    r2, r5, r1, lsl #4
+fb1e: ldr      r4, [r2, #4]
+fb20: ldr      r2, [r2, #0xc]
+fb22: subs     r2, r2, #1
+fb24: cmp      r4, r0
+fb26: bhi      #0xfb30
+fb28: cmp      r2, r0
+--- ldr.w16 loads literal at fe64 (0x102c70) from fcf2:
+fcea: ldc2     p7, c15, [r8], #-0x3d4
+--- ldr.w16 loads literal at 102e8 (0x102c70) from ffb8:
+ffb0: mov.w    r8, #1
+ffb4: strb.w   r8, [r0, #3]
+ffb8: ldr      r0, [pc, #0x32c]  ; lit[102e8]=00102c70
+ffba: ldr      r0, [r0]
+ffbc: cbz      r0, #0xffe2
+ffbe: ldr      r1, [r0, #0x28]
+ffc0: movs     r3, #0xc
+ffc2: movw     r2, #0x7044
+ffc6: movw     r5, #0x100
+ffca: cmp.w    r3, r1, lsr #28
+ffce: bne      #0xffea
+ffd0: tst.w    r1, #0x6000
+ffd4: beq      #0xffea
+ffd6: ldr.w    r4, [r0, #0x384]
+ffda: cmp      r4, r5
+ffdc: beq      #0xfffc
+ffde: str      r2, [sp, #0x100]
+ffe0: b        #0x1008a
+ffe2: movw     r0, #0x7017
+ffe6: str      r0, [sp, #0x100]
+ffe8: b        #0x1008a
+ffea: ldr.w    r0, [r0, #0x384]

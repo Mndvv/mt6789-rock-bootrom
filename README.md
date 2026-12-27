@@ -6,8 +6,9 @@ Authentication) enabled, and whether its BootROM can be bypassed.
 
 Sources analysed: two USB packet captures (`flash.pcapng` = BROM path, `FLASHpre.pcapng` =
 preloader/DA2 path), the production and factory preloaders, the vendor DA container
-(`DA_BR.bin`), the auth bundle (`auth_sv5.auth`), and a public `mt6789.bootrom.bin` dump
-(compared against 13 older MediaTek BROM dumps).
+(`DA_BR.bin`), the auth bundle (`auth_sv5.auth`), a public `mt6789.bootrom.bin` dump
+(compared against 13 older MediaTek BROM dumps), and the retail production and factory
+firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 
 ## Findings
 
@@ -51,6 +52,22 @@ python brom_d6_test.py block   # send 0xD4 write first, then 0xD6 -> 0x1d0d, SLA
 ```
 
 Useful flags: `--wait <seconds>`, `--port <COMx>`.
+
+## ROM packages addendum (2026-12-27)
+
+See `docs/mtk-v6-report/08-rom-packages-and-efuse-map.md` and
+`research/inputs/rom-packages/`.
+
+- Production ROM (`V816.0.7.0.ULUIDXM`) and factory ROM (`FACTORY-ROCK-0817`)
+  ship the same `efuse.img` body (512 B, self-hashed, magic + 32-byte key hash +
+  config bytes). The 32-byte value is consistent with `sbc_pub_key_hash`, not
+  matched to any known key.
+- Production preloader contains the full `da_efuse_blow` flow and the fuse field
+  map (`sbc_en`, `daa_en`, `sla_en`, `jtag_dis`, `Enable_SW_JTAG_CON`,
+  `Disable_Rom_Cmd`, `md1_sbc_en`, `c2k_sbc_en`, `sbc_pub_key_hash`,
+  `sec_ctrl_lock`, `sbc_pubk_hash_lock`). It runs only from an already-running
+  preloader/DA and only blows fuses; the BROM reads hardware fuses, not the UFS
+  `efuse` partition. No BROM SLA bypass.
 
 ## Evidence levels
 
