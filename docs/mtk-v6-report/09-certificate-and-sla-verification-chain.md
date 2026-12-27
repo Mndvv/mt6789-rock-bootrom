@@ -349,11 +349,38 @@ Common tail `0x91c8`: calls `0x743e`; selectors 1/2/3 go to `0x91ea`
 **`0x8768(ctx, keybuf, desc)`** (selector 5; `0x859a` and `0x8768_full.txt`):
 
 - sets `[0x102cf4] = 0x55665566`;
-- per-subtype layout: subtype 2 uses `subhdr+0x14` and `subhdr+0x248`;
-  subtype 7 (stock auth) has three `0x8658` signature checks with
-  `subhdr+0x228`/`0x230`/`0x248` regions and a final 32-byte compare at
-  `subhdr+0x228` vs `[r4+0x48]` scratch digest (`0x8b20`–`0x8b2e`);
+- subtype 2 uses `subhdr+0x14` and `subhdr+0x248`;
+- **subtype 7 (real layout, confirmed by emulation — see section 10):** from
+  the subtype pointer `P` it uses **fixed offsets** and never consults the TLV
+  table:
+  - `sb = P + 4` (nodeB, `0x52c` bytes): sig1 tag `0x43`, keyrec at
+    `sb+0x10` (`0x20c` bytes), region `{sb, 0x42c}`, signature at `sb+0x42c`
+    (`0x100` bytes);
+  - `fp = P + 0x530` (nodeA, `0x350` bytes): sig2 tag `0x44`, keyrec at
+    `sb+0x21c`, region `{fp, 0x250}`, signature at `fp+0x250`;
+  - `nodeC = P + 0x880` (nodeC, `0x144` bytes): sig3 tag `0x45`, keyrec at
+    `fp+0x10`, region `{nodeC, 0x44}`, signature at `nodeC+0x44`;
+  - main hash: `sha256(blob[:0x6c])` compared to the pin at `fp+0x230`
+    (32 bytes); then `0x63b2` compares `nodeC+0x10..+0x30` (token) with
+    `[0x1033e4]` (32 bytes), skipped when `0xdb38()==3`.
 - success sets `[0x102cf4] = 0x66556655`.
+
+Key blocks and RSA orientation (all verified through the real ROM code in
+Unicorn with a hardware-bignum hook):
+
+- keyrec modulus is **big-endian** at `info+0x10c..+0x20c`; the package
+  signature is standard big-endian 256 bytes. `0xa624` reverses both into
+  little-endian buffers for the hardware bignum engine at `0x10210000`; the
+  engine computes `pow(sig, 65537, n)` and writes the little-endian result;
+  after reversal the EM ends in `0xbc` (checked by `0xb2cc`). Standard PSS
+  (SHA-256, 32-byte salt, `emBits = n.bit_length()-1`) verifies.
+- key family selected by `root[0x34]` top nibble `0xc` and bits 16-19 `idx`:
+  idx 0/1 → descriptor `0x157e8` (expects a `0x40`/`0x80`-byte keyrec,
+  rejects stock `0x20c`); idx 2/3 → `0x15814` (software RSA modpow);
+  idx 4-7 → `0x15800` (hardware engine family). Hash descriptor `0x8204(idx)`:
+  idx 1 → `0x15828` (software SHA-256); idx 0/2/3 → `0x15944` (hardware SHA-256
+  driver calling `0x10210000`). Keyrec type `0x100`/`4`/`3` accepted by `0xa4c8`;
+  type `5`/`0` rejected; exponent is fixed at 65537.
 
 The selector-5 path in `0x63d4` adds the `0x63b2` 32-byte post-compare against
 the package digest, so a forged policy still needs a vendor-signed chain.
@@ -456,4 +483,90 @@ E0/E8 test.
 - `research/scripts/bootrom/verification/e0_reverify.py` — corrected
   real-context re-test harness.
 - `brom_e0_test.py` (repo root) — raw-BROM hardware test for `0xE0`/`0xE8`
-  with the embedded forged policy and post-attempt `0xD4` SLA probe.
+  with the embedded forged policy and post-attempt `0xD4` SLA probe; `split`
+  mode embeds the split type-1 package from section 10.
+- `research/scripts/bootrom/verification/e0_sigchain_audit.py` — Unicorn harness
+  for the subtype-7 chain (systematic key-family sweep, PSS/fuse/token cases,
+  split-package proof; `--check-blob FILE`, `--write-split FILE`).
+- `research/derived/e0_split_policy.bin` — committed 3932-byte split package
+  (sha256 `4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`).
+
+## 10. TLV duplicate type-1 split package — BROM SLA bypass proven in emulation [EMU]
+
+**Root cause: parser disagreement between the TLV scanner `0x61e6` and the
+verifier `0x8768` for selector-5 subtype-7 packages.**
+
+- `0x12168` scans TLV entries starting at `P+4` (`P = total - tail_len`; `P`
+  must be 4-aligned and `blob[P]` ∈ {5, 7}). Each entry has a 16-byte header:
+  magic `0xe291f358` at `+0`, zero at `+4`, `u16` size at `+8`, `type << 16` at
+  `+0xc`. The scan records up to 4 entries and succeeds only when the sum of
+  entry sizes reaches `root.total` exactly.
+- In `0x61e6` (subtype 7), a loop over the recorded entries assigns
+  `r6` = last type-1 entry, `r7` = last type-3 entry, `r5` = last type-4 entry
+  (duplicates overwrite). It then calls `0x6176(r6, block4[0x30])` (nodeB size
+  `0x52c` at `+8`, version via `0x60a8(r6+0x428, 1)`, then `0x5cb8(r6+0x10)`
+  — the eFuse SHA-256 comparison of keyrec1) and `0x5fea(r7, r5)` (nodeA size
+  `0x350`, nodeC size `0x144`).
+- `0x8f2a` selector 5 requires subtype tail length ≥ `0x9c4`, copies the key
+  descriptor from `0x8258(idx)` and the hash descriptor from `0x8204(hash_idx)`
+  when `(root[0x34] >> 28) == 0xc`, then calls `0x8768`.
+- `0x8768` **ignores the TLV table** and verifies at the fixed offsets
+  `P+4` (nodeB), `P+0x530` (nodeA), `P+0x880` (nodeC) listed in section 5.
+
+**Exploit package** (3932 bytes, `root.total = 0xf5c`, `P = 0x6c`,
+`tail_len = 0xef0`, selector 5, `root[0x34] = 0xc2610000`, block4 `MMM\x02`,
+size `0x34`, type 4, `SCTL`, `CERT`, `[+0x30]=1`). Four TLV entries tile
+exactly (`sum sizes = 0xeec = tail_len - 4`):
+
+1. attacker nodeB at `P+4 = 0x70` (size `0x52c`, type 1): attacker keyrec1 and
+   keyrec2, version `(1, 0x1f)` at `+0x428`, attacker sig1 at `+0x42c`;
+2. attacker nodeA at `P+0x530 = 0x59c` (size `0x350`, type 3): attacker keyrec3,
+   main-hash pin at `+0x230`, attacker sig2 at `+0x250`;
+3. attacker nodeC at `P+0x880 = 0x8ec` (size `0x144`, type 4): zero token,
+   attacker sig3 at `+0x44`;
+4. **trailing genuine nodeB clone at `P+0x9c4 = 0xa30`** (size `0x52c`,
+   type 1): keyrec1 = genuine stock `auth_sv5.auth[0x1ac:0x3b8]`, stock
+   keyrec2, version `(1, 0x1f)`.
+
+Result: `0x61e6` picks the **last** type-1 entry (entry 4), so `0x5cb8`/`0x5bee`
+hashes the genuine stock keyrec against the real eFuse hash; `0x8768` verifies
+sig1/sig2/sig3 against the attacker keys at the fixed offsets. The attacker
+holds the private keys for the fixed-offset keyrecs, so all three PSS
+signatures and the main-hash pin verify, the token compare passes, the sentinel
+is set, and `0x5b54()` (SLA required) flips to `0`.
+
+**Emulation proof** (`e0_sigchain_audit.py`, genuine fuse hash
+`d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691`, no fuse
+patch):
+
+| Case | Package | `0x63d4` | `0x5b54` (SLA) | Sentinel | State `0x103080` |
+|---|---|---|---|---|---|
+| split package | 4 entries incl. trailing genuine nodeB | `0x00000000` | `0x0` | `0x66556655` | retained |
+| control: no trailing nodeB | 3 entries, attacker nodeB | `0x706c` | `0x1` | 0 | wiped |
+
+Trace for the split package: `5cb8 <- 61d8 (r0=101440)` = `BLOB+0xa40` =
+entry 4's genuine keyrec at `+0x10`; `8658 <- 8bf2` verifies sig1 with the
+attacker key; three `b2cc <- 872e` PSS passes; `63b2 <- 651c (r0=1012fc)` token
+compare passes. The control fails in `5cb8` (`0x706c`, fuse hash mismatch) on
+the attacker keyrec1, showing the two parsers disagree on which node is the
+key anchor.
+
+**Caveats (what is emulated, not yet hardware-proven):**
+
+- The real device uses the hardware SHA-256 driver (`0x15944`) for `0x5bee`
+  when eFuse bits 13/15 are clear; the emulation substitutes software SHA-256
+  (`force_sha=True`). The earlier hardware run proved the genuine stock keyrec
+  passes the real hardware fuse-hash check on the owner's device (the legacy
+  2608-byte package reached `0x700e` only after `5cb8`).
+- The RSA bignum engine is modeled in Python (exact `pow(sig, 65537, n)`),
+  reversing buffers the way `0xa624` does; standard PSS verifies through
+  `0xb2cc`.
+- `0x1033e4` (token compare source) reads zero in the emulator. Its value on
+  the device is unknown; if it is non-zero, `0x63b2` returns `0x7011` after the
+  crypto checks pass.
+
+**Hardware test:** `python brom_e0_test.py split --wait 400` on a fresh BROM
+session (replug needed because `0x102e0f` is one-shot and the legacy run
+consumed it). `0x0000` final status plus post-attempt `0xD4` status `0x0000`
+would confirm the bypass on silicon; `0x7011` would mean the crypto chain and
+fuse hash passed and only the token compare failed.

@@ -93,8 +93,14 @@ bypass: the only jump target is the already-verified preloader.</li>
 compiled out while the factory preloader still has it, and the DA2 in this
 capture reports <code>DA.SLA=DISABLED</code> and writes <code>logo_a</code> without any image
 authentication (<code>logo-verified.bin</code> / <code>logo.sig</code> do not exist).</li>
-<li>No BootROM bypass was proven. Emulation of the ROM bytes showed the old
-exploit primitives (register access <code>0xDA</code>, <code>0xE0</code> overwrite path) are
+<li>A BootROM SLA verification bypass was found in <strong>emulation</strong> on 2026-12-27
+(hardware test pending): a selector-5 subtype-7 policy package with duplicate
+type-1 TLV entries exploits a parser disagreement between <code>0x61e6</code> (last
+type-1 keyrec is hashed against the fuse) and <code>0x8768</code> (fixed-offset
+attacker keyrecs are verified). With the genuine fuse hash, <code>0x63d4</code> returns
+0 and <code>0x5b54()</code> (SLA required) returns 0; see <code>09</code> section 10 and <code>04</code> L14.</li>
+<li>The older exploit primitives (register access <code>0xDA</code>, <code>0xE0</code> overwrite path,
+<code>0xE5</code> TLV parser, <code>security_ao</code> window, override word, fuse bits) are
 patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
 MT6789 shares basecode with MT6855 (63 % identical bytes), with no weaker
 sibling.</li>
@@ -314,6 +320,15 @@ post-attempt <code>0xD4</code> probe still returned <code>0x1d02</code> (SLA enf
 the earlier <code>0xE0</code>/<code>0xE8</code> gate claim in <code>07</code>/<code>09</code>: fresh sessions are allowed
 through <code>0x65ea()==1</code>; the parser and verifier are a confirmed pre-SLA attack
 surface, but no BROM SLA bypass exists.</p>
+<p>Later on 2026-12-27 the selector-5 subtype-7 verification chain was mapped and
+emulated end to end (<code>research/scripts/bootrom/verification/e0_sigchain_audit.py</code>).
+That produced a real verification bypass in emulation via duplicate type-1 TLV
+entries (parser disagreement <code>0x61e6</code> vs <code>0x8768</code>): package
+<code>research/derived/e0_split_policy.bin</code> (3932 bytes, sha256
+<code>4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe</code>) returns
+<code>r63d4=0x00000000</code>, <code>5b54=0</code>, sentinel <code>0x66556655</code> with the genuine fuse hash.
+The hardware test is embedded as <code>brom_e0_test.py split</code>; its result is pending
+(see <code>05</code> &quot;Hardware result 4&quot;).</p>
 
 </section>
 <nav class="toc" id="toc"><h2 class="toc-title">Contents</h2><ol>
@@ -377,6 +392,7 @@ surface, but no BROM SLA bypass exists.</p>
 <li><a href="#s05-interpretation">Interpretation</a></li>
 <li><a href="#s05-what-this-does-not-show">What this does not show</a></li>
 <li><a href="#s05-hardware-result-3-code-0xe0-code-forged-policy-code-brom-e0-test-py-e0-code">Hardware result 3 — 0xE0 forged policy (brom_e0_test.py e0)</a></li>
+<li><a href="#s05-hardware-result-4-pending-code-brom-e0-test-py-split-code">Hardware result 4 (pending) — brom_e0_test.py split</a></li>
 </ul>
 </li>
 <li><a href="#s06">06 — References, provenance and tooling</a>
@@ -418,6 +434,7 @@ surface, but no BROM SLA bypass exists.</p>
 <li><a href="#s09-7-re-test-of-the-code-0xe0-code-path-this-round-emu-hw">7. Re-test of the 0xE0 path (this round) [EMU] [HW]</a></li>
 <li><a href="#s09-8-what-still-would-be-needed-for-a-real-bypass-for-the-next-round">8. What still would be needed for a real bypass (for the next round)</a></li>
 <li><a href="#s09-9-artifacts-for-this-section">9. Artifacts for this section</a></li>
+<li><a href="#s09-10-tlv-duplicate-type-1-split-package-brom-sla-bypass-proven-in-emulation-emu">10. TLV duplicate type-1 split package — BROM SLA bypass proven in emulation [EMU]</a></li>
 </ul>
 </li>
 </ol></nav>
@@ -1307,6 +1324,13 @@ path (<code>0x82c6</code>/<code>0x8768</code>), and selector 0/4/&gt;=6 return e
 <li><code>0xE0</code>/<code>0xE8</code>, <code>0xE2</code>, <code>0xE3</code> enter through <code>0xfd62(arg)</code>, <code>0xfdee</code>, and
 <code>0xff84</code> respectively (all called from the dispatcher at <code>0x10422</code>/<code>0x1047e</code>/
 <code>0x10488</code>).</li>
+<li><strong>TLV duplicate type-1 split bypass (2026-12-27, [EMU], hardware pending):</strong>
+the SEL5 subtype-7 TLV scan <code>0x12168</code>/<code>0x61e6</code> keeps the last type-1 entry
+and checks its keyrec1 against the eFuse SHA-256 hash (<code>0x5cb8</code>), while the
+verifier <code>0x8768</code> ignores the TLV table and uses fixed offsets from the
+subtype pointer <code>P</code> (<code>P+4</code> nodeB, <code>P+0x530</code> nodeA, <code>P+0x880</code> nodeC). Placing
+attacker nodes at the fixed offsets and a trailing genuine nodeB clone at
+<code>P+0x9c4</code> satisfies both. See <code>04</code> L14 and <code>09</code> section 10.</li>
 </ul>
 
 </section>
@@ -1519,9 +1543,13 @@ here with what was done and the outcome. Method tags are the same as in
 <code>README.md</code> (CAPTURE / FILE / STATIC / EMU / HW / WEB).</p>
 <h2 id="s04-verdict-summary">Verdict summary</h2>
 <ul>
-<li><strong>No BootROM or SLA bypass was proven.</strong> No pre-SLA code write, no signature
-bypass, no way to set the SLA flag <code>0x102ddc</code> without a valid <code>0xE3</code> response,
-and no unverified jump target was found.</li>
+<li><strong>BROM SLA bypass demonstrated in emulation (2026-12-27, hardware test
+pending):</strong> a selector-5 subtype-7 policy package with <strong>duplicate type-1 TLV
+entries</strong> exploits a parser disagreement between <code>0x61e6</code> (last type-1 entry
+is checked against the fuse hash) and <code>0x8768</code> (fixed-offset attacker keyrecs
+are used for PSS verification). With the genuine eFuse hash it returns
+<code>0x63d4 = 0</code>, sets the verify sentinel, and <code>0x5b54()</code> (SLA required) returns
+0. See L14 and <code>09</code> section 10. This is not yet hardware-confirmed.</li>
 <li><strong>One real logic flaw exists in the BROM</strong>: the <code>0xD6</code> gate skips SLA when no
 write was attempted in the session (<code>0xfa60</code>, checks at <code>0xfa74</code> / <code>0xfabe</code>).
 Confirmed in emulation and on the physical device. It is not a BROM bypass
@@ -1585,7 +1613,11 @@ signature under the vendor modulus (<code>09</code>).</li>
 <li><code>[0x102ddc]</code> is set only after <code>0x8e7e</code> (RSA verify) succeeds.</li>
 <li><code>0xD5</code>/<code>0xDE</code>/<code>0xDF</code>/<code>0xD7</code> all check <code>[0x102ddc]</code>.</li>
 </ul>
-<h3 id="s04-l4-mmm-verify-path-code-0xe0-code-code-0xe8-code-parser-bugs-dos-at-most">L4. MMM verify path (<code>0xE0</code>/<code>0xE8</code>) — PARSER BUGS = DoS AT MOST</h3>
+<h3 id="s04-l4-mmm-verify-path-code-0xe0-code-code-0xe8-code-parser-verifier-disagreement-bypass-in-emulation-see-l14">L4. MMM verify path (<code>0xE0</code>/<code>0xE8</code>) — PARSER/VERIFIER DISAGREEMENT (BYPASS IN EMULATION, SEE L14)</h3>
+<p>Earlier verdict was &quot;parser bugs = DoS at most&quot;; the 2026-12-27 chain audit
+superseded that with a real verification bypass via duplicate type-1 TLV
+entries (L14, <code>09</code> section 10). The notes below are still accurate for the
+legacy single-node forged package.</p>
 <ul>
 <li><code>0x63d4</code> itself has no SLA check, and the wire wrapper <code>0xfd62</code> also lets a
 fresh session through: <code>0x65ea()==1</code> allows the upload, so the parser and
@@ -1688,6 +1720,34 @@ boot proceeds to OS.</li>
 absent in the engineering build. Untested on hardware whether the locked
 device accepts a factory preloader or unsigned DA in that mode.</li>
 </ul>
+<h3 id="s04-l14-selector-5-subtype-7-tlv-duplicate-type-1-split-brom-sla-bypass-emu">L14. Selector-5 subtype-7 TLV duplicate type-1 split — BROM SLA BYPASS [EMU]</h3>
+<ul>
+<li><strong>Where:</strong> TLV scan <code>0x12168</code> → <code>0x61e6</code> subtype-7 handler vs verifier
+<code>0x8768</code> (called by <code>0x8f2a</code> selector 5), reached pre-SLA through <code>0xE0</code>
+(<code>0xfd62(0)</code> → <code>0x63d4</code>).</li>
+<li><strong>Root cause:</strong> <code>0x61e6</code> loops over the recorded TLV entries and keeps the
+<strong>last</strong> entry of each type: the last type-1 entry is passed to <code>0x6176</code> →
+<code>0x5cb8</code> for the eFuse SHA-256 hash check of keyrec1. <code>0x8768</code> ignores the
+TLV table and verifies at fixed offsets from the subtype pointer <code>P</code>:
+nodeB <code>P+4</code>, nodeA <code>P+0x530</code>, nodeC <code>P+0x880</code>. A package that puts the
+attacker nodeB at <code>P+4</code> and a <strong>trailing genuine nodeB clone</strong> at <code>P+0x9c4</code>
+satisfies both: <code>0x5cb8</code> hashes the genuine stock key block (matching the
+fuse), while <code>0x8768</code> verifies sig1/sig2/sig3 against the attacker keyrecs at
+the fixed offsets with attacker PSS signatures.</li>
+<li><strong>Emulation [EMU]:</strong> <code>e0_sigchain_audit.py</code> with the genuine fuse hash
+(<code>d1d93cd4...6c691</code>, no fuse patch): split package (<code>0xf5c</code> = 3932 bytes,
+sha256 <code>4cfff20a...d567fe</code>) → <code>r63d4=0x00000000</code>, <code>5b54=0x0</code>,
+sentinel <code>0x66556655</code>, state retained; control without trailing node →
+<code>r63d4=0x706c</code> (fuse hash mismatch), <code>5b54=0x1</code>, state wiped.</li>
+<li><strong>Caveats:</strong> emulation substitutes software SHA-256 for the hardware driver
+<code>0x15944</code> and models the RSA engine in Python; <code>0x1033e4</code> (token compare
+source) is zero in the emulator, so a non-zero device value would make
+<code>0x63b2</code> return <code>0x7011</code> after the crypto checks pass. Hardware test:
+<code>python brom_e0_test.py split --wait 400</code> on a fresh BROM session.</li>
+<li><strong>Verdict:</strong> BROM-side verification bypass proven in emulation; <strong>hardware
+confirmation pending</strong>. If the device returns <code>0x0000</code> (and post-attempt
+<code>0xD4</code> returns <code>0x0000</code>), SLA is bypassed without the vendor key.</li>
+</ul>
 <h2 id="s04-open-items-not-verified">Open items (not verified)</h2>
 <ol>
 <li>Hardware write test: <code>0xD4</code> write32 to <code>0x1001a080</code> / <code>0x1001a098</code> and
@@ -1705,6 +1765,9 @@ memory safety of the factory AT+/CDC ACM paths.</li>
 checked by call graph, table not re-listed byte by byte).</li>
 <li>What enters preloader download mode on a locked device (preloader capture
 proves a working path exists via <code>BOOT-TO src=MEM://...</code>).</li>
+<li>Hardware confirmation of the L14 split package (<code>python brom_e0_test.py split --wait 400</code>, fresh BROM session) and the real device value of
+<code>0x1033e4</code> (token compare source). <code>0x7011</code> would mean crypto and fuse
+checks passed with only the token mismatching.</li>
 </ol>
 
 </section>
@@ -1844,6 +1907,44 @@ a replug.</li>
 </ul>
 <p>Not verified: no malformed-package E0/E8 parser fuzzing has been run on
 hardware; only this forged policy blob was tested.</p>
+<h2 id="s05-hardware-result-4-pending-code-brom-e0-test-py-split-code">Hardware result 4 (pending) — <code>brom_e0_test.py split</code></h2>
+<p>The legacy <code>0xE0</code> hardware run above consumed the one-shot byte <code>0x102e0f</code>;
+a fresh BROM session (replug) is required. The split-package bypass from <code>09</code>
+section 10 is embedded in <code>brom_e0_test.py</code> as mode <code>split</code>
+(3932 bytes, sha256
+<code>4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe</code>; same blob in
+<code>research/derived/e0_split_policy.bin</code>).</p>
+<pre><code class="language-cmd">python brom_e0_test.py split --wait 400
+</code></pre>
+<p>Expected interpretation (emulation predicts the crypto chain, fuse hash and
+token compare all pass):</p>
+<table>
+<thead>
+<tr>
+<th>Final status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x0000</code></td>
+<td>Packaged accepted; post-attempt <code>0xD4</code> status should also be <code>0x0000</code> (SLA no longer required -&gt; bypass confirmed on silicon)</td>
+</tr>
+<tr>
+<td><code>0x7011</code></td>
+<td>Fuse hash and all three PSS signatures passed; failed only the <code>0x63b2</code> token compare (<code>nodeC+0x10</code> vs <code>[0x1033e4]</code>); reveals device <code>0x1033e4</code> is non-zero</td>
+</tr>
+<tr>
+<td><code>0x700e</code></td>
+<td><code>0x8f2a</code>/PSS reject at <code>0x64ec</code> (signature or pin mismatch)</td>
+</tr>
+<tr>
+<td><code>0x706c</code></td>
+<td><code>0x5cb8</code> fuse-hash check failed (trailing genuine nodeB not hashed)</td>
+</tr>
+</tbody>
+</table>
+<p>Not yet run on hardware (as of 2026-12-27): output still to be collected.</p>
 
 </section>
 <section class="doc" id="s06">
@@ -3171,11 +3272,41 @@ signature/PSS check, not an unauthenticated hash compare.</li>
 <p><strong><code>0x8768(ctx, keybuf, desc)</code></strong> (selector 5; <code>0x859a</code> and <code>0x8768_full.txt</code>):</p>
 <ul>
 <li>sets <code>[0x102cf4] = 0x55665566</code>;</li>
-<li>per-subtype layout: subtype 2 uses <code>subhdr+0x14</code> and <code>subhdr+0x248</code>;
-subtype 7 (stock auth) has three <code>0x8658</code> signature checks with
-<code>subhdr+0x228</code>/<code>0x230</code>/<code>0x248</code> regions and a final 32-byte compare at
-<code>subhdr+0x228</code> vs <code>[r4+0x48]</code> scratch digest (<code>0x8b20</code>–<code>0x8b2e</code>);</li>
+<li>subtype 2 uses <code>subhdr+0x14</code> and <code>subhdr+0x248</code>;</li>
+<li><strong>subtype 7 (real layout, confirmed by emulation — see section 10):</strong> from
+the subtype pointer <code>P</code> it uses <strong>fixed offsets</strong> and never consults the TLV
+table:
+<ul>
+<li><code>sb = P + 4</code> (nodeB, <code>0x52c</code> bytes): sig1 tag <code>0x43</code>, keyrec at
+<code>sb+0x10</code> (<code>0x20c</code> bytes), region <code>{sb, 0x42c}</code>, signature at <code>sb+0x42c</code>
+(<code>0x100</code> bytes);</li>
+<li><code>fp = P + 0x530</code> (nodeA, <code>0x350</code> bytes): sig2 tag <code>0x44</code>, keyrec at
+<code>sb+0x21c</code>, region <code>{fp, 0x250}</code>, signature at <code>fp+0x250</code>;</li>
+<li><code>nodeC = P + 0x880</code> (nodeC, <code>0x144</code> bytes): sig3 tag <code>0x45</code>, keyrec at
+<code>fp+0x10</code>, region <code>{nodeC, 0x44}</code>, signature at <code>nodeC+0x44</code>;</li>
+<li>main hash: <code>sha256(blob[:0x6c])</code> compared to the pin at <code>fp+0x230</code>
+(32 bytes); then <code>0x63b2</code> compares <code>nodeC+0x10..+0x30</code> (token) with
+<code>[0x1033e4]</code> (32 bytes), skipped when <code>0xdb38()==3</code>.</li>
+</ul>
+</li>
 <li>success sets <code>[0x102cf4] = 0x66556655</code>.</li>
+</ul>
+<p>Key blocks and RSA orientation (all verified through the real ROM code in
+Unicorn with a hardware-bignum hook):</p>
+<ul>
+<li>keyrec modulus is <strong>big-endian</strong> at <code>info+0x10c..+0x20c</code>; the package
+signature is standard big-endian 256 bytes. <code>0xa624</code> reverses both into
+little-endian buffers for the hardware bignum engine at <code>0x10210000</code>; the
+engine computes <code>pow(sig, 65537, n)</code> and writes the little-endian result;
+after reversal the EM ends in <code>0xbc</code> (checked by <code>0xb2cc</code>). Standard PSS
+(SHA-256, 32-byte salt, <code>emBits = n.bit_length()-1</code>) verifies.</li>
+<li>key family selected by <code>root[0x34]</code> top nibble <code>0xc</code> and bits 16-19 <code>idx</code>:
+idx 0/1 → descriptor <code>0x157e8</code> (expects a <code>0x40</code>/<code>0x80</code>-byte keyrec,
+rejects stock <code>0x20c</code>); idx 2/3 → <code>0x15814</code> (software RSA modpow);
+idx 4-7 → <code>0x15800</code> (hardware engine family). Hash descriptor <code>0x8204(idx)</code>:
+idx 1 → <code>0x15828</code> (software SHA-256); idx 0/2/3 → <code>0x15944</code> (hardware SHA-256
+driver calling <code>0x10210000</code>). Keyrec type <code>0x100</code>/<code>4</code>/<code>3</code> accepted by <code>0xa4c8</code>;
+type <code>5</code>/<code>0</code> rejected; exponent is fixed at 65537.</li>
 </ul>
 <p>The selector-5 path in <code>0x63d4</code> adds the <code>0x63b2</code> 32-byte post-compare against
 the package digest, so a forged policy still needs a vendor-signed chain.</p>
@@ -3324,8 +3455,114 @@ used for this section (<code>63d4</code>, <code>82c6</code>, <code>8768</code>, 
 <li><code>research/scripts/bootrom/verification/e0_reverify.py</code> — corrected
 real-context re-test harness.</li>
 <li><code>brom_e0_test.py</code> (repo root) — raw-BROM hardware test for <code>0xE0</code>/<code>0xE8</code>
-with the embedded forged policy and post-attempt <code>0xD4</code> SLA probe.</li>
+with the embedded forged policy and post-attempt <code>0xD4</code> SLA probe; <code>split</code>
+mode embeds the split type-1 package from section 10.</li>
+<li><code>research/scripts/bootrom/verification/e0_sigchain_audit.py</code> — Unicorn harness
+for the subtype-7 chain (systematic key-family sweep, PSS/fuse/token cases,
+split-package proof; <code>--check-blob FILE</code>, <code>--write-split FILE</code>).</li>
+<li><code>research/derived/e0_split_policy.bin</code> — committed 3932-byte split package
+(sha256 <code>4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe</code>).</li>
 </ul>
+<h2 id="s09-10-tlv-duplicate-type-1-split-package-brom-sla-bypass-proven-in-emulation-emu">10. TLV duplicate type-1 split package — BROM SLA bypass proven in emulation [EMU]</h2>
+<p><strong>Root cause: parser disagreement between the TLV scanner <code>0x61e6</code> and the
+verifier <code>0x8768</code> for selector-5 subtype-7 packages.</strong></p>
+<ul>
+<li><code>0x12168</code> scans TLV entries starting at <code>P+4</code> (<code>P = total - tail_len</code>; <code>P</code>
+must be 4-aligned and <code>blob[P]</code> ∈ {5, 7}). Each entry has a 16-byte header:
+magic <code>0xe291f358</code> at <code>+0</code>, zero at <code>+4</code>, <code>u16</code> size at <code>+8</code>, <code>type &lt;&lt; 16</code> at
+<code>+0xc</code>. The scan records up to 4 entries and succeeds only when the sum of
+entry sizes reaches <code>root.total</code> exactly.</li>
+<li>In <code>0x61e6</code> (subtype 7), a loop over the recorded entries assigns
+<code>r6</code> = last type-1 entry, <code>r7</code> = last type-3 entry, <code>r5</code> = last type-4 entry
+(duplicates overwrite). It then calls <code>0x6176(r6, block4[0x30])</code> (nodeB size
+<code>0x52c</code> at <code>+8</code>, version via <code>0x60a8(r6+0x428, 1)</code>, then <code>0x5cb8(r6+0x10)</code>
+— the eFuse SHA-256 comparison of keyrec1) and <code>0x5fea(r7, r5)</code> (nodeA size
+<code>0x350</code>, nodeC size <code>0x144</code>).</li>
+<li><code>0x8f2a</code> selector 5 requires subtype tail length ≥ <code>0x9c4</code>, copies the key
+descriptor from <code>0x8258(idx)</code> and the hash descriptor from <code>0x8204(hash_idx)</code>
+when <code>(root[0x34] &gt;&gt; 28) == 0xc</code>, then calls <code>0x8768</code>.</li>
+<li><code>0x8768</code> <strong>ignores the TLV table</strong> and verifies at the fixed offsets
+<code>P+4</code> (nodeB), <code>P+0x530</code> (nodeA), <code>P+0x880</code> (nodeC) listed in section 5.</li>
+</ul>
+<p><strong>Exploit package</strong> (3932 bytes, <code>root.total = 0xf5c</code>, <code>P = 0x6c</code>,
+<code>tail_len = 0xef0</code>, selector 5, <code>root[0x34] = 0xc2610000</code>, block4 <code>MMM\x02</code>,
+size <code>0x34</code>, type 4, <code>SCTL</code>, <code>CERT</code>, <code>[+0x30]=1</code>). Four TLV entries tile
+exactly (<code>sum sizes = 0xeec = tail_len - 4</code>):</p>
+<ol>
+<li>attacker nodeB at <code>P+4 = 0x70</code> (size <code>0x52c</code>, type 1): attacker keyrec1 and
+keyrec2, version <code>(1, 0x1f)</code> at <code>+0x428</code>, attacker sig1 at <code>+0x42c</code>;</li>
+<li>attacker nodeA at <code>P+0x530 = 0x59c</code> (size <code>0x350</code>, type 3): attacker keyrec3,
+main-hash pin at <code>+0x230</code>, attacker sig2 at <code>+0x250</code>;</li>
+<li>attacker nodeC at <code>P+0x880 = 0x8ec</code> (size <code>0x144</code>, type 4): zero token,
+attacker sig3 at <code>+0x44</code>;</li>
+<li><strong>trailing genuine nodeB clone at <code>P+0x9c4 = 0xa30</code></strong> (size <code>0x52c</code>,
+type 1): keyrec1 = genuine stock <code>auth_sv5.auth[0x1ac:0x3b8]</code>, stock
+keyrec2, version <code>(1, 0x1f)</code>.</li>
+</ol>
+<p>Result: <code>0x61e6</code> picks the <strong>last</strong> type-1 entry (entry 4), so <code>0x5cb8</code>/<code>0x5bee</code>
+hashes the genuine stock keyrec against the real eFuse hash; <code>0x8768</code> verifies
+sig1/sig2/sig3 against the attacker keys at the fixed offsets. The attacker
+holds the private keys for the fixed-offset keyrecs, so all three PSS
+signatures and the main-hash pin verify, the token compare passes, the sentinel
+is set, and <code>0x5b54()</code> (SLA required) flips to <code>0</code>.</p>
+<p><strong>Emulation proof</strong> (<code>e0_sigchain_audit.py</code>, genuine fuse hash
+<code>d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691</code>, no fuse
+patch):</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Package</th>
+<th><code>0x63d4</code></th>
+<th><code>0x5b54</code> (SLA)</th>
+<th>Sentinel</th>
+<th>State <code>0x103080</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>split package</td>
+<td>4 entries incl. trailing genuine nodeB</td>
+<td><code>0x00000000</code></td>
+<td><code>0x0</code></td>
+<td><code>0x66556655</code></td>
+<td>retained</td>
+</tr>
+<tr>
+<td>control: no trailing nodeB</td>
+<td>3 entries, attacker nodeB</td>
+<td><code>0x706c</code></td>
+<td><code>0x1</code></td>
+<td>0</td>
+<td>wiped</td>
+</tr>
+</tbody>
+</table>
+<p>Trace for the split package: <code>5cb8 &lt;- 61d8 (r0=101440)</code> = <code>BLOB+0xa40</code> =
+entry 4's genuine keyrec at <code>+0x10</code>; <code>8658 &lt;- 8bf2</code> verifies sig1 with the
+attacker key; three <code>b2cc &lt;- 872e</code> PSS passes; <code>63b2 &lt;- 651c (r0=1012fc)</code> token
+compare passes. The control fails in <code>5cb8</code> (<code>0x706c</code>, fuse hash mismatch) on
+the attacker keyrec1, showing the two parsers disagree on which node is the
+key anchor.</p>
+<p><strong>Caveats (what is emulated, not yet hardware-proven):</strong></p>
+<ul>
+<li>The real device uses the hardware SHA-256 driver (<code>0x15944</code>) for <code>0x5bee</code>
+when eFuse bits 13/15 are clear; the emulation substitutes software SHA-256
+(<code>force_sha=True</code>). The earlier hardware run proved the genuine stock keyrec
+passes the real hardware fuse-hash check on the owner's device (the legacy
+2608-byte package reached <code>0x700e</code> only after <code>5cb8</code>).</li>
+<li>The RSA bignum engine is modeled in Python (exact <code>pow(sig, 65537, n)</code>),
+reversing buffers the way <code>0xa624</code> does; standard PSS verifies through
+<code>0xb2cc</code>.</li>
+<li><code>0x1033e4</code> (token compare source) reads zero in the emulator. Its value on
+the device is unknown; if it is non-zero, <code>0x63b2</code> returns <code>0x7011</code> after the
+crypto checks pass.</li>
+</ul>
+<p><strong>Hardware test:</strong> <code>python brom_e0_test.py split --wait 400</code> on a fresh BROM
+session (replug needed because <code>0x102e0f</code> is one-shot and the legacy run
+consumed it). <code>0x0000</code> final status plus post-attempt <code>0xD4</code> status <code>0x0000</code>
+would confirm the bypass on silicon; <code>0x7011</code> would mean the crypto chain and
+fuse hash passed and only the token compare failed.</p>
 
 </section>
 </body>

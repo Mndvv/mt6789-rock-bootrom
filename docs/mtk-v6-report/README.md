@@ -29,8 +29,14 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
    compiled out while the factory preloader still has it, and the DA2 in this
    capture reports `DA.SLA=DISABLED` and writes `logo_a` without any image
    authentication (`logo-verified.bin` / `logo.sig` do not exist).
-5. No BootROM bypass was proven. Emulation of the ROM bytes showed the old
-   exploit primitives (register access `0xDA`, `0xE0` overwrite path) are
+5. A BootROM SLA verification bypass was found in **emulation** on 2026-12-27
+   (hardware test pending): a selector-5 subtype-7 policy package with duplicate
+   type-1 TLV entries exploits a parser disagreement between `0x61e6` (last
+   type-1 keyrec is hashed against the fuse) and `0x8768` (fixed-offset
+   attacker keyrecs are verified). With the genuine fuse hash, `0x63d4` returns
+   0 and `0x5b54()` (SLA required) returns 0; see `09` section 10 and `04` L14.
+6. The older exploit primitives (register access `0xDA`, `0xE0` overwrite path,
+   `0xE5` TLV parser, `security_ao` window, override word, fuse bits) are
    patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
    MT6789 shares basecode with MT6855 (63 % identical bytes), with no weaker
    sibling.
@@ -137,3 +143,13 @@ post-attempt `0xD4` probe still returned `0x1d02` (SLA enforced). This corrects
 the earlier `0xE0`/`0xE8` gate claim in `07`/`09`: fresh sessions are allowed
 through `0x65ea()==1`; the parser and verifier are a confirmed pre-SLA attack
 surface, but no BROM SLA bypass exists.
+
+Later on 2026-12-27 the selector-5 subtype-7 verification chain was mapped and
+emulated end to end (`research/scripts/bootrom/verification/e0_sigchain_audit.py`).
+That produced a real verification bypass in emulation via duplicate type-1 TLV
+entries (parser disagreement `0x61e6` vs `0x8768`): package
+`research/derived/e0_split_policy.bin` (3932 bytes, sha256
+`4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`) returns
+`r63d4=0x00000000`, `5b54=0`, sentinel `0x66556655` with the genuine fuse hash.
+The hardware test is embedded as `brom_e0_test.py split`; its result is pending
+(see `05` "Hardware result 4").

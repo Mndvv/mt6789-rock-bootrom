@@ -6,9 +6,13 @@ here with what was done and the outcome. Method tags are the same as in
 
 ## Verdict summary
 
-- **No BootROM or SLA bypass was proven.** No pre-SLA code write, no signature
-  bypass, no way to set the SLA flag `0x102ddc` without a valid `0xE3` response,
-  and no unverified jump target was found.
+- **BROM SLA bypass demonstrated in emulation (2026-12-27, hardware test
+  pending):** a selector-5 subtype-7 policy package with **duplicate type-1 TLV
+  entries** exploits a parser disagreement between `0x61e6` (last type-1 entry
+  is checked against the fuse hash) and `0x8768` (fixed-offset attacker keyrecs
+  are used for PSS verification). With the genuine eFuse hash it returns
+  `0x63d4 = 0`, sets the verify sentinel, and `0x5b54()` (SLA required) returns
+  0. See L14 and `09` section 10. This is not yet hardware-confirmed.
 - **One real logic flaw exists in the BROM**: the `0xD6` gate skips SLA when no
   write was attempted in the session (`0xfa60`, checks at `0xfa74` / `0xfabe`).
   Confirmed in emulation and on the physical device. It is not a BROM bypass
@@ -75,7 +79,12 @@ here with what was done and the outcome. Method tags are the same as in
 - `[0x102ddc]` is set only after `0x8e7e` (RSA verify) succeeds.
 - `0xD5`/`0xDE`/`0xDF`/`0xD7` all check `[0x102ddc]`.
 
-### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER BUGS = DoS AT MOST
+### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER/VERIFIER DISAGREEMENT (BYPASS IN EMULATION, SEE L14)
+
+Earlier verdict was "parser bugs = DoS at most"; the 2026-12-27 chain audit
+superseded that with a real verification bypass via duplicate type-1 TLV
+entries (L14, `09` section 10). The notes below are still accurate for the
+legacy single-node forged package.
 
 - `0x63d4` itself has no SLA check, and the wire wrapper `0xfd62` also lets a
   fresh session through: `0x65ea()==1` allows the upload, so the parser and
@@ -178,6 +187,34 @@ here with what was done and the outcome. Method tags are the same as in
   absent in the engineering build. Untested on hardware whether the locked
   device accepts a factory preloader or unsigned DA in that mode.
 
+### L14. Selector-5 subtype-7 TLV duplicate type-1 split — BROM SLA BYPASS [EMU]
+
+- **Where:** TLV scan `0x12168` → `0x61e6` subtype-7 handler vs verifier
+  `0x8768` (called by `0x8f2a` selector 5), reached pre-SLA through `0xE0`
+  (`0xfd62(0)` → `0x63d4`).
+- **Root cause:** `0x61e6` loops over the recorded TLV entries and keeps the
+  **last** entry of each type: the last type-1 entry is passed to `0x6176` →
+  `0x5cb8` for the eFuse SHA-256 hash check of keyrec1. `0x8768` ignores the
+  TLV table and verifies at fixed offsets from the subtype pointer `P`:
+  nodeB `P+4`, nodeA `P+0x530`, nodeC `P+0x880`. A package that puts the
+  attacker nodeB at `P+4` and a **trailing genuine nodeB clone** at `P+0x9c4`
+  satisfies both: `0x5cb8` hashes the genuine stock key block (matching the
+  fuse), while `0x8768` verifies sig1/sig2/sig3 against the attacker keyrecs at
+  the fixed offsets with attacker PSS signatures.
+- **Emulation [EMU]:** `e0_sigchain_audit.py` with the genuine fuse hash
+  (`d1d93cd4...6c691`, no fuse patch): split package (`0xf5c` = 3932 bytes,
+  sha256 `4cfff20a...d567fe`) → `r63d4=0x00000000`, `5b54=0x0`,
+  sentinel `0x66556655`, state retained; control without trailing node →
+  `r63d4=0x706c` (fuse hash mismatch), `5b54=0x1`, state wiped.
+- **Caveats:** emulation substitutes software SHA-256 for the hardware driver
+  `0x15944` and models the RSA engine in Python; `0x1033e4` (token compare
+  source) is zero in the emulator, so a non-zero device value would make
+  `0x63b2` return `0x7011` after the crypto checks pass. Hardware test:
+  `python brom_e0_test.py split --wait 400` on a fresh BROM session.
+- **Verdict:** BROM-side verification bypass proven in emulation; **hardware
+  confirmation pending**. If the device returns `0x0000` (and post-attempt
+  `0xD4` returns `0x0000`), SLA is bypassed without the vendor key.
+
 ## Open items (not verified)
 
 1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` and
@@ -195,3 +232,7 @@ here with what was done and the outcome. Method tags are the same as in
    checked by call graph, table not re-listed byte by byte).
 7. What enters preloader download mode on a locked device (preloader capture
    proves a working path exists via `BOOT-TO src=MEM://...`).
+8. Hardware confirmation of the L14 split package (`python brom_e0_test.py
+   split --wait 400`, fresh BROM session) and the real device value of
+   `0x1033e4` (token compare source). `0x7011` would mean crypto and fuse
+   checks passed with only the token mismatching.

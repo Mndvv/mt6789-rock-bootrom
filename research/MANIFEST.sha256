@@ -1,4 +1,4 @@
-ddfe9708033b63113047c919665b9c95d539186b283cf9da8f3c729aee554d34  ./README.md
+d64c1cdabaa28cdab5239b5d1d273f12b9436c694399ad65df78950bc8536077  ./README.md
 197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99  ./derived/brom_da1_up.bin
 637bde69069b90c123a3378797a4e8b6aa019733d5f99a5e1a0e9be12023db27  ./derived/brom_sla_sig.bin
 f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/cap_auth.bin
@@ -6,6 +6,7 @@ f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/cap_
 9159361ce2889c1924af6b436409471188f3478000009b58ebe2f5cd68c88a0c  ./derived/cap_da2.bin
 7e04960f99cb43f6c8dfae8aa3b0ec01c26fa32bb9c473c02f5e5c6c0fe12a51  ./derived/da2_extracted.bin
 9159361ce2889c1924af6b436409471188f3478000009b58ebe2f5cd68c88a0c  ./derived/da2_full.bin
+4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe  ./derived/e0_split_policy.bin
 f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/mtk_auth_sv5.bin
 fbc5fd64edd59bce89e3fb740b42e3b0e7a2d0825d90802a9a0ed34c727b1950  ./derived/pre_da1.bin
 a69fe2b1b2f0cfd86d825c86a95796ca32506a2eae7dd6c7ffd1916240fd334b  ./derived/pre_da1_body.bin
@@ -579,7 +580,9 @@ f45e224af7b65a412e8c428946ab6103f77321cb305cb766c9bd65e88cbb2a00  ./scripts/boot
 f9ae43160e048f8d1d747de40dc1214d06a8fdd3f52dd156ba051fc48ccee5aa  ./scripts/bootrom/reinvestigation/round3/x5.py
 b9a0c4c98fb1a43eaaa8124eca2f4f67c8b3ec12147e9a1ede7fa0a695520ccb  ./scripts/bootrom/reinvestigation/round3/x6.py
 01f0a440404be6890822141ec414eb7751fd135145772b3afb96c045130acd61  ./scripts/bootrom/tdis.py
-d9429b37fef9c7f156241ffe7d485c6d2df2fa959c57597620d25e0d2ce24979  ./scripts/bootrom/verification/e0_reverify.py
+79aa30ceb11ed93f035af240ace7b40e3a97c778430f959e1e389c413e9ab1ba  ./scripts/bootrom/verification/e0_path_audit.py
+da9eab6cd6d38191274eef2142afa92eb13c9610c5fd5229f8994f7d26017268  ./scripts/bootrom/verification/e0_reverify.py
+5a067d6ff238d1ca45a2dc2ede0d433efdc5192ed26a76c2cae48caf01a45b9c  ./scripts/bootrom/verification/e0_sigchain_audit.py
 bbaa74caa20db2c307d07b51210bd67c8bd9baeb7766247150173bacb41e2380  ./scripts/bootrom/verification/legacy/build_policy.py
 01aa7026626c42a0da3379484d828d4a27823a3663a7d582e9b408c72f01293e  ./scripts/bootrom/verification/legacy/emu.py
 dfaeb2a2fc0cbeb2cc1f833ff2a3c96a66ca00192511d6d553a7a7252cf30c53  ./scripts/bootrom/verification/legacy/emu10.py

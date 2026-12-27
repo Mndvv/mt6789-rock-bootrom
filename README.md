@@ -27,9 +27,15 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 - **Weaker layers sit below BootROM:** preloader USBDL mode has DAA but no SLA; the production
   preloader disables USBDL while the factory preloader keeps it; DA2 reports `DA.SLA=DISABLED`
   and writes `logo_a` without image verification.
-- **No BootROM bypass was proven.** Old primitives (register access `0xDA`, `0xE0` overwrite,
-  `0xE5` TLV parser, `security_ao` window, override word, fuse bits) are patched or grant
-  nothing pre-SLA in emulation; MT6789 shares basecode with MT6855 with no weaker sibling.
+- **BROM SLA bypass found in emulation (2026-12-27, hardware test pending):** a selector-5
+  subtype-7 policy package with duplicate type-1 TLV entries exploits a parser disagreement
+  (`0x61e6` hashes the last type-1 keyrec against the fuse; `0x8768` verifies fixed-offset
+  attacker keyrecs). With the genuine fuse hash it returns `0x63d4 = 0`, sets the sentinel and
+  `0x5b54()` returns 0 (SLA not required). See `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`
+  section 10 and `research/scripts/bootrom/verification/e0_sigchain_audit.py`.
+- **Older primitives remain closed:** register access `0xDA`, `0xE0` overwrite, `0xE5` TLV
+  parser, `security_ao` window, override word and fuse bits are patched or grant nothing
+  pre-SLA in emulation; MT6789 shares basecode with MT6855 with no weaker sibling.
 
 ## Repository layout
 
@@ -40,7 +46,7 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 | `research/` | Complete archive of the investigation: inputs, derived payloads, scripts, emulation outputs, reference dumps (index in `research/README.md`) |
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
 | `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
-| `brom_e0_test.py` | Raw-BROM hardware test for the `0xE0`/`0xE8` MMM policy-package path (forged package and status probes) |
+| `brom_e0_test.py` | Raw-BROM hardware test for the `0xE0`/`0xE8` MMM policy-package path (legacy forged package, `split` bypass package, status probes) |
 
 ## `brom_d6_test.py`
 
@@ -60,12 +66,15 @@ Tests the pre-SLA `0xE0`/`0xE8` MMM policy-package path by uploading the embedde
 forged 2608-byte policy and probing `0xD4` before and after:
 
 ```
-python brom_e0_test.py e0 --wait 400   # forged package: pre-upload 0x0000, final 0x700e
-python brom_e0_test.py probe           # baseline 0xD4 only, no one-shot consumed
+python brom_e0_test.py e0 --wait 400     # forged package: pre-upload 0x0000, final 0x700e
+python brom_e0_test.py split --wait 400  # split type-1 bypass package (fresh BROM session)
+python brom_e0_test.py probe             # baseline 0xD4 only, no one-shot consumed
 ```
 
-On the owner's MT6789 the package was accepted for upload and rejected by the
-`0x63d4` verifier (`0x700e`); SLA remained enforced (`0xD4` still `0x1d02`).
+On the owner's MT6789 the legacy package was accepted for upload and rejected by the
+`0x63d4` verifier (`0x700e`); SLA remained enforced (`0xD4` still `0x1d02`). The `split`
+mode uploads the 3932-byte split package that passes the chain in emulation; its hardware
+result is still pending. Replug the phone before each E0 attempt (`0x102e0f` is one-shot).
 
 ## ROM packages addendum (2026-12-27)
 

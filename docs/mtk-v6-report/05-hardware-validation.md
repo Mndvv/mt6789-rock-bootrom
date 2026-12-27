@@ -111,3 +111,28 @@ Interpretation `[HW]`:
 
 Not verified: no malformed-package E0/E8 parser fuzzing has been run on
 hardware; only this forged policy blob was tested.
+
+## Hardware result 4 (pending) — `brom_e0_test.py split`
+
+The legacy `0xE0` hardware run above consumed the one-shot byte `0x102e0f`;
+a fresh BROM session (replug) is required. The split-package bypass from `09`
+section 10 is embedded in `brom_e0_test.py` as mode `split`
+(3932 bytes, sha256
+`4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`; same blob in
+`research/derived/e0_split_policy.bin`).
+
+```cmd
+python brom_e0_test.py split --wait 400
+```
+
+Expected interpretation (emulation predicts the crypto chain, fuse hash and
+token compare all pass):
+
+| Final status | Meaning |
+|---|---|
+| `0x0000` | Packaged accepted; post-attempt `0xD4` status should also be `0x0000` (SLA no longer required -> bypass confirmed on silicon) |
+| `0x7011` | Fuse hash and all three PSS signatures passed; failed only the `0x63b2` token compare (`nodeC+0x10` vs `[0x1033e4]`); reveals device `0x1033e4` is non-zero |
+| `0x700e` | `0x8f2a`/PSS reject at `0x64ec` (signature or pin mismatch) |
+| `0x706c` | `0x5cb8` fuse-hash check failed (trailing genuine nodeB not hashed) |
+
+Not yet run on hardware (as of 2026-12-27): output still to be collected.

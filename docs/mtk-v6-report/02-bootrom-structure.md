@@ -322,3 +322,10 @@ Corrections to earlier sections of this document:
 - `0xE0`/`0xE8`, `0xE2`, `0xE3` enter through `0xfd62(arg)`, `0xfdee`, and
   `0xff84` respectively (all called from the dispatcher at `0x10422`/`0x1047e`/
   `0x10488`).
+- **TLV duplicate type-1 split bypass (2026-12-27, [EMU], hardware pending):**
+  the SEL5 subtype-7 TLV scan `0x12168`/`0x61e6` keeps the last type-1 entry
+  and checks its keyrec1 against the eFuse SHA-256 hash (`0x5cb8`), while the
+  verifier `0x8768` ignores the TLV table and uses fixed offsets from the
+  subtype pointer `P` (`P+4` nodeB, `P+0x530` nodeA, `P+0x880` nodeC). Placing
+  attacker nodes at the fixed offsets and a trailing genuine nodeB clone at
+  `P+0x9c4` satisfies both. See `04` L14 and `09` section 10.

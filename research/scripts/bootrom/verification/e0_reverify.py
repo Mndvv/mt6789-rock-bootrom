@@ -35,10 +35,17 @@ def new_uc(real_ctx=True, f60=0x0a, fuse_hash=None, force_sha=True):
     return uc
 
 
-def stub(uc, addr, ret=0):
-    uc.mem_write(addr, b'\x70\x47')
+def stub(uc, addr, ret=0, arm=False):
+    uc.mem_write(addr, b'\x1e\xff\x2f\xe1' if arm else b'\x70\x47')
     uc.hook_add(UC_HOOK_CODE, lambda u, a, s, us: u.reg_write(UC_ARM_REG_R0, ret),
                 begin=addr, end=addr)
+
+
+def engine_ok(u, a, s, us):
+    r0 = u.reg_read(UC_ARM_REG_R0)
+    u.mem_write(r0 + 0xa00, struct.pack('<I', 0xffffffff))
+    u.mem_write(r0 + 0xe9c, struct.pack('<I', 0xffffffff))
+    u.mem_write(r0 + 0xba0, struct.pack('<I', 1))
 
 
 def call(uc, addr, args=(), count=200_000_000):
@@ -57,8 +64,11 @@ def call(uc, addr, args=(), count=200_000_000):
 def run(name, blob, fuse_hash, real_ctx=True, engine=None, count=300_000_000):
     uc = new_uc(real_ctx=real_ctx, fuse_hash=fuse_hash)
     uc.mem_write(BLOB, blob)
-    for a in (0xee90, 0xfbc, 0x1004, 0x743e, 0x338, 0x3c8):
+    for a in (0xee90, 0xfbc, 0x1004, 0x743e):
         stub(uc, a, 0)
+    # 0x338/0x3c8 are entered with `blx` (ARM state), so the stub must be ARM `bx lr`.
+    for a in (0x338, 0x3c8):
+        stub(uc, a, 0, arm=True)
     if engine is not None:
         uc.hook_add(UC_HOOK_CODE, engine, begin=0xc168, end=0xc168)
     log = []
@@ -77,12 +87,6 @@ if __name__ == '__main__':
     h = (REPO / 'research/inputs/rom-packages/efuse.production.img').read_bytes()[0x1c:0x3c]
     print('fuse hash', h.hex())
     blob = (FIX / 'policy.bin').read_bytes()
-
-    def engine_ok(u, a, s, us):
-        r0 = u.reg_read(UC_ARM_REG_R0)
-        u.mem_write(r0 + 0xa00, struct.pack('<I', 0xffffffff))
-        u.mem_write(r0 + 0xe9c, struct.pack('<I', 0xffffffff))
-        u.mem_write(r0 + 0xba0, struct.pack('<I', 1))
 
     run('real ctx + faked engine', blob, h, real_ctx=True, engine=engine_ok)
     if '--real' in sys.argv:

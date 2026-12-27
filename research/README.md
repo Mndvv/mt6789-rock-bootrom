@@ -101,5 +101,8 @@ Additive: full verification-chain documentation is in
 | `scripts/bootrom/verification/legacy/` | Earlier E0 harness scripts (`emu*.py`, `trace11.py`, `build_policy.py`) and fixtures (`policy*.bin`, `stock_block.bin`, `pss_data.bin`, `pss_sig.bin`) |
 | `scripts/bootrom/verification/prior-run/` | First E0 attempt: `e0_forge_test.py`, `dis_63d4.txt`, `e0h.txt`, `e0parse.txt`, `policy.out` |
 | `scripts/bootrom/verification/e0_reverify.py` | Corrected E0 re-test harness (real crypto context, real vs faked engine cases) |
+| `scripts/bootrom/verification/e0_sigchain_audit.py` | Selector-5 subtype-7 verification-chain audit (key families, PSS/fuse/token cases, duplicate type-1 split bypass; `--check-blob`, `--write-split`) |
+| `scripts/bootrom/verification/e0_path_audit.py` | Reachable `0xE0`/`0xE8` path audit |
+| `derived/e0_split_policy.bin` | 3932-byte split type-1 package (sha256 `4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`), same blob embedded in `brom_e0_test.py split` |
 
 All of the above (except `__pycache__`) are included in `MANIFEST.sha256`.

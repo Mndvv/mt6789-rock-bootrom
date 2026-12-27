@@ -82,25 +82,77 @@ Ntu6m/x6P69dLhG/2dD5hOvrsirrP7ssFR3CTI3rYw7dZBgFowBe/8qP+DCAlZUujJA2zSgg
 HQAAhymiDw==
 """
 
+SPLIT_SHA256 = "4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe"
+
+# zlib-compressed split type-1 policy package (3932 bytes): the TLV scan 0x61e6
+# hashes the trailing genuine type-1 node (fuse SHA-256 check), while 0x8768
+# verifies sig1/sig2/sig3 against the attacker keyrecs at the fixed offsets.
+SPLIT_POLICY_B64 = """
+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
+ng==
+"""
+
 STATUS_HINTS = {
     0x0000: "accepted",
     0x1D0C: "one-shot 0x102e0f already used this BROM session (replug to retry)",
     0x1D0D: "E0/E8 gate refused (0x80a8()!=0 and 0x65ea()==0; verified-policy state active)",
     0x1D02: "SLA required / write denied",
     0x700E: "0x63d4 verifier failure at 0x64ec (0x8f2a rejected the package)",
+    0x7011: "0x63b2 token mismatch: sig chain + fuse hash passed, token != [0x1033e4]",
+    0x706C: "0x5cb8 fuse-hash check failed (keyrec1 is not the genuine stock key)",
 }
 
 
-def policy_blob(path=None):
+def policy_blob(path=None, split=False):
     if path:
         data = open(path, "rb").read()
         src = path
+    elif split:
+        data = zlib.decompress(base64.b64decode(SPLIT_POLICY_B64))
+        src = "embedded split type-1 policy"
     else:
         data = zlib.decompress(base64.b64decode(POLICY_B64))
         src = "embedded forged policy"
-    got = hashlib.sha256(data).hexdigest()
-    if got != POLICY_SHA256:
-        raise RuntimeError("policy sha256 mismatch: got %s expected %s (%s)" % (got, POLICY_SHA256, src))
+    if not path:
+        expected = SPLIT_SHA256 if split else POLICY_SHA256
+        got = hashlib.sha256(data).hexdigest()
+        if got != expected:
+            raise RuntimeError("policy sha256 mismatch: got %s expected %s (%s)" % (got, expected, src))
     return data, src
 
 
@@ -201,7 +253,7 @@ def cmd_probe(args):
 
 
 def cmd_attempt(args, cmd):
-    blob, src = policy_blob(args.policy)
+    blob, src = policy_blob(args.policy, split=(args.mode == "split"))
     print("policy source:", src)
     print("policy sha256: %s (%d bytes)" % (hashlib.sha256(blob).hexdigest(), len(blob)))
     link, brom = d6.open_brom(args)
@@ -235,6 +287,9 @@ def cmd_attempt(args, cmd):
                 print("  Post-attempt 0xD4 write32 status %s -> SLA still enforced." % explain(after))
         elif "status" in res:
             print("RESULT: package uploaded and rejected by 0x63d4 (final status %s)." % explain(res["status"]))
+            if res["status"] == 0x7011:
+                print("  The fuse-hash check and all three PSS signatures passed; only the")
+                print("  token check (nodeC+0x10 vs 0x1033e4) failed. Send this output.")
             if res.get("extra") is not None:
                 print("  E8 extra word [0x102dd8]: 0x%04x" % res["extra"])
             if after is not None and after == 0:
@@ -252,7 +307,7 @@ def cmd_attempt(args, cmd):
 
 def main():
     ap = argparse.ArgumentParser(description="MT6789 BootROM 0xE0/0xE8 MMM policy-package test")
-    ap.add_argument("mode", nargs="?", default="e0", choices=["e0", "e8", "probe"])
+    ap.add_argument("mode", nargs="?", default="e0", choices=["e0", "e8", "probe", "split"])
     ap.add_argument("--port", help="serial/VCOM port (e.g. COM7 or /dev/ttyACM0); default auto-detects BROM USB or serial")
     ap.add_argument("--wait", type=float, default=30.0, help="seconds to wait for/connect to a BROM session")
     ap.add_argument("--libusb", metavar="DLL", help="path to libusb-1.0.dll or libusb0.dll (Windows)")
