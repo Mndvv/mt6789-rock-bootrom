@@ -49,10 +49,15 @@ here with what was done and the outcome. Method tags are the same as in
 
 ### L2. SLA "override" word `0x103094` — CANNOT PERSIST UNSIGNED
 
-- `0x5b54()` (SLA required) returns `0` if `[0x103094]` bit 0 is set.
+- `0x5b54()` (SLA required) returns `0` if `[0x103094]` (`state+0x14`) bit 0
+  is set (only when `state+0xc != 0`), or if `[[0x102c70]+0x28] & 1` is set.
 - The word is copied from host MMM data (`chunk4+0x40`, or the `0x61e6` mode-2
   offsets) **before** the signature is verified.
 - Every failure path `memset`s `0x103080..0x1030af`, wiping it.
+- Re-test in `09`: the earlier "E0 policy package reaches SLA-not-required"
+  emulation result was a harness artifact (wrong `ctx+4` seed and a faked
+  hardware RSA engine at `0xc168`); with the real context the handler fails.
+  The `0xE0`/`0xE8` wrapper also refuses pre-SLA payloads with `0x1d0d`.
 - **Emulation [EMU]:** eFuse bit3 -> `0x5b54` returns 1; seeded override ->
   returns 0; seeded override + bad header -> return `0x7012`, both words 0.
 - **Verdict:** not exploitable: the override cannot survive an unsigned or
@@ -60,20 +65,26 @@ here with what was done and the outcome. Method tags are the same as in
 
 ### L3. `0xE2`/`0xE3` bounds and ordering — CLEAN
 
-- `0xE3` requires the E2-verified chunk5 object `[0x102c70]`, length `0x80` or
-  `0x100`, buffer `0x100` — no overflow.
+- `0xE3` requires the E2-verified subheader pointer `[0x102c70]` (stock word
+  `+0x28 = 0xc2626000` forces length `0x100`), length `0x80` or `0x100`,
+  buffer `0x100` — no overflow. Only the 16-byte challenge is compared (no
+  PKCS#1 v1.5 padding check), but the RSA verify core still needs a valid
+  signature under the vendor modulus (`09`).
 - `[0x102ddc]` is set only after `0x8e7e` (RSA verify) succeeds.
 - `0xD5`/`0xDE`/`0xDF`/`0xD7` all check `[0x102ddc]`.
 
 ### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER BUGS = DoS AT MOST
 
-- No SLA check; trusted declared lengths.
-- Crafted header accepted; `0x105ac` returns a chunk pointer at `0x101500`
-  outside the `0xB00` received buffer; `0x8f2a` will hash up to ~2 GB.
-- Likely Data Abort / reset in BROM mode. Not in either capture. `0xE2` bounds
-  its size.
-- Verify modes 0/4 -> error `0x6017`; modes 1/2/3/5 hash + RSA verify against
-  root-key pointers `0x157dc`/`0x157e0`; pass requires `verify()==0` and marker
+- `0x63d4` itself has no SLA check, but the wire wrapper `0xfd62` gates the
+  command on `0x80a8`/`0x65ea` (`0x1d0d` pre-SLA), so the parser is not
+  reachable from the host before SLA on a locked device (`09`).
+- Trusted declared lengths; a crafted header is accepted by `0x10632` (no
+  selector whitelist); `0x105ac` can return a chunk pointer at `0x101500`
+  outside the received buffer (DoS-class at most).
+- `0x8f2a` is the MMM verification dispatcher; selector 0/4/>=6 return errors
+  (`0x8008`/`0x6018`); selectors 1/2/3 run `0x82c6` and selector 5 runs
+  `0x8768`, all requiring a PSS/RSA signature with a key from `0x5f42` (hash
+  pinned or fused OTP slot); pass requires `verify()==0` and marker
   `0x102cf4 == 0x66556655`.
 - Side finding: `0x1004(4, 0, total_size, buf)` at `0x64e2` is called before
   the verify result is checked, so a failed unauthenticated parse still writes

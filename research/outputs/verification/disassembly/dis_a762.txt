@@ -1,0 +1,89 @@
+00a762: 2de9f041         push.w   {r4, r5, r6, r7, r8, lr}
+00a766: 0d46             mov      r5, r1
+00a768: 1068             ldr      r0, [r2]
+00a76a: 9668             ldr      r6, [r2, #8]
+00a76c: 5769             ldr      r7, [r2, #0x14]
+00a76e: 0022             movs     r2, #0
+00a770: c2f1ff03         rsb.w    r3, r2, #0xff
+00a774: ac18             adds     r4, r5, r2
+00a776: c15c             ldrb     r1, [r0, r3]
+00a778: 84f80017         strb.w   r1, [r4, #0x700]
+00a77c: d919             adds     r1, r3, r7
+00a77e: 91f80c11         ldrb.w   r1, [r1, #0x10c]
+00a782: 84f80018         strb.w   r1, [r4, #0x800]
+00a786: 521c             adds     r2, r2, #1
+00a788: ff2a             cmp      r2, #0xff
+00a78a: f1dd             ble      #0xa770
+00a78c: 2846             mov      r0, r5
+00a78e: 00f0d4ec         blx      #0xb138
+00a792: 18b1             cbz      r0, #0xa79c
+00a794: 46f21000         movw     r0, #0x6010
+00a798: bde8f081         pop.w    {r4, r5, r6, r7, r8, pc}
+00a79c: 0022             movs     r2, #0
+00a79e: c2f1ff00         rsb.w    r0, r2, #0xff
+00a7a2: 2844             add      r0, r5
+00a7a4: 90f80009         ldrb.w   r0, [r0, #0x900]
+00a7a8: b054             strb     r0, [r6, r2]
+00a7aa: 521c             adds     r2, r2, #1
+00a7ac: ff2a             cmp      r2, #0xff
+00a7ae: f6dd             ble      #0xa79e
+00a7b0: 0020             movs     r0, #0
+00a7b2: f1e7             b        #0xa798
+00a7b4: 202e             cmp      r6, #0x20
+00a7b6: 1000             movs     r0, r2
+00a7b8: 0001             lsls     r0, r0, #4
+00a7ba: 0001             lsls     r0, r0, #4
+00a7bc: 7040             eors     r0, r6
+00a7be: 2de97150         push.w   {r0, r4, r5, r6, ip, lr}
+00a7c2: ffe6             b        #0xa5c4
+00a7c4: 2138             subs     r0, #0x21
+00a7c6: a0e1             b        #0xab0a
+00a7c8: 7210             asrs     r2, r6, #1
+00a7ca: ffe6             b        #0xa5cc
+00a7cc: 2248             ldr      r0, [pc, #0x88]  ; lit@0xa858=0x3afffffb
+00a7ce: a0e1             b        #0xab12
+00a7d0: 9501             lsls     r5, r2, #6
+00a7d2: 06e0             b        #0xa7e2
+00a7d4: 0060             str      r0, [r0]
+00a7d6: 80e5             b        #0xa2da
+00a7d8: 9504             lsls     r5, r2, #0x12
+00a7da: 05e0             b        #0xa7e8
+00a7dc: 9301             lsls     r3, r2, #6
+00a7de: 02e0             b        #0xa7e6
+00a7e0: 0210             asrs     r2, r0, #0x20
+00a7e2: 85e0             b        #0xa8f0
+00a7e4: 0200             movs     r2, r0
+00a7e6: 51e1             b        #0xaa8c
+00a7e8: 0100             movs     r1, r0
+00a7ea: 002a             cmp      r2, #0
+00a7ec: 0120             movs     r0, #1
+00a7ee: a0e3             b        #0xaf32
+00a7f0: 0000             movs     r0, r0
+00a7f2: 00ea0020         and.w    r0, r0, r0, lsl #8
+00a7f6: a0e3             b        #0xaf3a
+00a7f8: 0228             cmp      r0, #2
+00a7fa: a0e1             b        #0xab3e
+00a7fc: 2128             cmp      r0, #0x21
+00a7fe: 82e0             b        #0xa906
+00a800: 0118             adds     r1, r0, r0
+00a802: a0e1             b        #0xab46
+00a804: 0150             str      r1, [r0, r0]
+00a806: 86e0             b        #0xa916
+00a808: 0050             str      r0, [r0, r0]
+00a80a: 80e5             b        #0xa30e
+00a80c: 0100             movs     r1, r0
+00a80e: 55e1             b        #0xaabc
+00a810: 0000             movs     r0, r0
+00a812: 002a             cmp      r2, #0
+00a814: 0120             movs     r0, #1
+00a816: 82e2             b        #0xad1e
+00a818: 9304             lsls     r3, r2, #0x12
+00a81a: 01e0             b        #0xa820
+00a81c: 0210             asrs     r2, r0, #0x20
+00a81e: 81e0             b        #0xa924
+00a820: 0410             asrs     r4, r0, #0x20
+00a822: 80e5             b        #0xa326
+00a824: 0000             movs     r0, r0
+00a826: a0e3             b        #0xaf6a
+00a828: 7080             strh     r0, [r6, #2]
+00a82a: bde8fc4f         pop.w    {r2, r3, r4, r5, r6, r7, r8, sb, sl, fp, lr}

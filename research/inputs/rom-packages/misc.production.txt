@@ -1,0 +1,5 @@
+device=rock
+build_number=V816.0.7.0.ULUIDXM
+userdata_version=20241021.0000.00
+mi_os_build_version=OS1.0.7.0.ULUIDXM
+custom_bulid_number=rock.id.1.1.0156

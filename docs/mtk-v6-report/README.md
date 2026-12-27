@@ -45,6 +45,9 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
 | `04-findings-and-verdicts.md` | Every flaw lead tested (D6 gate, override word, E5/E0/E8 parsers, security_ao window, 0xFA/LD block), results and verdicts, open items |
 | `05-hardware-validation.md` | `brom_d6_test.py` usage and the two hardware runs on the owner's device |
 | `06-references.md` | Every external source, dump provenance, and the scratch emulation scripts used |
+| `07-reinvestigation-addendum.md` | Additive re-investigation (2026-12-22): corrections, the `0xDA` pre-SLA SRAM window lead, and the `brom_da_test.py` hardware test |
+| `08-rom-packages-and-efuse-map.md` | Retail production and factory ROM packages (2026-12-27): `efuse.img` format, fuse field map from the production preloader, package vs capture comparison, SLA verdict |
+| `09-certificate-and-sla-verification-chain.md` | Compiled certificate/SLA verification chain (2026-12-27): artifact/key-block layout, fused `sbc_pub_key_hash` anchor, `0xE2`/`0xE0`/`0xE3` flows, `0x8f2a` selector table, `0x82c6`/`0x8768`, SLA gate logic, every prior bypass attempt and verdict, corrected `0xE0` re-test |
 
 ## Artifact manifest
 
@@ -104,3 +107,20 @@ tag `MTK_DOWNLOAD_AGENT` at offset 0, DA1 at offset 188 (`0xbc`), DA2 at offset
   capture (the second capture starts in preloader/DA2, after BROM).
 - The OS-level verified boot chain beyond DA2 was not part of any capture and
   is described only where public sources confirm the same `sec_boot` logic.
+
+## Addendum (2026-12-22)
+
+A second re-investigation pass is recorded in `07-reinvestigation-addendum.md`.
+It does not change the conclusions above; it corrects three details (E0/E8 are
+SLA-gated; the MT6855 byte-identity figure is 10.1 % full-file, not 63 %; `0xDA`
+is present, ungated pre-SLA and exposes SRAM `0x100004..0x100040`) and adds one
+new pre-SLA state-write lead with a hardware test script (`brom_da_test.py`).
+The HTML report was regenerated with section 07 appended.
+
+## Addendum (2026-12-27)
+
+Retail production and factory engineering ROM packages were analysed in
+`08-rom-packages-and-efuse-map.md`. They confirm the DA/auth match the captures,
+document the `efuse.img` flash partition and the preloader's fuse-blow field map
+(`sbc_en`, `daa_en`, `sla_en`, `Disable_Rom_Cmd`, `sbc_pub_key_hash`, locks),
+but provide no BROM SLA bypass. Conclusions in sections 01–07 are unchanged.

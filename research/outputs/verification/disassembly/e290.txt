@@ -1,0 +1,49 @@
+00e290: 45ea4030         orr.w    r0, r5, r0, lsl #13
+00e294: 80b2             uxth     r0, r0
+00e296: f549             ldr      r1, [pc, #0x3d4]  ; lit@0xe66c=0x100056f0
+00e298: 0968             ldr      r1, [r1]
+00e29a: 01f48061         and      r1, r1, #0x400
+00e29e: 40ea8103         orr.w    r3, r0, r1, lsl #2
+00e2a2: 4520             movs     r0, #0x45
+00e2a4: 0090             str      r0, [sp]
+00e2a6: a1b2             uxth     r1, r4
+00e2a8: 200c             lsrs     r0, r4, #0x10
+00e2aa: 0c22             movs     r2, #0xc
+00e2ac: 00f0a7fd         bl       #0xedfe
+00e2b0: f3f751ff         bl       #0x2156
+00e2b4: ee4c             ldr      r4, [pc, #0x3b8]  ; lit@0xe670=0x10096c
+00e2b6: 2060             str      r0, [r4]
+00e2b8: f3f753ff         bl       #0x2162
+00e2bc: 6060             str      r0, [r4, #4]
+00e2be: 5321             movs     r1, #0x53
+00e2c0: 0091             str      r1, [sp]
+00e2c2: 0346             mov      r3, r0
+00e2c4: 2068             ldr      r0, [r4]
+00e2c6: 0722             movs     r2, #7
+00e2c8: 81b2             uxth     r1, r0
+00e2ca: 000c             lsrs     r0, r0, #0x10
+00e2cc: 00f097fd         bl       #0xedfe
+00e2d0: e848             ldr      r0, [pc, #0x3a0]  ; lit@0xe674=0x106bac
+00e2d2: 0179             ldrb     r1, [r0, #4]
+00e2d4: 0368             ldr      r3, [r0]
+00e2d6: 61f31f23         bfi      r3, r1, #8, #0x18
+00e2da: 4320             movs     r0, #0x43
+00e2dc: 0090             str      r0, [sp]
+00e2de: e648             ldr      r0, [pc, #0x398]  ; lit@0xe678=0x103080
+00e2e0: 0c22             movs     r2, #0xc
+00e2e2: 8069             ldr      r0, [r0, #0x18]
+00e2e4: 81b2             uxth     r1, r0
+00e2e6: 000c             lsrs     r0, r0, #0x10
+00e2e8: 00f089fd         bl       #0xedfe
+00e2ec: 38bd             pop      {r3, r4, r5, pc}
+00e2ee: e34a             ldr      r2, [pc, #0x38c]  ; lit@0xe67c=0x14b1c
+00e2f0: 1268             ldr      r2, [r2]
+00e2f2: 5268             ldr      r2, [r2, #4]
+00e2f4: 1047             bx       r2
+00e2f6: 2de9f843         push.w   {r3, r4, r5, r6, r7, r8, sb, lr}
+00e2fa: f9f7c3fb         bl       #0x7a84
+00e2fe: 40f2f411         movw     r1, #0x1f4
+00e302: b0fbf1f0         udiv     r0, r0, r1
+00e306: c4b2             uxtb     r4, r0
+00e308: f9f7a6ea         blx      #0x7858
+00e30c: 0646             mov      r6, r0

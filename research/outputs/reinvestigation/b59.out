@@ -1,0 +1,110 @@
+=== 0x102e0..0x10378 (dispatch entry region) ===
+0102e0: cmp        r5, #0xdc                         
+0102e2: movs       r0, r2                            
+0102e4: cmp        r6, #0xe                          
+0102e6: movs       r0, r2                            
+0102e8: cmp        r4, #0x70                         
+0102ea: movs       r0, r2                            
+0102ec: movs       r2, #0                            
+0102ee: movs       r0, r2                            
+0102f0: adcs       r5, r2                            
+0102f2: strb       r2, [r2, r1]                      
+0102f4: cmp        r8, r8                            
+0102f6: movs       r0, r2                            
+0102f8: ldrsh      r1, [r6, r4]                      
+0102fa: ldr        r6, [pc, #0x114]                    ; lit@0x10410=0xfd43f7ff
+0102fc: lsrs       r3, r2, #0x1e                     
+0102fe: movs       r6, r1                            
+010300: movs       r0, #0                            
+010302: asrs       r0, r0, #4                        
+010304: cmp        r5, #0xc0                         
+010306: movs       r0, r2                            
+010308: adds       r4, #4                            
+01030a: movs       r0, r2                            
+01030c: cmp        r5, #0x24                         
+01030e: movs       r0, r2                            
+010310: adr        r5, #0x36c                        
+010312: ldc2       p13, c2, [lr], {0x28}             
+010316: movs       r0, r2                            
+010318: subs       r0, #0x26                         
+01031a: bx         sl                                
+01031c: cmp        r5, #0x38                         
+01031e: movs       r0, r2                            
+010320: ldr        r2, [r0, #0x3c]                   
+010322: strb       r6, [r5, #0x16]                   
+010324: cmp        r5, #0x3c                         
+010326: movs       r0, r2                            
+010328: ldc2l      p9, c14, [sl, #-0xd0]             
+01032c: cmp        r5, #0x40                         
+01032e: movs       r0, r2                            
+010330: ldrsh      r7, [r1, r2]                      
+010332: subs       r3, #0x9a                         
+010334: cmp        r5, #0x44                         
+010336: movs       r0, r2                            
+010338: str        r4, [sp, #0x2d8]                  
+01033a: add        r2, sp, #0x70                     
+01033c: cmp        r5, #0x48                         
+01033e: movs       r0, r2                            
+010340: ldr        r7, [pc, #0x270]                    ; lit@0x105b4=0x2100460a
+010342: cmp        r6, #0x7b                         
+010344: cmp        r5, #0x4c                         
+010346: movs       r0, r2                            
+010348: strh       r7, [r6, r6]                      
+01034a: stm        r5!, {r2, r3, r5, r7}             
+01034c: ldm        r4!, {r2, r3, r6, r7}             
+=== 0xc000..0xc060 (RGU reset funcs) ===
+00c000: ldr        r1, [r0]                          
+00c002: ldr        r2, [pc, #0x14]                     ; lit@0xc018=0x66000001
+00c004: orrs       r1, r2                            
+00c006: str        r1, [r0]                          
+00c008: bx         lr                                
+00c00a: movs       r0, r0                            
+00c00c: strb       r0, [r0]                          
+00c00e: asrs       r0, r0, #0x20                     
+00c010: adds       r3, #0x33                         
+00c012: ands       r7, r5                            
+00c014: movs       r5, r0                            
+00c016: movs       r2, #0                            
+00c018: movs       r1, r0                            
+00c01a: str        r0, [r0, #0x60]                   
+00c01c: push       {r4, r5, lr}                      
+00c01e: add.w      r2, r0, r1, lsl #2                
+00c022: subs       r2, r2, #4                        
+00c024: movs       r3, #0                            
+00c026: b          #0xc034                           
+00c028: ldr        r4, [r2]                          
+00c02a: ldr        r5, [r0]                          
+00c02c: str        r5, [r2], #-4                     
+00c030: stm        r0!, {r4}                         
+00c032: adds       r3, r3, #1                        
+00c034: cmp.w      r3, r1, lsr #1                    
+00c038: blo        #0xc028                           
+00c03a: pop        {r4, r5, pc}                      
+00c03c: push       {r4, r5, lr}                      
+00c03e: adds       r2, r0, r1                        
+00c040: subs       r2, r2, #1                        
+00c042: movs       r3, #0                            
+00c044: b          #0xc054                           
+00c046: ldrb       r4, [r2]                          
+00c048: ldrb       r5, [r0]                          
+00c04a: strb       r5, [r2], #-1                     
+00c04e: strb       r4, [r0], #1                      
+00c052: adds       r3, r3, #1                        
+00c054: cmp.w      r3, r1, lsr #1                    
+00c058: blo        #0xc046                           
+00c05a: pop        {r4, r5, pc}                      
+00c05c: push       {r4, lr}                          
+00c05e: movs       r3, #0                            
+=== literal pool 0xc00c..0xc020 ===
+0xc00c 0x10007000
+0xc010 0x402f3333
+0xc014 0x22000005
+0xc018 0x66000001
+0xc01c 0xeb00b530
+=== callers of 0xbfa8 / 0xbfc8 / 0xbfc8-like ===
+0x3b82 -> 0xbff2
+0x52c2 -> 0xbff2
+0x52dc -> 0xbff2
+0x52f2 -> 0xbff2
+0xe572 -> 0xbfa8
+0xe862 -> 0xbffc

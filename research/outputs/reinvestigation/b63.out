@@ -1,0 +1,15 @@
+=== b63.py ===
+D4 0x100004                        ret=0x1d02 st=['0x1d02'] err=None
+D4 0x100008                        ret=0x1d02 st=['0x1d02'] err=None
+D4 0x100020                        ret=0x1d02 st=['0x1d02'] err=None
+D4 0x100030                        ret=0x1d02 st=['0x1d02'] err=None
+D4 0x10007000 (RGU)                ret=0x1 st=['0x1', '0x1'] err=None
+D4 0x10007014 (WDT_SWRST)          ret=0x1 st=['0x1', '0x1'] err=None
+D4 0x1001a080 (sec_ao)             ret=0x1 st=['0x1', '0x1'] err=None
+D4 0x102ddc (sla flag)             ret=0x1d02 st=['0x1d02'] err=None
+
+D1 0x100008                        ret=0x1d08 st=['0x1d08'] err=None
+D1 0x100020                        ret=0x1d08 st=['0x1d08'] err=None
+D1 0x1000a000                      ret=0x1d08 st=['0x1d08'] err=None
+D1 0x10007000                      ret=0x0 st=['0x0'] err=None
+D1 efuse 60                        ret=0x0 st=['0x0'] err=None

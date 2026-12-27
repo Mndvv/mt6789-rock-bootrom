@@ -98,14 +98,22 @@ this device.
 1. `0xE2` auth blob: 2256 bytes (`0x8D0`), identical to the uploaded
    `auth_sv5.auth` (`MMM\x01 ... FILE_INFO` structure, sha256
    `f75f4387...1f6c34`). At offset `0x4C4` it holds the 2048-bit RSA modulus.
+   The key block at `+0x174` is hash-pinned to the fused `sbc_pub_key_hash`
+   (`efuse.img[0x1c:0x3c]`), and the E2 handler parses selector 2, TLV id 5,
+   and verifies the certificate chain with `0x8f2a`/`0x8768` (see `09`).
    BROM returns `0xDA30` then status 0.
 2. `0xE3`: BROM returns status 0, length 16, then the challenge
    `0bd45579bdb33883ad322ba0ab9df359`.
 3. Host sends length `0x00000100` (big-endian), the BROM echoes the length and
    status 0, then the host sends the 256-byte signature (first bytes
    `637bde69...`).
-4. Verification result: raising the signature to e = 65537 with that modulus
-   gives exactly
+4. Verification result (BROM side detail in `09`): the handler `0xff84` sends
+   a fresh 16-byte challenge (slot 0..3 at `0x102c84`), receives the `0x100`-byte
+   signature, verifies it with the RSA core `0x8e7e` against the E2-verified
+   key block at `subhdr+0x380`, and compares only the last 16 bytes of the raw
+   output (`0x106aac+0xf0`) against the challenge; there is no PKCS#1 padding
+   check in ROM. Success sets `[0x102ddc] = 1`. Raising the signature to
+   e = 65537 with that modulus gives exactly
 
    ```
    00 01 FF x237 00 || 0bd45579bdb33883ad322ba0ab9df359

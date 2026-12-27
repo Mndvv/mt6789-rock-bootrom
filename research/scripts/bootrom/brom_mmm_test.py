@@ -29,9 +29,10 @@ def call(uc, addr, args=(), count=5_000_000):
 
 def hdr(total_size=0x2000, chunks_len=0x2000, mode=0, hdrlen=0, f24=0xffffffff, f30=0, first_len=0x30, first_type=0):
     h = bytearray(0x40)
-    h[0:4] = b'\x00MMM'
-    struct.pack_into('<H', h, 4, first_len)
-    struct.pack_into('<H', h, 6, first_type)
+    h[0:4] = b'MMM\x00'
+    struct.pack_into('<I', h, 4, first_len)
+    if first_type:
+        raise ValueError('first_type is not a header field')
     h[8:18] = b'FILE_INFO\x00'
     h[0x1b] = mode
     struct.pack_into('<I', h, 0x20, total_size)

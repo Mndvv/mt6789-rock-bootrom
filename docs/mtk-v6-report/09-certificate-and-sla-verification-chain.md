@@ -1,0 +1,438 @@
+# 09 — Certificate verification and SLA chain (compiled knowledge, 2026-12-27)
+
+This section compiles every certificate/authentication finding from the earlier
+rounds that until now lived only in scratch scripts and chat notes, corrects
+three statements in sections 02/03/04/07, and records the re-test of the
+`0xE0` policy-package lead. All addresses are in the 128 KiB BootROM image
+(sha256 `fa847757...f27b687`) mapped at `0x0` (Thumb), with SRAM at `0x100000`
+and peripherals at `0x11000000`/`0x11c10000`.
+
+**Verdict:** the verification chain is layered in a way that closes every
+bypass tried so far. No BROM SLA bypass exists. The `0xE0` policy package can
+set the word that makes `0x5b54` ("SLA required?") return 0, but the package
+must still pass `0x8f2a` -> `0x82c6`/`0x8768` with a key block that matches
+either the fused key hash or a fused OTP key slot, and the signature is
+checked by the hardware RSA engine. The previous round's
+"E0 reaches SLA-not-required" result was an emulation artifact (wrong context
+seed plus a faked hardware engine); re-tested with the real context the handler
+fails and the state block is cleared.
+
+## 1. Artifacts and the eFuse anchor [FILE][STATIC]
+
+`auth_sv5.auth` (2256 B = `0x8d0`, sha256 `f75f4387...1f6c34`) is the E2 payload
+captured on the wire and identical to the retail ROM copy.
+
+| Offset in `auth_sv5.auth` | What it holds |
+|---|---|
+| `0x000` | root TLV chunk 0 (`MMM\x01`; for E2 the selector byte at `+0x1b` must be `2`) |
+| `0x08`..`0xac` | key material / certificate body of the outer package |
+| `0x174` | **key block 1**: `0x20c`-byte keyblock, header `03 00 00 00 00 01 00 00 ...` (the E2 subheader's TLV id-5 block) |
+| `0x380` | **key block 2**: second copy of the same `0x20c`-byte key block at the end of the E2 subheader; this is the modulus block E3 signs against |
+| `0x4c4` | the 2048-bit RSA modulus visible from the wire (matches key block 2's modulus field) |
+
+Two facts tie this to hardware fuses:
+
+1. `SHA-256(key block 1)` (the full `0x20c`-byte block at `auth_sv5.auth+0x174`)
+   equals
+   `d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691`,
+   which is byte-identical to `efuse.production.img[0x1c:0x3c]` and
+   `efuse.factory.img[0x1c:0x3c]`. This resolves the "likely
+   `sbc_pub_key_hash`" note in section 08: the 32-byte field **is** the
+   anchor for the SLA key block.
+2. The ROM reads the anchor from the fuse controller: `0x7fe2(dst)` copies
+   eight 32-bit words from `0x11c10090..0x11c100af` (the `sbc_pub_key_hash`
+   fuse bank). `0x5c2e` hashes the candidate key block (`0x5bee`) and compares
+   the digest against those eight words (`0x7424`, 32 bytes).
+
+### Fuse bits used by the verification path [STATIC]
+
+| Fuse word | Bit | Used by | Meaning |
+|---|---|---|---|
+| `0x11c10060` | 3 | `0x7fb0` -> `0x5b54` | SLA enable (1 = SLA required) |
+| `0x11c10060` | 7 | `0x801a`/`0x801e` | force alternate key-hash-table check (`0x6fe8`) instead of the fused hash compare |
+| `0x11c10060` | 11 | `0x7a8a` | boot-mode magic consumption (section 07) |
+| `0x11c10060` | 13 | `0x80ca` (via `0x81ee`) | force the alternate 32-byte hash descriptor (`0x15944`) |
+| `0x11c10060` | 14 | `0x8258` | key-descriptor selection for asymmetric key index |
+| `0x11c10060` | 15 | `0x81ee` / `0x8258` | same as bit 13 for hash; selects software RSA descriptor (`0x15814`) |
+| `0x11c10060` | 17 | `0x8044`/`0x5f42` | reject `subhdr+0x40` bit7 (keyblock flag) with error `0x707b` |
+| `0x11c10120` | 2 | `0x801a` | alternative key-hash-table enable (ORed with `0x11c10060` bit7) |
+| `0x11c10130` | 4 | `0x80ca` | force alternate hash descriptor (ORed with bit13 of `0x11c10060`) |
+
+The descriptors: `0x81ee` returns the hash descriptor (either `0x15828`,
+SHA-256 with the `0x428a2f98` constant, or `0x15944`, an alternate 32-byte
+descriptor). `0x823c` returns the digest length (`0x20` for both). The
+key-descriptor table is selected by `0x8254` (index 0 -> `0x157e8`) and
+`0x8258(idx)` with `idx = arg & 7`:
+
+```
+idx 0                      -> 0x157e8 (software helper descriptor)
+idx 1..7, idx & 1 == 0     -> 0x8278 path
+idx & 1 == 1 and fuse bit14 -> 0x8278 path
+idx & 1 == 1 and fuse bit15 -> 0x8278 path
+otherwise                  -> 0x15800 (hardware RSA descriptor)
+at 0x8278: idx & 2 == 0    -> 0x157e8
+           idx & 2 != 0    -> 0x15814 (software RSA descriptor)
+```
+
+The stock auth block has `subhdr+0x28 = 0xc2626000`, so the nested key
+selector is `(0xc2626000 >> 12) & 0xf = 6`, and the E3 path uses `0x8258(6)`.
+
+## 2. Boot-time crypto context and shared structures [STATIC][EMU]
+
+Boot init `0x5dd4` calls `0x814c(0x105c3c, 0x106aac, 0x100, 0xfbd, 0x1005)`,
+which writes the crypto context at `0x105c3c`:
+
+| Field | Value | Role |
+|---|---|---|
+| `ctx+0` (`0x105c3c`) | `0x106aac` | 0x100-byte work buffer for the digest/decrypted block |
+| `ctx+4` (`0x105c40`) | `0x100` | **length**, not a key pointer (this was the wrong seed in the old harness) |
+| `ctx+8` (`0x105c44`) | `0xfbd` | callback 1 (hash/verify helper) |
+| `ctx+c` (`0x105c48`) | `0x1005` | callback 2 |
+
+Other shared state:
+
+| Address | Contents |
+|---|---|
+| `0x105c4c` | key buffer pointer (`keybuf`) passed next to the context |
+| `0x106aac` | 256-byte work/digest buffer |
+| `0x102cf4` | verify sentinel: `0x55665566` at entry, `0x66556655` only after a successful verify |
+| `0x102c6c` | authentication session struct (below) |
+| `0x103080..0x1030af` | verified-policy state block (below) |
+| `0x102ddc` | SLA-passed byte (set only by E3 success) |
+| `0x102dd8` | status word returned by `0xE8` |
+| `0x102e0e / 0x102e0f / 0x102e10 / 0x102e11` | one-shot bytes: write-seen, E0/E8, E2, E3 |
+| `0x102dd4` | hardware register read by `0xD6` |
+| `0x104258` | pair magic set on `0x63d4` success |
+
+### `0x102c6c` session struct (written by E2 `0x66e6`)
+
+| Offset | Address | Meaning |
+|---|---|---|
+| `+0` | `0x102c6c` | session base word |
+| `+4` | `0x102c70` | **pointer to the E2-verified TLV id-5 subheader** (not a "chunk5 object") |
+| `+8` | `0x102c74` | pointer to the E2 blob (`0x101900`) |
+| `+c` | `0x102c78` | E2 blob size |
+| `+10` | `0x102c7c` | pin-check sentinel (`0x5a5a5a5a` / `0xa5a5a5a5`), set by `0x65fc`/`0x5c2e` |
+| `+14` | `0x102c80` | E3 random slot index (0..3), written by `0x6888` |
+| `+18`..`+58` | `0x102c84..` | four 16-byte challenge slots |
+
+### `0x103080..0x1030af` authentication state block
+
+| Offset | Address | Meaning |
+|---|---|---|
+| `+0` | `0x103080` | package buffer pointer (set to `0x100a00` by `0x61e6`) |
+| `+4` | `0x103084` | package size (`0xa30` for the stock policy package) |
+| `+8` | `0x103088` | same as `+0` |
+| `+c` | `0x10308c` | non-zero after a verified parse; `0x5b12` only reads `+0x14` when this is non-zero |
+| `+10` | `0x103090` | 16-byte constant compare target (`0x5f20`) / package field |
+| `+14` | `0x103094` | **SLA override word**: bit 0 makes `0x5b54` return 0; bit 8 is checked by `0x65ea` |
+| `+28` | `0x1030a8` | mode/state word (`3` makes `0x65da` return 1) |
+| `+2c` | `0x1030ac` | extra word (`0x1000001` etc. from the package) |
+
+`0x5b12` returns 0 if `state+0xc == 0`, else `state+0x14`.
+`0x61e6` populates this block from an unverified package **before** the
+signature check; every failure path in `0x63d4` calls `memset(0x103080, 0, 0x30)`
+so nothing survives a failed parse in the real single-threaded command loop.
+
+## 3. The three wire authentication commands
+
+### 3.1 `0xE2` — SEND_AUTH (`0xfdee` -> `0x66e6`)
+
+Wrapper `0xfdee`:
+
+- one-shot byte `[0x102e10]` must be 0 else error `0x1d0c`; set to 1;
+- size check `0x66ce(len)`: nonzero and at most `0x102200 - 0x101900 = 0x900`;
+- receives the blob into `0x101900`, acknowledges, calls `0x66e6(0x101900)`;
+- on failure wipes the buffer with `0x44`.
+
+`0x66e6(blob)`:
+
+1. `0x105ac(blob, 0, &out)` parses root chunk 0; `0x10632(root)` validates
+   structural bounds (magic `MMM`, sizes, tail; errors `0x8008/0x8009/0x800a`).
+2. Requires `[root+0x1b] == 2` (selector 2) else `0x7066`.
+3. `0x105ac(blob, 5, &subhdr)` fetches TLV id 5; `0x10716` validates it
+   (length >= `0x38`, magic/selector checks; bit 0 of `subhdr+0x28`, key
+   selector index in 1..10).
+4. `0x66ce([root+0x20])` size check.
+5. `0x8f26` initialises the wrapper; `0x65fc(subhdr, &wrapper.keyptr)` pins the
+   key block (section 4); `0x8f2a(ctx, keybuf, wrapper, 0)` runs the MMM
+   verifier (section 5).
+6. Success requires `[0x102cf4] == 0x66556655`; then stores `[0x102c70] = subhdr`,
+   `[0x102c74] = blob`, `[0x102c78] = size`, `[0x100040+0x8de] = 1`.
+   On failure clears `0x102c6c..` and returns the error.
+
+The stock `auth_sv5.auth` passes all of this with selector 2, subtype 2, and
+key block 1 hash-pinned to the fused hash.
+
+### 3.2 `0xE0` / `0xE8` — MMM policy package (`0xfd62` -> `0x63d4`)
+
+Wrapper `0xfd62(arg)` (`arg = 0` for `0xE0`, `1` for `0xE8`):
+
+1. Receives the blob into `0x100a00` (capacity from `0xf330`).
+2. Gate: if `0x80a8() != 0` then `0x65ea()` must be 0 else error `0x1d0d`.
+   - `0x80a8`: reads bit 13 of the fuse word (`0x11c10060`), returns
+     `bit13 + 1` via signed extraction — 1 when the bit is clear, 0 when set.
+   - `0x65ea`: calls `0x5b12` and tests bit 8 (`0x100`) of `state+0x14`;
+     returns 0 when bit 8 is set (a verified policy package), else 1.
+   So on a locked device with no verified policy, `0xE0`/`0xE8` is refused
+   with `0x1d0d` before `0x63d4` is entered. This matches section 07's
+   correction; "no SLA check" in the older text only applied to `0x63d4`
+   itself when called directly.
+3. One-shot byte `[0x102e0f]` must be 0 else `0x1d0c`; set to 1; call
+   `0x5f9c`, ack, then `0x63d4(0x100a00, 1)`. On failure wipe `0x100a00` with
+   `0x44`. `0xE8` returns the status word from `[0x102dd8]`.
+
+`0x63d4(blob, flag)`:
+
+1. `0xee90` firmware/init call and `0x105ac(blob, 0)` root parse, `0x10632`
+   structural validation. **No selector whitelist**: `[root+0x1b]` may be any
+   value, so `0x8f2a`'s switch (section 5) is reachable with selectors 0..5.
+2. Always fetches TLV id 4 (`0x105ac(blob, 4)`) and validates it with
+   `0x10750(root, tlv4)` (`MMM\x02` magic, `[subhdr+4] == 0x34`, `"SCTL"` at
+   `+8`, `"CERT"` at `+0xc`). The branch is on the TLV-4 subheader's top byte
+   `[subhdr] >> 24`:
+   - `== 2`: runs `0x61e6(0x103080, 2, 1, 0x24d4d4d)` which parses the policy
+     TLV and fills the state block (buffer ptr, size, override word
+     `state+0x14`, mode `state+0x28`, extra `state+0x2c`) — **before**
+     verification;
+   - otherwise: calls `0x5f42(subhdr, &wrapper.keyptr)` to pick the key block
+     (section 4).
+3. `0x8f26` initialises the wrapper `{root_ptr, flags, keyptr, ...}` at
+   `sp+0xc`; `0x8f2a(0x105c3c, 0x105c4c, wrapper, 0)` verifies the package.
+   **Return convention check (next-round static sweep):** `0x8f2a`, `0x82c6`
+   and `0x8768` keep their result in an error accumulator initialised to
+   `0xff` and use codes `0x6000..0x80xx`; success is `0` (with
+   `[0x102cf4] == 0x66556655`), so every failure is `>= 0xff`. `0x63d4`'s
+   `cmp r4, #0xff; blo` test therefore cannot mistake a verifier failure for
+   success (`0x5f20`/`0x63b2` likewise return `>= 0xff` on mismatch).
+4. Post-checks on success:
+   - selector != 5: `0x5f20(state+0x10)` compares the 16 bytes at `state+0x10`
+     against the constant at `0x1033d4`-area; mismatch -> `0x700b`;
+   - selector == 5: if `0xdb38() != 3`, `0x63b2(state+0x10)` compares 32 bytes
+     against the package's expected digest; mismatch -> `0x7071`.
+5. Success epilogue: sets `[0x100040+0x8dc] = 1` (u16), `[0x100040+0x8e0] =
+   state+0x2c`, writes the magic pair `r2 = 0x3b6c243c`, `r1 = 0x0f843e0a`
+   to `0x104258`/`0x10425c` (or sets `state+0x28` bits 0/1 and bit 2 when the
+   E8 flag is set), returns 0. Failure (only when `r5 >= 0xff`): writes
+   `0x104258`/`0x10425c` = 0, `[0x100040+0x8dc] = 0xff`, `[0x100040+0x8e0] =
+   0`, clears `state+0x28` bit 1 if `0x80a8` allows, and `memset(0x103080, 0,
+   0x30)` via `0x1287c`; the verify return value `r4` is always stored at
+   `[0x102dd8]` and `r5` (0 on success, error code on failure) is returned.
+
+`0x5b54` ("SLA required?") — the gate that matters for every jump/DA command:
+
+```
+r2 = 0x7fb0()                       ; eFuse 0x11c10060 bit 3 (SLA enable)
+r3 = 0x5b12()                       ; state+0x14, only if state+0xc != 0
+if (r3 & 1) != 0: r2 = 0            ; policy override bit 0
+ptr = [0x102c70]                    ; E2-verified subheader pointer
+if ptr != 0 and (byte[ptr+0x28] & 1) != 0: r2 = 0
+return r2                           ; 1 = SLA required, 0 = not required
+```
+
+So the only way to make SLA "not required" without passing E3 is to (a) get a
+verified policy package accepted by `0x63d4` (it must pass `0x8f2a` and the
+post-hash check) with bit 0 of `state+0x14` set, or (b) get a key pointer into
+`0x102c70` pointing at bytes whose `+0x28` bit 0 is set — that pointer is
+written only by the E2 handler after verification, and the stock subheader has
+`+0x28 = 0xc2626000` (bit 0 clear). Note `0x63d4` wipes `0x103080` on failure.
+
+### 3.3 `0xE3` — SLA challenge-response (`0xff84`)
+
+1. Calls `0x5b54()`; if 0 (SLA not required) -> error `0x1d0d`. If
+   `[0x102ddc] != 0` (already passed) -> `0x1d0d`.
+2. One-shot `[0x102e11]` must be 0 else `0x1d0c`; set 1.
+3. `ptr = [0x102c70]`; if 0 -> `0x7017`. Reads `word = [ptr+0x28]`:
+   - if `word >> 28 == 0xc`: requires `word & 0x6000 != 0` else `0x7044`;
+     expected length `[ptr+0x384]` must equal `0x100` else `0x7044`;
+   - otherwise expected length `[ptr+0x384] * 2` must be `0x80` or `0x100`.
+   Stock auth: `word = 0xc2626000`, `[ptr+0x384] = 0x100`.
+4. `0x6888` generates the 16-byte challenge: `0x67f6` random word -> slot
+   `r0 & 3` at `[0x102c80]`; `0x125b0`, `0x2a0` (four random words) and
+   `0x5cf8` build the challenge in slot `0x102c84 + slot*16`.
+5. Sends status 0, the challenge, then receives the host signature. Received
+   length must equal the expected length (0x80 -> `0x7045`, 0x100 -> `0x7046`).
+6. `0x68f0(sig, len)` builds the verify descriptor `{sig, len,
+   workbuf=0x106aac, keylen=0x100, keyptr=subhdr+0x380, keydesc}` and calls
+   `0x8e7e -> 0x8e36 -> 0x8e1e -> 0x8cd4` (RSA verify core; key descriptor
+   `0x8258(6)` for the stock word; `0x8254` otherwise). Failures return
+   `>= 0xff` and fail closed.
+7. Challenge compare at `0x6980`: if `[subhdr+0x38a] != 0`, expected 16 bytes
+   at `0x106aac + 2*field - 0x10`; else at `0x106aac + 0xf0` (the last 16
+   bytes of the 256-byte raw RSA output). `memcmp(challenge, expected, 0x10)`.
+   **Only 16 bytes are compared and there is no PKCS#1 v1.5 padding check** —
+   the padding is whatever the host signature produces under the vendor
+   modulus.
+8. On match sets `[0x102ddc] = 1` and returns 0. `0xD5`/`0xDE`/`0xDF`/`0xD7`
+   and the `0xD6` gate all read `0x102ddc`.
+
+## 4. Key-block selection and pinning (`0x5cb8`, `0x5f42`, `0x65fc`, `0x6fe8`) [STATIC][EMU]
+
+**`0x5cb8(block, arg)` — hash pinning.** Hashes the `0x20c` block with `0x5bee`
+using the descriptor from `0x81ee` and compares the digest with the fused
+`sbc_pub_key_hash` words via `0x5c2e` (unless `0x801a` forces the alternate
+table branch `0x6fe8`). On match sets the sentinel `[0x102c7c] = 0xa5a5a5a5`.
+`0x6fe8` hashes with `0x5bee` and compares against a key-hash table described
+by `{count at +0x5e, array ptr at +0x68, active index at +0x10}` (`0x6f30`),
+also setting `0xa5a5a5a5`. Both branches require a hash match.
+
+**`0x5f42(subhdr, &keyptr)` — choose key source for `0x63d4`.**
+
+- `0x8044` = fuse bit 17. If set and `[subhdr+0x40]` bit 7 is set -> error
+  `0x707b`.
+- Else if `[subhdr+0x40]` bit 7 is set -> `keyptr = 0x5bc2()` (fused OTP key
+  slot selected by `0x7ffa`/`0x8004` from the fuse word `0x11c10000`).
+- Else -> `keyptr = subhdr+0x44` after `0x5cb8(subhdr+0x44, 0)` hash-pin check
+  (requires the sentinel match).
+
+**`0x65fc(blob, &keyptr)` — choose key source for E2 (`subhdr+0x174`).**
+
+1. Reads fused OTP key slots via `0x11b94(8)`, `0x11b94(3)`, `0x11c1c(1)`,
+   `0x11c1c(5)`; magic check `[slot+0x2c] == 0x42444141` ("AADB").
+2. Byte-compares the `0x20c` block against slot `+8` / `+8` / `+0x10` / `+0x14`
+   via `0x7424`; any mismatch -> error `0x706e`.
+3. If no fuse slots are provisioned: sets `[0x102c7c] = 0x5a5a5a5a`, calls
+   `0x5cb8(subhdr+0x174, 0)` and requires `0xa5a5a5a5`.
+4. Returns `keyptr = subhdr+0x174`.
+
+This is why the E2 key substitution fails: the block at `+0x174` is either in
+a fused OTP slot or must hash to the fused `sbc_pub_key_hash`, which the stock
+`auth_sv5.auth` block does (section 1).
+
+## 5. MMM verifier `0x8f2a` and confirmers `0x82c6` / `0x8768` [STATIC]
+
+`0x8f2a(ctx, keybuf, wrapper, arg)`: builds a `0x4c`-byte descriptor from the
+root header `r8` (selector `r7 = [root+0x1b]`, total `[root+0x20]`, tail length
+`r6 = [root+0x2c]`, main length `sb = total - r6`, tail pointer
+`r4 = r8 + sb`). Fields: `+0x34 root`, `+0x38 main len`, `+0x3c tail ptr`,
+`+0x40 tail len`, `+0x48 hash len`, `+0x18` hash descriptor copy, `+4` key
+descriptor (`0x8254`, or `0x8258(idx)` from `[root+0x34]` bits 16-19 when the
+top nibble is `0xc`). Dispatch (`tbb` at `0x8fdc`, table `0x8fe0`):
+
+| Selector | Target | Tail requirement | Key/verify mode |
+|---|---|---|---|
+| 0 | `0x8fee` | — | error `0x8008` |
+| 1 | `0x8ff6` | `r6 >= 0x20` | copies descriptor from `0x157c8`, flags = 0 (no signature step); goes to `0x82c6` with the PSS/key verifier anyway |
+| 2 | `0x9016` | `r6 > 0xff` | descriptor `0x8254`, flags = 1 (signature required); optional `0x8258(idx)` from `[root+0x34]` bits 20-23; bit 25 of `[root+0x34]` sets `0x2000000` flag |
+| 3 | `0x906c` | `r6 >= 0x124` | checks wrapper byte bit1 and `[r4] == 1`; path A (wrapper bit0 set): desc `0x8254`, tail `r4+0x24`, len `0x100`, flags 1; path B: desc `0x157c8`, tail `r4+4`, len `0x20`, flags 0 |
+| 4 | `0x91de` | — | error `0x6018` |
+| 5 | `0x9108` | subtype 2: `0x66c`, 5: `0x9b4`, 6: `0x34c`, 7: `0x9c4` | subtype must be 2/5/6/7 else `0x6035`; key desc from `[root+0x34]` bits 20-23 or `0x8258(6)`; goes to `0x8768` |
+| >= 6 | `0x91de` | — | error `0x6018` |
+
+Common tail `0x91c8`: calls `0x743e`; selectors 1/2/3 go to `0x91ea`
+(wrapper bit1 sets flag 2; writes `0x102cf4 = 0x55665566`; calls
+`0x859a -> 0x82c6(ctx, keybuf, desc, arg)`; success requires return 0 and
+`[0x102cf4] == 0x66556655`); selector 5 goes to `0x9226`, which sets
+`[sp+4] = 0xff`, calls `0x8768(ctx, keybuf, desc)` and checks
+`[0x102cf4] == 0x66556655`.
+
+**`0x82c6(ctx, keybuf, desc, r8)`** (from `/tmp/sla/82c6_full.txt`):
+
+- writes `[0x102cf4] = 0x55665566` at entry (`0x82fe`);
+- requires `desc+0x1c`, `+0x20`, `+0x24`, `+0x48` function/length pointers
+  non-zero, else error `0x6000`;
+- bits of `desc+0x44`: bit 0 set -> signature path (`0x8320`): requires
+  `desc[0]` (keyptr) non-zero and `desc+8`/`desc+0xc` non-zero; when `r8==0`
+  also `desc+0x14` non-zero; requires `ctx[4] >= desc[0x40]` (length check,
+  error `0x6021`), `ctx[0]` non-zero; calls the `desc+0x1c` callback (key
+  validation) then `desc+0x24` (verify) then `desc+0x20` (post);
+- bit 0 clear -> goes straight to `0x84aa` (`r6 = [desc+0x3c]` tail pointer)
+  without needing `desc[0]`/`+8`/`+0xc`; it still requires `desc[0x44]` bit 25
+  set (else error `0x6006`), then calls the same PSS-style verifier
+  `0xb2cc(sp)` with digest descriptor `desc+0x18`, length `desc[0x48]`, tail
+  pointer `r6` and tail length `desc[0x40]`. Success requires
+  `[sp+0x40] == 1` and sets `[0x102cf4] = 0x66556655`. This is a
+  signature/PSS check, not an unauthenticated hash compare.
+
+**`0x8768(ctx, keybuf, desc)`** (selector 5; `0x859a` and `0x8768_full.txt`):
+
+- sets `[0x102cf4] = 0x55665566`;
+- per-subtype layout: subtype 2 uses `subhdr+0x14` and `subhdr+0x248`;
+  subtype 7 (stock auth) has three `0x8658` signature checks with
+  `subhdr+0x228`/`0x230`/`0x248` regions and a final 32-byte compare at
+  `subhdr+0x228` vs `[r4+0x48]` scratch digest (`0x8b20`–`0x8b2e`);
+- success sets `[0x102cf4] = 0x66556655`.
+
+The selector-5 path in `0x63d4` adds the `0x63b2` 32-byte post-compare against
+the package digest, so a forged policy still needs a vendor-signed chain.
+
+## 6. Previous bypass attempts and outcomes
+
+| Attempt | Idea | Result | Status |
+|---|---|---|---|
+| A. E2 key substitution | Replace key block 1 with own RSA key so E3 accepts our signature | `0x65fc` requires the `0x20c` block to match a fused OTP slot or the fused `sbc_pub_key_hash` (stock block hash = `efuse[0x1c:0x3c]`); mismatch -> `0x706e` | Closed [STATIC][EMU] |
+| B. E2 key block 2 / modulus swap | Point E3 at own modulus via `+0x380` | E2 requires selector 2 and `0x8768`/`0x8658` verify the full chain including `+0x380` block; stock block 2 is identical to the fused-hash block | Closed [STATIC] |
+| C. E3 length / padding tricks | Send shorter signature (`0x80`) or exploit missing PKCS#1 v1.5 padding check | `[ptr+0x28]>>28 == 0xc` forces length `0x100` and `0x7044` otherwise; RSA verify core `0x8cd4` fails closed on malformed lengths; only the 16-byte challenge is compared, but a valid signature under the vendor modulus is still required | Closed [STATIC][CAPTURE] |
+| D. E3 challenge replay | Replay captured 256-byte signature | Requires the same 16-byte random challenge (fresh per session, four RNG slots); not observed repeating | Open only as a RNG-strength question [CAPTURE] |
+| E. `0x102c70`-adjacent flag override | Make `0x5b54` return 0 via `byte[[0x102c70]+0x28] & 1` | Pointer written only after E2 verification; stock bytes have bit 0 clear; pre-SLA writes to the block are denied (`0x1d02`) and `0x102c70` is never host-writable | Closed [STATIC][EMU] |
+| F. `0x103094` override word | Set `state+0x14` bit 0 via unverified parse | Only `0x63d4` sets it, after `0x61e6` parse; failure `memset`s `0x103080..0x1030af`; `0xE0`/`0xE8` wrapper refuses it pre-SLA (`0x1d0d`) | Closed (re-test below) [STATIC][EMU] |
+| G. `0xE0` forged policy package ("bypass") | Self-signed subtype-7 policy with stock key block reached "SLA-not-required" in the old harness | **Artifact.** Re-test with real ctx and real engine fails: entry goes `0x63d4` -> `0x61e6` -> `0x8f2a` -> `0x8768`, then the fake engine hook corrupted state and jumped to `0x3fe9c` (`PC=SENT`); `[0x102cf4]` stayed `0x55665566` (unverified). With the real engine the run spins in `0xc168` waiting for the hardware RSA ready bit. `0x5b54` returned 0 only because `0x61e6` had already written the pre-verify state and the crash skipped the failure `memset` | Not a bypass [EMU] |
+| H. MMM selector 1 hash-only path | Use `0xE0` selector 1 (flags 0) to skip signature | Selector 1 is not whitelisted in `0x63d4`, but it still goes through `0x82c6` with descriptor `0x157c8` and the PSS verifier `0xb2cc`; also `0xE0`/`0xE8` is wrapper-gated pre-SLA and needs `state+0x14` bit8 (only set by a verified policy). Remains the main untested corner only in the sense that `0xb2cc` internals were not fully reversed; no route to supply a key without pinning was found | Open (low) [STATIC] |
+| I. Fuse/OTP slot magic | `[slot+0x2c] == 0x42444141` check in `0x65fc` | Slots live in fuse controller `0x11c10000` window; host writes denied pre-SLA | Closed [STATIC] |
+
+## 7. Re-test of the `0xE0` path (this round) [EMU]
+
+Harness: `research/scripts/bootrom/verification/e0_reverify.py`, real ROM
+image, real boot context (`{0x106aac, 0x100, 0xfbd, 0x1005}` at `0x105c3c`),
+fuse hash `efuse.production.img[0x1c:0x3c]`, `0x11c10060 = 0x0a` (SLA enable),
+SLA-key hash forced to the SHA-256 descriptor (`0x81f0` patched to select
+`0x15828` because the hardware-hash engine is not emulated), policy blob
+`verification/legacy/fixtures/policy.bin` (stock key block + own key).
+
+Three cases were run:
+
+1. **real ctx + faked hardware engine** (`0xc168` hook emulating the old
+   `emu10.py`): `0x63d4` entered `0x61e6`, then `0x8f2a`/`0x8768`; the fake
+   engine hook returned garbage, control left the ROM to `0x3fe9c` and hit the
+   sentinel. `0x102cf4 = 0x55665566` (not verified) but `0x103080+0x14 =
+   0x80000001`, and a direct `0x5b54` call returned 0 — purely because
+   `0x61e6` had written the state before the verification and the failure
+   cleanup never ran (this run returned to the sentinel with `r0 = 0x43`
+   instead of reaching `0x659e`; the stale state block read
+   `000a1000 300a0000 000a1000 380a1000 fc121000 01000080 ...`).
+2. **real ctx + real engine**: execution blocks in `0xc168` polling the
+   hardware crypto ready bit (`ldr r2,[r0,#0xe9c]; lsls r2,#0x1c; beq`), so
+   the real RSA verdict cannot be produced in Unicorn without a hardware
+   engine model; this is the only step not emulated.
+3. **old wrong ctx seed (`ctx+4 = 0x109000`) + real engine**: same hardware
+   wait; confirms the old harness's result depended on the fake engine, not on
+   the real code path.
+
+The old harness's `ctx+4` seed was wrong (`0x82c6` treats `ctx[4]` as a length;
+real value `0x100`), and the fake engine wrote `0x10210a00/0x10210e9c/0x10210ba0`
+directly instead of performing RSA. Both are corrected in
+`verification/e0_reverify.py`.
+
+## 8. What still would be needed for a real bypass (for the next round)
+
+1. **E3**: obtain a vendor hub/HSM signature for a fresh 16-byte challenge, or
+   find a weakness in the E3 length/state machine — none found; the `0x1d0d`
+   pre-checks and the 16-byte compare are the only surfaces.
+2. **E2**: a fused OTP slot or a `sbc_pub_key_hash` collision/preimage — both
+   are eFuse-enforced; BROM cannot write eFuses pre-SLA.
+3. **E0/policy**: make `0x63d4` accept a package with `state+0x14` bit 0 set.
+   The only remaining un-reversed function is the inner PSS/key verifier
+   `0xb2cc` and the selector-1 hash-only branch inside `0x82c6`; both still
+   consume the key block chosen by `0x5f42`/`0x65fc`. Reversing `0xb2cc` and
+   the `0x8658` subtype-7 checks is the concrete next static step.
+4. **Non-SLA routes**: the `0xDA` SRAM window (section 07) and preloader/DA
+   layers (section 03) remain the only places where the chain is weaker than
+   BROM; hardware test for persistence is `brom_da_test.py`.
+
+No new hardware test is required for the above static next steps; a hardware
+test would only be needed to confirm the `0xDA`/RGU persistence lead or to
+check whether the `0xC168` engine rejects the forged policy on silicon (the
+real-engine verdict is the one un-emulated step).
+
+## 9. Artifacts for this section
+
+- `research/outputs/verification/disassembly/` — all disassembly listings
+  used for this section (`63d4`, `82c6`, `8768`, `8f2a`, `fdee`, `fd62`,
+  `65fc`, `66e6`, `ff84`, `68f0`, `5b54`, `5f42`, `81ee`, etc.).
+- `research/scripts/bootrom/verification/prior-run/` — earlier harnesses
+  (`e0_forge_test.py`) and outputs (`policy.out`) from the first E0 attempt.
+- `research/scripts/bootrom/verification/legacy/` — `emu*.py`, `trace11.py`,
+  `build_policy.py` and fixtures (`policy*.bin`, `stock_block.bin`,
+  `pss_data.bin`, `pss_sig.bin`).
+- `research/scripts/bootrom/verification/e0_reverify.py` — corrected
+  real-context re-test harness.

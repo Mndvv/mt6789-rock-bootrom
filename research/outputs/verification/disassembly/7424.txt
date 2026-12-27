@@ -1,0 +1,25 @@
+007424: 70b5             push     {r4, r5, r6, lr}
+007426: 0546             mov      r5, r0
+007428: 0020             movs     r0, #0
+00742a: 0023             movs     r3, #0
+00742c: 04e0             b        #0x7438
+00742e: ec5c             ldrb     r4, [r5, r3]
+007430: ce5c             ldrb     r6, [r1, r3]
+007432: 7440             eors     r4, r6
+007434: 2043             orrs     r0, r4
+007436: 5b1c             adds     r3, r3, #1
+007438: 9342             cmp      r3, r2
+00743a: f8d3             blo      #0x742e
+00743c: 70bd             pop      {r4, r5, r6, pc}
+00743e: 10b5             push     {r4, lr}
+007440: 4ff0ff24         mov.w    r4, #-0xff0100
+007444: 00f036fe         bl       #0x80b4
+007448: 0028             cmp      r0, #0
+00744a: 0ed0             beq      #0x746a
+00744c: 2046             mov      r0, r4
+00744e: 0af00dfe         bl       #0x1206c
+007452: 0af0e2fd         bl       #0x1201a
+007456: 1321             movs     r1, #0x13
+007458: b0fbf1f2         udiv     r2, r0, r1
+00745c: 01fb1200         mls      r0, r1, r2, r0
+007460: 401c             adds     r0, r0, #1

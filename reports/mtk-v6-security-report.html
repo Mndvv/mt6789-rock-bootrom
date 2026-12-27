@@ -132,6 +132,18 @@ sibling.</li>
 <td><code>06-references.md</code></td>
 <td>Every external source, dump provenance, and the scratch emulation scripts used</td>
 </tr>
+<tr>
+<td><code>07-reinvestigation-addendum.md</code></td>
+<td>Additive re-investigation (2026-12-22): corrections, the <code>0xDA</code> pre-SLA SRAM window lead, and the <code>brom_da_test.py</code> hardware test</td>
+</tr>
+<tr>
+<td><code>08-rom-packages-and-efuse-map.md</code></td>
+<td>Retail production and factory ROM packages (2026-12-27): <code>efuse.img</code> format, fuse field map from the production preloader, package vs capture comparison, SLA verdict</td>
+</tr>
+<tr>
+<td><code>09-certificate-and-sla-verification-chain.md</code></td>
+<td>Compiled certificate/SLA verification chain (2026-12-27): artifact/key-block layout, fused <code>sbc_pub_key_hash</code> anchor, <code>0xE2</code>/<code>0xE0</code>/<code>0xE3</code> flows, <code>0x8f2a</code> selector table, <code>0x82c6</code>/<code>0x8768</code>, SLA gate logic, every prior bypass attempt and verdict, corrected <code>0xE0</code> re-test</td>
+</tr>
 </tbody>
 </table>
 <h2 id="readme-artifact-manifest">Artifact manifest</h2>
@@ -277,6 +289,19 @@ capture (the second capture starts in preloader/DA2, after BROM).</li>
 <li>The OS-level verified boot chain beyond DA2 was not part of any capture and
 is described only where public sources confirm the same <code>sec_boot</code> logic.</li>
 </ul>
+<h2 id="readme-addendum-2026-12-22">Addendum (2026-12-22)</h2>
+<p>A second re-investigation pass is recorded in <code>07-reinvestigation-addendum.md</code>.
+It does not change the conclusions above; it corrects three details (E0/E8 are
+SLA-gated; the MT6855 byte-identity figure is 10.1 % full-file, not 63 %; <code>0xDA</code>
+is present, ungated pre-SLA and exposes SRAM <code>0x100004..0x100040</code>) and adds one
+new pre-SLA state-write lead with a hardware test script (<code>brom_da_test.py</code>).
+The HTML report was regenerated with section 07 appended.</p>
+<h2 id="readme-addendum-2026-12-27">Addendum (2026-12-27)</h2>
+<p>Retail production and factory engineering ROM packages were analysed in
+<code>08-rom-packages-and-efuse-map.md</code>. They confirm the DA/auth match the captures,
+document the <code>efuse.img</code> flash partition and the preloader's fuse-blow field map
+(<code>sbc_en</code>, <code>daa_en</code>, <code>sla_en</code>, <code>Disable_Rom_Cmd</code>, <code>sbc_pub_key_hash</code>, locks),
+but provide no BROM SLA bypass. Conclusions in sections 01–07 are unchanged.</p>
 
 </section>
 <nav class="toc" id="toc"><h2 class="toc-title">Contents</h2><ol>
@@ -287,6 +312,8 @@ is described only where public sources confirm the same <code>sec_boot</code> lo
 <li><a href="#readme-evidence-levels-used-in-this-report">Evidence levels used in this report</a></li>
 <li><a href="#readme-checks-run-for-this-report">Checks run for this report</a></li>
 <li><a href="#readme-assumptions-and-limits">Assumptions and limits</a></li>
+<li><a href="#readme-addendum-2026-12-22">Addendum (2026-12-22)</a></li>
+<li><a href="#readme-addendum-2026-12-27">Addendum (2026-12-27)</a></li>
 </ul>
 </li>
 <li><a href="#s01">01 — Captures and flash flow</a>
@@ -311,6 +338,7 @@ is described only where public sources confirm the same <code>sec_boot</code> lo
 <li><a href="#s02-8-crypto-helpers-static">8. Crypto helpers [STATIC]</a></li>
 <li><a href="#s02-9-parser-notes-text-code-0xe5-code-binary-code-0xe0-code-code-0xe8-code-static-emu">9. Parser notes (text 0xE5, binary 0xE0/0xE8) [STATIC]/[EMU]</a></li>
 <li><a href="#s02-10-older-generation-comparison-13-brom-dumps-file-emu">10. Older-generation comparison (13 BROM dumps) [FILE]/[EMU]</a></li>
+<li><a href="#s02-11-corrections-and-full-verification-chain-see-code-09-code">11. Corrections and full verification chain (see 09)</a></li>
 </ul>
 </li>
 <li><a href="#s03">03 — Secure boot chain and authentication</a>
@@ -344,6 +372,39 @@ is described only where public sources confirm the same <code>sec_boot</code> lo
 <li><a href="#s06-external-sources-consulted">External sources consulted</a></li>
 <li><a href="#s06-workspace-artifacts">Workspace artifacts</a></li>
 <li><a href="#s06-checks-run-for-this-report">Checks run for this report</a></li>
+</ul>
+</li>
+<li><a href="#s07">07 — Re-investigation addendum (2026-12-22)</a>
+<ul>
+<li><a href="#s07-1-clarifications-and-corrections-to-earlier-sections">1. Clarifications and corrections to earlier sections</a></li>
+<li><a href="#s07-2-other-leads-re-checked-no-change">2. Other leads re-checked (no change)</a></li>
+<li><a href="#s07-3-new-lead-code-0xda-code-pre-sla-sram-window-code-0xf99a-code">3. New lead: 0xDA pre-SLA SRAM window (0xf99a)</a></li>
+<li><a href="#s07-4-consolidated-verdict-for-the-new-lead">4. Consolidated verdict for the new lead</a></li>
+<li><a href="#s07-5-hardware-test-code-brom-da-test-py-code">5. Hardware test: brom_da_test.py</a></li>
+<li><a href="#s07-6-artifacts-added-in-this-pass">6. Artifacts added in this pass</a></li>
+<li><a href="#s07-7-correction-2026-12-27-section-09">7. Correction (2026-12-27, section 09)</a></li>
+</ul>
+</li>
+<li><a href="#s08">08 — Retail ROM packages and eFuse map (2026-12-27)</a>
+<ul>
+<li><a href="#s08-relation-to-the-already-analysed-artifacts-file">Relation to the already-analysed artifacts  [FILE]</a></li>
+<li><a href="#s08-the-code-efuse-code-flash-partition-file">The efuse flash partition  [FILE]</a></li>
+<li><a href="#s08-preloader-efuse-blow-flow-file-static-strings">Preloader eFuse-blow flow  [FILE][STATIC strings]</a></li>
+<li><a href="#s08-other-package-contents-checked">Other package contents checked</a></li>
+<li><a href="#s08-verdict">Verdict</a></li>
+</ul>
+</li>
+<li><a href="#s09">09 — Certificate and SLA verification chain (compiled 2026-12-27)</a>
+<ul>
+<li><a href="#s09-1-artifacts-and-the-efuse-anchor-file-static">1. Artifacts and the eFuse anchor [FILE][STATIC]</a></li>
+<li><a href="#s09-2-boot-time-crypto-context-and-shared-structures-static-emu">2. Boot-time crypto context and shared structures [STATIC][EMU]</a></li>
+<li><a href="#s09-3-the-three-wire-authentication-commands">3. The three wire authentication commands</a></li>
+<li><a href="#s09-4-key-block-selection-and-pinning-code-0x5cb8-code-code-0x5f42-code-code-0x65fc-code-code-0x6fe8-code-static-emu">4. Key-block selection and pinning (0x5cb8, 0x5f42, 0x65fc, 0x6fe8) [STATIC][EMU]</a></li>
+<li><a href="#s09-5-mmm-verifier-code-0x8f2a-code-and-confirmers-code-0x82c6-code-code-0x8768-code-static">5. MMM verifier 0x8f2a and confirmers 0x82c6 / 0x8768 [STATIC]</a></li>
+<li><a href="#s09-6-previous-bypass-attempts-and-outcomes">6. Previous bypass attempts and outcomes</a></li>
+<li><a href="#s09-7-re-test-of-the-code-0xe0-code-path-this-round-emu">7. Re-test of the 0xE0 path (this round) [EMU]</a></li>
+<li><a href="#s09-8-what-still-would-be-needed-for-a-real-bypass-for-the-next-round">8. What still would be needed for a real bypass (for the next round)</a></li>
+<li><a href="#s09-9-artifacts-for-this-section">9. Artifacts for this section</a></li>
 </ul>
 </li>
 </ol></nav>
@@ -723,12 +784,16 @@ from the mapped base.</p>
 <td>table entry written by <code>0x1004(4, 0, total_size, buf)</code> at <code>0x64e2</code> (E0/E8 parse, before the verify result is checked)</td>
 </tr>
 <tr>
+<td><code>0x102c6c..0x102c9c</code></td>
+<td>authentication session struct: <code>+4 = 0x102c70</code> points to the E2-verified TLV id-5 subheader, <code>+8</code>/<code>+c</code> E2 blob pointer/size, <code>+10</code> pin sentinel (<code>0x5a5a5a5a</code>/<code>0xa5a5a5a5</code>), <code>+14</code> E3 challenge slot index, <code>+18..</code> four 16-byte challenge slots (set by <code>0xE2</code> -&gt; <code>0x66e6</code>, see <code>09</code>)</td>
+</tr>
+<tr>
 <td><code>0x102c70</code></td>
-<td>&quot;chunk5 verified&quot; 16-byte object (set by <code>0xE2</code>-verified path)</td>
+<td><strong>pointer</strong> to the E2-verified TLV id-5 subheader (not a 16-byte object); its <code>+0x28</code> bit 0 is another <code>0x5b54</code> override test (stock bytes: clear)</td>
 </tr>
 <tr>
 <td><code>0x102cf4</code></td>
-<td>pass marker; MMM verify success requires <code>0x66556655</code> here</td>
+<td>verify sentinel: <code>0x55665566</code> at entry, <code>0x66556655</code> only after a successful verify (<code>0x82c6</code>/<code>0x8768</code>)</td>
 </tr>
 <tr>
 <td><code>0x102d24..0x102d4c</code></td>
@@ -776,11 +841,31 @@ from the mapped base.</p>
 </tr>
 <tr>
 <td><code>0x103080..0x1030af</code></td>
-<td>authentication state block; <strong>every</strong> failure path <code>memset</code>s it to zero</td>
+<td>authentication state block (fields in <code>09</code>); <strong>every</strong> failure path of <code>0x63d4</code> <code>memset</code>s it to zero; <code>0x5b12</code> ignores it unless <code>state+0xc != 0</code></td>
 </tr>
 <tr>
 <td><code>0x103094</code></td>
-<td>SLA &quot;override&quot; word, bit0 (see <code>04</code>)</td>
+<td><code>state+0x14</code>: SLA override word (bit 0 -&gt; <code>0x5b54</code> returns 0; bit 8 checked by <code>0x65ea</code>)</td>
+</tr>
+<tr>
+<td><code>0x102dd8</code></td>
+<td>status word returned by <code>0xE8</code></td>
+</tr>
+<tr>
+<td><code>0x105c3c</code></td>
+<td>crypto context <code>{buf=0x106aac, len=0x100, cb1=0xfbd, cb2=0x1005}</code> written by boot init <code>0x5dd4 -&gt; 0x814c</code></td>
+</tr>
+<tr>
+<td><code>0x105c4c</code></td>
+<td>key buffer pointer passed to verify (<code>keybuf</code>)</td>
+</tr>
+<tr>
+<td><code>0x106aac</code></td>
+<td>256-byte digest/work buffer used by E3 and MMM verify</td>
+</tr>
+<tr>
+<td><code>0x104258</code></td>
+<td>magic pair written on <code>0x63d4</code> success</td>
 </tr>
 <tr>
 <td><code>0x1033d4</code>, <code>0x1033e4</code></td>
@@ -867,23 +952,38 @@ emulation).</li>
 </tr>
 <tr>
 <td><code>0xE0</code>/<code>0xE8</code></td>
-<td><code>0xfd62</code>, <code>0x63d4</code></td>
-<td>MMM parser, <strong>no SLA check</strong> (see <code>04</code>)</td>
+<td><code>0xfd62(0)</code> / <code>0xfd62(1)</code> -&gt; <code>0x63d4</code></td>
+<td>MMM policy package parser; wrapper checks <code>0x80a8</code>+<code>0x65ea</code> (SLA-gated: needs SLA not required or a verified policy setting <code>state+0x14</code> bit 8); <code>0x63d4</code> itself has no selector whitelist (see <code>09</code>)</td>
 </tr>
 <tr>
-<td><code>0xE1</code>, <code>0xE6</code>, <code>0xE7</code></td>
-<td>—</td>
-<td>info commands, return session tokens at <code>0x1033d4</code>/<code>0x1033e4</code>; <code>0xE5</code> compares host values against these tokens (fuse-gated)</td>
+<td><code>0xE1</code></td>
+<td><code>0xfecc</code></td>
+<td>info command; returns session tokens at <code>0x1033d4</code>/<code>0x1033e4</code></td>
+</tr>
+<tr>
+<td><code>0xE6</code> / <code>0xE7</code></td>
+<td><code>0x10118</code> / <code>0xfeee</code></td>
+<td>info/token commands; <code>0xE5</code> compares host values against the tokens (fuse-gated)</td>
 </tr>
 <tr>
 <td><code>0xE2</code> SEND_AUTH</td>
-<td>—</td>
-<td>verifies the 2256-byte auth blob; on success sets the chunk5 object at <code>0x102c70</code></td>
+<td><code>0xfdee</code> -&gt; <code>0x66e6</code></td>
+<td>parses root selector 2, TLV id 5, validates via <code>0x10716</code>; pins key block via <code>0x65fc</code>; verifies with <code>0x8f2a</code>; on success stores the subheader pointer at <code>[0x102c70]</code> and blob at <code>[0x102c74]</code> (see <code>09</code>)</td>
 </tr>
 <tr>
 <td><code>0xE3</code> SLA</td>
-<td>—</td>
-<td>requires E2-verified <code>[0x102c70]</code>, length <code>0x80</code>/<code>0x100</code>, buffer <code>0x100</code>; sets <code>[0x102ddc]=1</code> only after <code>0x8e7e</code> verifies; <code>0xD5</code>/<code>0xDE</code>/<code>0xDF</code>/<code>0xD7</code> all check that flag</td>
+<td><code>0xff84</code> -&gt; <code>0x6888</code> / <code>0x68f0</code> / <code>0x8e7e</code></td>
+<td>requires <code>0x5b54() != 0</code>, <code>[0x102ddc] == 0</code>, E2-verified <code>[0x102c70]</code>, length <code>0x80</code>/<code>0x100</code>; challenge-response, only the 16-byte challenge is compared (no PKCS#1 padding check); sets <code>[0x102ddc]=1</code> only after verify; <code>0xD5</code>/<code>0xDE</code>/<code>0xDF</code>/<code>0xD7</code> all check that flag</td>
+</tr>
+<tr>
+<td><code>0xE4</code> / <code>0xE5</code></td>
+<td><code>0x1009c</code> / <code>0x100ae</code></td>
+<td><code>0xE5</code> TLV text parser <code>0x7186</code> (see <code>02</code> section 9)</td>
+</tr>
+<tr>
+<td><code>0xFC</code> / <code>0xFD</code></td>
+<td><code>0xfe9a</code> / <code>0xfe7c</code></td>
+<td>session/status helpers (dispatcher entries at <code>0x10410</code>/<code>0x1040a</code>)</td>
 </tr>
 <tr>
 <td><code>0xE5</code></td>
@@ -1064,15 +1164,39 @@ predicates (the <code>0x40</code> and <code>0x20</code> bits).</li>
 <tbody>
 <tr>
 <td><code>0x8e7e</code></td>
-<td>RSA signature verify (called by E3 and MMM verify paths)</td>
+<td>RSA signature verify core entry (<code>0x8e7e -&gt; 0x8e36 -&gt; 0x8e1e -&gt; 0x8cd4</code>); called by E3 and MMM verify paths</td>
 </tr>
 <tr>
 <td><code>0x8f2a</code></td>
-<td>hash routine used by the MMM path; length comes from a header field and can be up to ~2 GB (see <code>04</code>)</td>
+<td><strong>MMM certificate/package verification dispatcher</strong> (not a hash routine): builds a 0x4c-byte descriptor and dispatches on root selector <code>[root+0x1b]</code> 0..5 to <code>0x82c6</code> (selectors 1/2/3) or <code>0x8768</code> (selector 5); details in <code>09</code></td>
+</tr>
+<tr>
+<td><code>0x82c6</code></td>
+<td>PSS/key verify confirmer called by <code>0x8f2a</code>; flags bit0 selects key-signature vs hash-only path; success sets <code>0x102cf4 = 0x66556655</code></td>
+</tr>
+<tr>
+<td><code>0x8768</code></td>
+<td>selector-5 multi-signature verifier (subtypes 2/5/6/7, helper <code>0x8658</code>); success sets <code>0x102cf4 = 0x66556655</code></td>
+</tr>
+<tr>
+<td><code>0x81ee</code> / <code>0x823c</code></td>
+<td>hash descriptor selector (<code>0x15828</code> SHA-256 or <code>0x15944</code>) / digest length (<code>0x20</code>)</td>
+</tr>
+<tr>
+<td><code>0x8254</code> / <code>0x8258(idx)</code></td>
+<td>key descriptor selection (<code>0x157e8</code>, <code>0x15800</code> hardware RSA, <code>0x15814</code> software RSA)</td>
+</tr>
+<tr>
+<td><code>0x7fe2</code> / <code>0x5c2e</code></td>
+<td>copy fused <code>sbc_pub_key_hash</code> from <code>0x11c10090..0xaf</code> / compare hash against it</td>
+</tr>
+<tr>
+<td><code>0x5cb8</code> / <code>0x65fc</code> / <code>0x5f42</code></td>
+<td>key-block hash pinning / E2 key-block pinning (fused OTP slots or hash) / policy-package key-source choice</td>
 </tr>
 <tr>
 <td><code>0x157dc</code>, <code>0x157e0</code></td>
-<td>root key pointers used by MMM verify modes 1/2/3/5</td>
+<td>crypto context (<code>0x105c3c</code>) and key-buffer (<code>0x105c4c</code>) pointers used by MMM verify</td>
 </tr>
 <tr>
 <td><code>0x8e7e</code>/<code>0x11598</code></td>
@@ -1134,6 +1258,26 @@ exists in any sibling.</li>
 boot/hardware init.</li>
 <li>Older public exploit primitives (register access <code>0xDA</code>, Kamakiri <code>0xE0</code>
 path) do not reproduce on the MT6789 ROM bytes.</li>
+</ul>
+<h2 id="s02-11-corrections-and-full-verification-chain-see-code-09-code">11. Corrections and full verification chain (see <code>09</code>)</h2>
+<p>The certificate/SLA verification chain is documented in full in
+<code>09-certificate-and-sla-verification-chain.md</code> (artifact layout, key pinning,
+<code>0xE2</code>/<code>0xE0</code>/<code>0xE3</code> handlers, <code>0x8f2a</code> selector table, <code>0x82c6</code>/<code>0x8768</code>
+confirmers, SLA gate logic, and every bypass attempt with its verdict).
+Corrections to earlier sections of this document:</p>
+<ul>
+<li><code>0x102c70</code> is the <strong>pointer</strong> to the E2-verified TLV id-5 subheader (written
+by <code>0x66e6</code> to <code>0x102c6c+4</code>), not a 16-byte verified object. References to a
+&quot;chunk5 object&quot; at <code>0x102c70</code> in sections 07/04 mean that pointer.</li>
+<li><code>0x103094</code> is <code>state+0x14</code> inside the <code>0x103080..0x1030af</code> state block and
+is only consulted by <code>0x5b12</code> when <code>state+0xc</code> is non-zero; <code>0x5b54</code> also
+returns 0 when the byte at <code>[[0x102c70]+0x28] &amp; 1</code> is set.</li>
+<li><code>0x8f2a</code> is the MMM certificate/package verification dispatcher, not a hash
+routine with a ~2 GB length; the header's tail length selects the key/signature
+path (<code>0x82c6</code>/<code>0x8768</code>), and selector 0/4/&gt;=6 return errors (<code>0x8008</code>/<code>0x6018</code>).</li>
+<li><code>0xE0</code>/<code>0xE8</code>, <code>0xE2</code>, <code>0xE3</code> enter through <code>0xfd62(arg)</code>, <code>0xfdee</code>, and
+<code>0xff84</code> respectively (all called from the dispatcher at <code>0x10422</code>/<code>0x1047e</code>/
+<code>0x10488</code>).</li>
 </ul>
 
 </section>
@@ -1238,6 +1382,9 @@ commands, but neither <code>ALLINONE</code> nor <code>FLASH-POLICY</code> is eve
 <p><code>0xE2</code> auth blob: 2256 bytes (<code>0x8D0</code>), identical to the uploaded
 <code>auth_sv5.auth</code> (<code>MMM\x01 ... FILE_INFO</code> structure, sha256
 <code>f75f4387...1f6c34</code>). At offset <code>0x4C4</code> it holds the 2048-bit RSA modulus.
+The key block at <code>+0x174</code> is hash-pinned to the fused <code>sbc_pub_key_hash</code>
+(<code>efuse.img[0x1c:0x3c]</code>), and the E2 handler parses selector 2, TLV id 5,
+and verifies the certificate chain with <code>0x8f2a</code>/<code>0x8768</code> (see <code>09</code>).
 BROM returns <code>0xDA30</code> then status 0.</p>
 </li>
 <li>
@@ -1250,8 +1397,13 @@ status 0, then the host sends the 256-byte signature (first bytes
 <code>637bde69...</code>).</p>
 </li>
 <li>
-<p>Verification result: raising the signature to e = 65537 with that modulus
-gives exactly</p>
+<p>Verification result (BROM side detail in <code>09</code>): the handler <code>0xff84</code> sends
+a fresh 16-byte challenge (slot 0..3 at <code>0x102c84</code>), receives the <code>0x100</code>-byte
+signature, verifies it with the RSA core <code>0x8e7e</code> against the E2-verified
+key block at <code>subhdr+0x380</code>, and compares only the last 16 bytes of the raw
+output (<code>0x106aac+0xf0</code>) against the challenge; there is no PKCS#1 padding
+check in ROM. Success sets <code>[0x102ddc] = 1</code>. Raising the signature to
+e = 65537 with that modulus gives exactly</p>
 <pre><code>00 01 FF x237 00 || 0bd45579bdb33883ad322ba0ab9df359
 </code></pre>
 <p>i.e. raw PKCS#1 v1.5 type-1 padding of the 16-byte challenge only.</p>
@@ -1378,10 +1530,15 @@ to uninitialised <code>[sp+4]</code>) is not reachable.</li>
 </ul>
 <h3 id="s04-l2-sla-quot-override-quot-word-code-0x103094-code-cannot-persist-unsigned">L2. SLA &quot;override&quot; word <code>0x103094</code> — CANNOT PERSIST UNSIGNED</h3>
 <ul>
-<li><code>0x5b54()</code> (SLA required) returns <code>0</code> if <code>[0x103094]</code> bit 0 is set.</li>
+<li><code>0x5b54()</code> (SLA required) returns <code>0</code> if <code>[0x103094]</code> (<code>state+0x14</code>) bit 0
+is set (only when <code>state+0xc != 0</code>), or if <code>[[0x102c70]+0x28] &amp; 1</code> is set.</li>
 <li>The word is copied from host MMM data (<code>chunk4+0x40</code>, or the <code>0x61e6</code> mode-2
 offsets) <strong>before</strong> the signature is verified.</li>
 <li>Every failure path <code>memset</code>s <code>0x103080..0x1030af</code>, wiping it.</li>
+<li>Re-test in <code>09</code>: the earlier &quot;E0 policy package reaches SLA-not-required&quot;
+emulation result was a harness artifact (wrong <code>ctx+4</code> seed and a faked
+hardware RSA engine at <code>0xc168</code>); with the real context the handler fails.
+The <code>0xE0</code>/<code>0xE8</code> wrapper also refuses pre-SLA payloads with <code>0x1d0d</code>.</li>
 <li><strong>Emulation [EMU]:</strong> eFuse bit3 -&gt; <code>0x5b54</code> returns 1; seeded override -&gt;
 returns 0; seeded override + bad header -&gt; return <code>0x7012</code>, both words 0.</li>
 <li><strong>Verdict:</strong> not exploitable: the override cannot survive an unsigned or
@@ -1389,20 +1546,26 @@ failed parse. A valid signed MMM would already be authorized.</li>
 </ul>
 <h3 id="s04-l3-code-0xe2-code-code-0xe3-code-bounds-and-ordering-clean">L3. <code>0xE2</code>/<code>0xE3</code> bounds and ordering — CLEAN</h3>
 <ul>
-<li><code>0xE3</code> requires the E2-verified chunk5 object <code>[0x102c70]</code>, length <code>0x80</code> or
-<code>0x100</code>, buffer <code>0x100</code> — no overflow.</li>
+<li><code>0xE3</code> requires the E2-verified subheader pointer <code>[0x102c70]</code> (stock word
+<code>+0x28 = 0xc2626000</code> forces length <code>0x100</code>), length <code>0x80</code> or <code>0x100</code>,
+buffer <code>0x100</code> — no overflow. Only the 16-byte challenge is compared (no
+PKCS#1 v1.5 padding check), but the RSA verify core still needs a valid
+signature under the vendor modulus (<code>09</code>).</li>
 <li><code>[0x102ddc]</code> is set only after <code>0x8e7e</code> (RSA verify) succeeds.</li>
 <li><code>0xD5</code>/<code>0xDE</code>/<code>0xDF</code>/<code>0xD7</code> all check <code>[0x102ddc]</code>.</li>
 </ul>
 <h3 id="s04-l4-mmm-verify-path-code-0xe0-code-code-0xe8-code-parser-bugs-dos-at-most">L4. MMM verify path (<code>0xE0</code>/<code>0xE8</code>) — PARSER BUGS = DoS AT MOST</h3>
 <ul>
-<li>No SLA check; trusted declared lengths.</li>
-<li>Crafted header accepted; <code>0x105ac</code> returns a chunk pointer at <code>0x101500</code>
-outside the <code>0xB00</code> received buffer; <code>0x8f2a</code> will hash up to ~2 GB.</li>
-<li>Likely Data Abort / reset in BROM mode. Not in either capture. <code>0xE2</code> bounds
-its size.</li>
-<li>Verify modes 0/4 -&gt; error <code>0x6017</code>; modes 1/2/3/5 hash + RSA verify against
-root-key pointers <code>0x157dc</code>/<code>0x157e0</code>; pass requires <code>verify()==0</code> and marker
+<li><code>0x63d4</code> itself has no SLA check, but the wire wrapper <code>0xfd62</code> gates the
+command on <code>0x80a8</code>/<code>0x65ea</code> (<code>0x1d0d</code> pre-SLA), so the parser is not
+reachable from the host before SLA on a locked device (<code>09</code>).</li>
+<li>Trusted declared lengths; a crafted header is accepted by <code>0x10632</code> (no
+selector whitelist); <code>0x105ac</code> can return a chunk pointer at <code>0x101500</code>
+outside the received buffer (DoS-class at most).</li>
+<li><code>0x8f2a</code> is the MMM verification dispatcher; selector 0/4/&gt;=6 return errors
+(<code>0x8008</code>/<code>0x6018</code>); selectors 1/2/3 run <code>0x82c6</code> and selector 5 runs
+<code>0x8768</code>, all requiring a PSS/RSA signature with a key from <code>0x5f42</code> (hash
+pinned or fused OTP slot); pass requires <code>verify()==0</code> and marker
 <code>0x102cf4 == 0x66556655</code>.</li>
 <li>Side finding: <code>0x1004(4, 0, total_size, buf)</code> at <code>0x64e2</code> is called before
 the verify result is checked, so a failed unauthenticated parse still writes
@@ -1754,6 +1917,1319 @@ above are from the owner's Windows machine (<code>C:\Users\Stark\Downloads</code
 <li>Python byte checks: <code>DA_BR.bin</code> contains DA1 at offset 188 and DA2 at offset 433,344; DA1 body/sig split; <code>usbdl_*</code> string presence/absence between production and factory preloaders.</li>
 <li>ROM literal-pool resolution for <code>0xD6</code> (<code>0xfa78 -&gt; 0x102ddc</code>, <code>0xfa7e -&gt; 0x102e0e</code>).</li>
 <li><code>python3 -m py_compile brom_d6_test.py</code> — passes (file unchanged by this report).</li>
+</ul>
+
+</section>
+<section class="doc" id="s07">
+<p class="doclabel">07 - Re-investigation addendum (2026-12-22)</p>
+<p>This addendum is <strong>additive</strong>. It does not rewrite <code>01</code>-<code>06</code>; where a previous
+statement is refined or corrected it is listed explicitly in section 1 and the
+original file is left as written. Evidence tags are the same as the main report
+(<code>STATIC</code>, <code>EMU</code>, <code>FILE</code>, <code>HW</code>); no new hardware run was performed in this pass,
+only a hardware script was supplied (<code>brom_da_test.py</code>, section 6).</p>
+<p>Inputs are unchanged: <code>mt6789.bootrom.bin</code> (SHA-256
+<code>fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687</code>), the 13
+reference BootROM dumps, and the Unicorn 2.1.4 / capstone harness pattern from
+<code>research/scripts/bootrom/</code>. Scratch scripts from this pass are archived under
+<code>research/scripts/bootrom/reinvestigation/</code> (index in its <code>README.md</code>); captured
+emulation output is under <code>research/outputs/reinvestigation/</code>.</p>
+<h2 id="s07-1-clarifications-and-corrections-to-earlier-sections">1. Clarifications and corrections to earlier sections</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Earlier text</th>
+<th>Re-check result</th>
+<th>Where the earlier text is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>0xE0</code>/<code>0xE8</code> MMM verify paths &quot;have no SLA check&quot; (parser bugs = DoS at most)</td>
+<td><strong>SLA-gated.</strong> The handlers enter through <code>0xfd62</code>, which tests the SLA state via <code>0x80a8</code> / <code>0x65ea</code> and returns <code>0x1d0d</code> before receiving a payload when SLA is required and not passed. The parser bugs are therefore not reachable pre-SLA. <code>0x63d4</code> itself has no selector whitelist when called directly (<code>09</code>).</td>
+<td><code>04-findings-and-verdicts.md</code> L4</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0x5b54</code> &quot;returns 1 = SLA required (eFuse bit 3)&quot; was stated as a side note; polarity was ambiguous</td>
+<td>Confirmed by disassembly: <code>0x5b54</code> calls <code>0x7fb0</code> = eFuse <code>0x11c10060</code> bit 3; <code>0x5b54</code> returns <code>1</code> when that bit is <strong>set</strong> and no override applies (i.e. 1 = SLA required, 0 = SLA not required). It also forces 0 when <code>0x5b12</code> bit 0 is set or when the <code>0x102c6c</code> object flags bit 0x28.</td>
+<td><code>04</code> L2/L10 context</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0xDA</code> &quot;register access is not available/used&quot; and &quot;old primitives ... are patched or grant nothing pre-SLA&quot;</td>
+<td><strong>Refined: <code>0xDA</code> is present, reachable pre-SLA, and ungated.</strong> It is not the old arbitrary register access: it exposes a fixed read/write window over BROM SRAM <code>0x100004..0x100040</code>. See section 3.</td>
+<td><code>04</code> L10, <code>README.md</code> bullet 5, <code>docs/.../README.md</code> bottom line 5</td>
+</tr>
+<tr>
+<td>4</td>
+<td>&quot;MT6789 vs MT6855: 63 % identical bytes&quot;</td>
+<td><strong>Measured full-file byte identity is 10.1 %</strong> (13,241 of 131,072 bytes at the same offsets). Still the same basecode family (same SRAM flag addresses, dispatcher shape, anti-tamper constants) but the percentage was wrong.</td>
+<td><code>02-bootrom-structure.md</code> lines 17/237, <code>04</code> L11, <code>README.md</code> bullet 5, <code>docs/.../README.md</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0xD6</code> write-seen gate</td>
+<td>Re-confirmed unchanged: <code>0xfa78 -&gt; 0x102ddc</code> (SLA passed), <code>0xfa7e -&gt; 0x102e0e</code> (write seen). <code>0xDA</code> writes also set <code>0x102e0e</code> (<code>0xf9d4</code>).</td>
+<td><code>04</code> L1</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing in the main verdict changes: no SLA bypass and no verified code-execution
+primitive was found. Section 3 adds one new pre-SLA state-write lead and its
+hardware test.</p>
+<h2 id="s07-2-other-leads-re-checked-no-change">2. Other leads re-checked (no change)</h2>
+<ul>
+<li><code>0xDF</code> path: benign; no state change reachable pre-SLA.</li>
+<li>RSA verification core <code>0x8cd4</code>: fails closed (no bypass on malformed lengths).</li>
+<li>SLA challenge RNG: seeded from hardware sources (<code>0x67f6</code>, <code>0x2a0</code>, <code>0x125b0</code>)
+<ul>
+<li>replay resistance depends on that seeding, not on a constant.</li>
+</ul>
+</li>
+<li><code>0xE2</code> fallback path: double-marker behaviour confirmed; no unsigned pass.</li>
+<li>Base+offset length sweep in the memory policy: clean (no wrap or overlap).</li>
+<li><code>0xD1</code> / line-coding edge cases: hardened (no hidden grant pre-SLA).</li>
+</ul>
+<h2 id="s07-3-new-lead-code-0xda-code-pre-sla-sram-window-code-0xf99a-code">3. New lead: <code>0xDA</code> pre-SLA SRAM window (<code>0xf99a</code>)</h2>
+<h3 id="s07-3-1-handler-and-wire-protocol-code-static-code-code-emu-code">3.1 Handler and wire protocol <code>[STATIC]</code> <code>[EMU]</code></h3>
+<p><code>0xDA</code> sits in the same dispatch group as <code>0xD4</code>/<code>0xD6</code> and has <strong>no</strong> SLA check,
+no write-seen check and no <code>0xf700</code> memory-policy call. It reads and writes
+directly at a base+offset computed from its arguments.</p>
+<p>Wire format (big-endian 4-byte words, all echoed by the ROM; validated by
+emulation in <code>b60.py</code> and by the protocol selftest against the real ROM bytes in
+<code>b80.py</code>):</p>
+<pre><code>host -&gt; 0xDA                      (echoed)
+host -&gt; mode   (4 bytes, echoed)  bit0: 1 = write, 0 = read
+                                  bit1: 1 = window 1, 0 = window 0
+host -&gt; offset (4 bytes, echoed)  relative to window base
+host -&gt; length (4 bytes, echoed)
+rom  -&gt; status (2 bytes)
+        status &lt;= 0xff  -&gt; payload follows
+          read : rom -&gt; host `length` bytes, then 2-byte status
+          write: host -&gt; rom `length` bytes, then 2-byte status
+        status &gt; 0xff   -&gt; error, no payload
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>mode</th>
+<th>direction</th>
+<th>base</th>
+<th>span</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x0</code></td>
+<td>read</td>
+<td><code>0x100030</code></td>
+<td><code>0x10</code> (<code>0x100030..0x100040</code>)</td>
+</tr>
+<tr>
+<td><code>0x1</code></td>
+<td>write</td>
+<td><code>0x100030</code></td>
+<td><code>0x10</code></td>
+</tr>
+<tr>
+<td><code>0x2</code></td>
+<td>read</td>
+<td><code>0x100004</code></td>
+<td><code>0x2c</code> (<code>0x100004..0x100030</code>)</td>
+</tr>
+<tr>
+<td><code>0x3</code></td>
+<td>write</td>
+<td><code>0x100004</code></td>
+<td><code>0x2c</code></td>
+</tr>
+</tbody>
+</table>
+<p>Error codes: <code>0x1d1a</code> offset &gt;= span, <code>0x1d1b</code> length 0 or length &gt; span,
+<code>0x1d1c</code> offset+length &gt; span. A write sets <code>0x102e0e</code> (<code>0xf9d4</code>), the same
+write-seen byte the <code>0xD6</code> gate checks. <code>0x100000..0x100004</code> (the <code>&quot;RESV&quot;</code> word)
+is not reachable.</p>
+<p>Emulation evidence: read window 1 returned <code>0x100004..0x10002c</code>, read window 0
+returned <code>0x100030..0x100040</code>, write window 1 placed 16 bytes at <code>0x100020</code> and
+4 bytes at <code>0x100008</code> with read-back identical, and the three error codes were
+reproduced for out-of-range offset/length/overflow.</p>
+<h3 id="s07-3-2-what-is-in-the-window-code-static-code">3.2 What is in the window <code>[STATIC]</code></h3>
+<table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x100000</code></td>
+<td><code>&quot;RESV&quot;</code> (<code>0x56534552</code>) marker; written by boot init, not DA-reachable</td>
+</tr>
+<tr>
+<td><code>0x100004..0x100008</code></td>
+<td>no other ROM literal reads this word; usable as a canary</td>
+</tr>
+<tr>
+<td><code>0x100008</code></td>
+<td>mask word read by <code>0x11366</code> (chunk type <code>0x11</code> auth): required bits <code>0x42000002</code></td>
+</tr>
+<tr>
+<td><code>0x10000c..0x100020</code></td>
+<td>no other ROM literal references found</td>
+</tr>
+<tr>
+<td><code>0x100020..0x100030</code></td>
+<td>16-byte magic consumed by <code>0x7a8a</code>: words <code>0x4624c527, 0xcca83cbd, 0x6c2f2ba2, 0xc0a0ce90</code></td>
+</tr>
+<tr>
+<td><code>0x100030..0x100040</code></td>
+<td>zeroed by boot init <code>0xe110</code> on every boot</td>
+</tr>
+</tbody>
+</table>
+<p>Literal-pool scan: the only ROM literals in <code>0x100004..0x100040</code> are
+<code>0x100030</code> (at <code>0x7c7c</code>, <code>0xe1c8</code>, <code>0xfa0c</code>, <code>0x159a4/0x159a8</code>).</p>
+<h3 id="s07-3-3-boot-init-code-0xe110-code-and-persistence-code-static-code-code-emu-code">3.3 Boot init <code>0xe110</code> and persistence <code>[STATIC]</code> <code>[EMU]</code></h3>
+<p><code>0xe110</code> reads 4 bytes at <code>0x100000</code>; if they are not <code>0x56534552</code> it clears
+<code>0x100000..0x100030</code> and writes <code>&quot;RESV&quot;</code> there; it then always clears
+<code>0x100030..0x100040</code>, and calls <code>0xe1d4</code> to set the policy table pointer
+<code>0x102d58 = 0x15a28</code> and count <code>0x102d5c = 0xa</code>.</p>
+<p>Consequence (verified in emulation, <code>b45.py</code>): on any boot after the first,
+<code>&quot;RESV&quot;</code> is present, so a warm reset does <strong>not</strong> wipe <code>0x100004..0x100030</code>.
+Pre-SLA DA writes to the magic and mask therefore survive a reset and are seen by
+the next BROM boot before the protocol loop.</p>
+<h3 id="s07-3-4-code-0x7a8a-code-code-0x7af0-code-magic-path-code-static-code-code-emu-code">3.4 <code>0x7a8a</code> / <code>0x7af0</code> magic path <code>[STATIC]</code> <code>[EMU]</code></h3>
+<p><code>0x7a8a</code>:</p>
+<ol>
+<li><code>0x8076()</code> = eFuse <code>0x11c10060</code> bit 11.</li>
+<li>If bit clear: return 1 immediately, without touching the magic.</li>
+<li>If bit set: check state byte <code>[0x102ced]</code>; if 0, compare <code>0x100020..0x10002c</code>
+to the four constants.
+<ul>
+<li>match: zero the 16 bytes, set <code>0x102ced = 1</code>, return 1</li>
+<li>mismatch: set <code>0x102ced = 2</code>, return 0</li>
+</ul>
+</li>
+<li>Returns 1 only when state is 1.</li>
+</ol>
+<p>Call chain (<code>0x7af0</code> runs during scan+verify, before the protocol loop):
+<code>0xe89c</code> -&gt; <code>0x11a9e</code> -&gt; <code>0x11ac2</code> -&gt; <code>0x117bc</code> -&gt; <code>0x1198e</code> -&gt; <code>0x7c5e</code>
+(thunk: <code>[[0x14b1c]+0x1c]</code>; the init block copied to <code>0x102c00</code> holds the
+pointer table at <code>0x102cc4</code>, entry <code>0x1c</code> = <code>0x102ce0</code> = <code>0x7af1</code>) -&gt; <code>0x7af0</code>.</p>
+<p><code>0x7af0</code> stores <code>fp = 0x7a8a()</code>, and with <code>fp != 0</code> sets <code>r8 = 1</code> (paths at
+<code>0x7bb0</code>, <code>0x7bbc</code>), then calls <code>0x79a8(r8, r6)</code>. <code>0x79a8</code> sets
+<code>[0x102cec] = 1</code>, <code>[0x102cf0] = r6</code>, and (when <code>0x80ec()</code>/<code>0x5b12()</code> allow)
+calls <code>0x7734</code> which ORs bits <code>0x140</code> and <code>0x20</code> into <code>0x1000a0d8</code>; the
+alternative arms (<code>0x778c</code>, <code>0x14544</code>) are ARM-mode routines. The exact
+user-visible effect of those config-bit writes is not characterised.</p>
+<p>Emulation (<code>b45.py</code>, <code>b51.py</code>):</p>
+<ul>
+<li>eFuse bit 11 clear, with or without magic -&gt; <code>0x7a8a</code> returns 1 and leaves the
+magic untouched.</li>
+<li>eFuse bit 11 set, no magic -&gt; returns 0.</li>
+<li>eFuse bit 11 set, magic present -&gt; returns 1, zeroes the magic, sets
+<code>0x102ced = 1</code>; a second call returns 1 from the state byte.</li>
+</ul>
+<h3 id="s07-3-5-mask-word-code-0x100008-code-and-code-0x11366-code-code-static-code">3.5 Mask word <code>0x100008</code> and <code>0x11366</code> <code>[STATIC]</code></h3>
+<p><code>0x11366</code> (chunk type <code>0x11</code> auth) is called from <code>0x1165c</code> only when
+<code>0x8100()</code> (eFuse <code>0x11c10060</code> bit 16) is set. Inside:</p>
+<ul>
+<li><code>r6 = 0x100008</code> (the DA-writable mask word).</li>
+<li>If <code>[0x102dcc] != 0x25252525</code> the function skips the mask test and returns 0.</li>
+<li>Otherwise: if the parsed chunk has flag bit 0 it requires <code>0x42000002 &amp; ~[0x10214050] == 0</code>;
+if flag bit 1 it requires <code>0x42000002 &amp; ~[0x100008] == 0</code> (the DA-writable mask word);
+if neither branch matched it returns <code>0x7072</code> (<code>0x8040</code> for a parse error, <code>0x7073</code> on
+token mismatch).</li>
+<li>On a mask match it compares 32 bytes at the chunk against the token at
+<code>0x1033e4</code> (the chunk pointer +0x10), i.e. <code>0x1033e4</code>/<code>0x1033d4</code> area.</li>
+</ul>
+<p><code>0x102dcc</code> is the boot-mode word set at boot by <code>0x11f7c</code> from
+<code>[0x1000a000] &amp; 0xf</code> (confirmed by disassembly and by <code>b68.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th><code>[0x1000a000] &amp; 0xf</code></th>
+<th>value written to <code>0x102dcc</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>0x16161616</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0x25252525</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0x46464646</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0x3a3a3a3a</code></td>
+</tr>
+<tr>
+<td>other</td>
+<td><code>0x56565656</code></td>
+</tr>
+</tbody>
+</table>
+<p>The same <code>0x25252525</code> value gates the engineering branches in <code>0x11366</code>,
+<code>0x1126c</code>, <code>0x1102c</code>, <code>0x746c</code>; <code>0x1000a000</code> itself is not host-writable pre-SLA.
+So the DA mask write only matters when the device boots in mode 2 and the
+relevant eFuse bit is set.</p>
+<h3 id="s07-3-6-warm-reset-via-the-pre-sla-writable-rgu-wdt-block-code-static-code-code-emu-code">3.6 Warm reset via the pre-SLA-writable RGU/WDT block <code>[STATIC]</code> <code>[EMU]</code></h3>
+<p>Policy check in emulation (<code>b63.py</code>) with the real policy table:</p>
+<table>
+<thead>
+<tr>
+<th>0xD4 write target</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x100004</code>, <code>0x100008</code>, <code>0x100020</code>, <code>0x100030</code></td>
+<td>denied <code>0x1d02</code> (only <code>0xDA</code> reaches SRAM)</td>
+</tr>
+<tr>
+<td><code>0x10007000</code> (RGU/WDT), <code>0x10007014</code></td>
+<td>allowed (status <code>0x0001</code>)</td>
+</tr>
+<tr>
+<td><code>0x1001a080</code> (<code>security_ao</code>)</td>
+<td>allowed</td>
+</tr>
+<tr>
+<td><code>0x102ddc</code> (SLA flag)</td>
+<td>denied <code>0x1d02</code></td>
+</tr>
+<tr>
+<td><code>0xD1</code> read of <code>0x100008</code>/<code>0x100020</code>/<code>0x1000a000</code></td>
+<td>denied <code>0x1d08</code></td>
+</tr>
+<tr>
+<td><code>0xD1</code> read of <code>0x10007000</code>, eFuse <code>0x11c10060</code></td>
+<td>allowed (status <code>0x0000</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>ROM reset writes to <code>0x10007000</code> (<code>[STATIC]</code>, <code>b64.py</code>):</p>
+<ul>
+<li><code>0xbfc8</code>: <code>[+4] = 8 | (x&lt;&lt;5)</code>, <code>[+8] = 0x1971</code>, <code>[+0] = 0x22000005</code></li>
+<li><code>0xbfa8</code>: if <code>r0 != 0</code>: <code>[+0x10] = r0|0x66000000</code>; then <code>[+0] = (old &amp; ~8) | 0x22000000</code>; <code>[+0x14] = 0x1209</code></li>
+<li><code>0xbff2</code>: <code>[+8] = 0x1971</code></li>
+<li><code>0xbffc</code>: <code>[+0xa4] |= 0x66000001</code></li>
+</ul>
+<p><code>brom_da_test.py</code> uses <code>[+0] = 0x22000005</code> then <code>[+0x14] = 0x1209</code> (<code>--style rgu</code>)
+or <code>[+8] = 0x1971</code>, <code>[+0] = 0x22000014</code>, <code>[+0x14] = 0x1209</code> (<code>--style full</code>).
+The old BROM payload reference (<code>research/reference/bypass_payloads/generic_reboot.c</code>)
+uses the same writes: <code>wdt[8/4] = 0x1971; wdt[0/4] = 0x22000014; wdt[0x14/4] = 0x1209</code>.</p>
+<h2 id="s07-4-consolidated-verdict-for-the-new-lead">4. Consolidated verdict for the new lead</h2>
+<ul>
+<li><strong>Confirmed (static + emulation):</strong> <code>0xDA</code> is reachable pre-SLA and reads/writes
+SRAM <code>0x100004..0x100040</code>; the 16-byte magic at <code>0x100020</code> and the mask at
+<code>0x100008</code> are in that window; boot init preserves them across a warm reset
+once <code>&quot;RESV&quot;</code> is set; the next boot's scan+verify calls <code>0x7a8a</code>/<code>0x7af0</code>
+before the protocol loop; <code>0x7a8a</code> consumes the magic and returns 1 when
+eFuse <code>0x11c10060</code> bit 11 is set; the write also sets the <code>0xD6</code> write-seen
+flag, which is harmless on its own (it only makes <code>0xD6</code> stricter).</li>
+<li><strong>Not yet shown:</strong> silicon SRAM retention across the reset, the actual eFuse
+bits (<code>0x11c10060</code> bits 11 and 16, <code>0x11c10130</code> bit 16), the boot mode
+(<code>[0x1000a000] &amp; 0xf == 2</code>), and whether the <code>0x79a8</code> -&gt; <code>0x7734</code> config-bit
+writes have a security-relevant effect.</li>
+<li><strong>Grading:</strong> a pre-SLA state-write into the block consumed by boot-time
+checks. It is <strong>not</strong> a demonstrated SLA bypass or code-write primitive; it is
+the first lead in the re-investigation that changes persistent state reachable
+by the next boot, so it is the top hardware-test candidate.</li>
+</ul>
+<h2 id="s07-5-hardware-test-code-brom-da-test-py-code">5. Hardware test: <code>brom_da_test.py</code></h2>
+<p>New script in the repo root, next to <code>brom_d6_test.py</code> (it imports the transport
+classes from it). Same transports: pyusb <code>0e8d:0003</code> (auto-detect, 20 ms poll) or
+MediaTek/VCOM serial with <code>--port COM7</code> / <code>--port /dev/ttyACM0</code>, <code>--libusb &lt;dll&gt;</code>
+on Windows. Use a fresh BROM session (power off, hold vol+/vol-, plug USB).</p>
+<pre><code>python brom_da_test.py read      # dump both DA windows, read-only
+python brom_da_test.py write     # write canary 0x100004 + mask 0x100008, read back
+python brom_da_test.py write --magic   # also write the 16-byte magic 0x100020
+python brom_da_test.py persist   # canary+mask, warm reset, re-read
+python brom_da_test.py magic     # canary+mask+magic, warm reset, re-read
+python brom_da_test.py reset     # only the warm reset
+python brom_da_test.py check     # read only, for after a manual replug
+</code></pre>
+<p>Useful flags: <code>--wait &lt;seconds&gt;</code> (default 30; how long to wait for BROM after the
+reset), <code>--canary 0xA5A55A5A</code>, <code>--mask 0x42000002</code> (<code>0</code> skips the mask write),
+<code>--style rgu|full</code> (reset write sequence), <code>--no-wait</code>.</p>
+<p>For <code>persist</code> / <code>magic</code> / <code>reset</code>, keep the BROM key combination held while the
+device resets so it re-enters BROM. The script waits for <code>0e8d:0003</code> again; if it
+does not come back, replug holding the keys and run <code>check</code>.</p>
+<p>Interpretation of the <code>magic</code> run (after warm reset):</p>
+<table>
+<thead>
+<tr>
+<th>Observation after reset</th>
+<th>Conclusion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>canary intact, magic now zeroes</td>
+<td><code>0x7a8a</code> ran and consumed the magic: eFuse bit 11 set, <code>fp=1</code>, <code>0x7af0</code> path taken (<code>0x102ced=1</code>)</td>
+</tr>
+<tr>
+<td>canary intact, magic still present</td>
+<td><code>0x7a8a</code> returned 1 without consuming: eFuse bit 11 clear (or <code>0x7af0</code> did not run)</td>
+</tr>
+<tr>
+<td>canary zeroed</td>
+<td>SRAM did not survive the warm reset; inconclusive</td>
+</tr>
+<tr>
+<td>no BROM after reset</td>
+<td>hold keys through reset / replug and run <code>check</code></td>
+</tr>
+</tbody>
+</table>
+<p>Notes:</p>
+<ul>
+<li>Only volatile BROM SRAM is written; nothing touches flash or eFuse. Power off
+(or remove power) to discard.</li>
+<li><code>0xDA</code> writes set <code>0x102e0e</code> in the session; <code>0xD6</code> after a <code>0xDA</code> write will
+return <code>0x1d0d</code> (SLA enforced). That is expected.</li>
+<li><code>write</code> / <code>persist</code> without <code>--magic</code> do not trigger the <code>0x7a8a</code> magic path.
+<code>magic</code> does; the side effect of the <code>0x7af0</code> -&gt; <code>0x79a8</code> -&gt; <code>0x7734</code> config-bit
+writes is not fully known, so run <code>magic</code> only when testing that path.</li>
+<li>Protocol selftest: <code>research/scripts/bootrom/reinvestigation/b80.py</code> drives the
+script's exact wire functions against the real ROM bytes under Unicorn and
+checks read, write read-back and the three error codes.</li>
+<li>Emulation outputs: <code>research/outputs/reinvestigation/</code>.</li>
+</ul>
+<h2 id="s07-6-artifacts-added-in-this-pass">6. Artifacts added in this pass</h2>
+<ul>
+<li><code>brom_da_test.py</code> (repo root) - the hardware tool above.</li>
+<li><code>research/scripts/bootrom/reinvestigation/</code> - all scratch scripts <code>b01..b82</code>
+(named <code>b1.py</code>..<code>b82.py</code>), <code>audit1..10.py</code>, <code>fuzz1..5.py</code>, <code>patch.py</code>, with a
+<code>README.md</code> index.</li>
+<li><code>research/outputs/reinvestigation/</code> - saved outputs for the emulation runs.</li>
+<li><code>research/scripts/bootrom/reinvestigation/b80.py</code> - DA protocol selftest.</li>
+<li>This file; additive notes in <code>README.md</code>, <code>docs/mtk-v6-report/README.md</code>,
+<code>research/README.md</code> and entries in <code>research/MANIFEST.sha256</code>.</li>
+</ul>
+<h2 id="s07-7-correction-2026-12-27-section-09">7. Correction (2026-12-27, section 09)</h2>
+<p>The round-4 re-test of the <code>0xE0</code> policy-package path is documented in
+<code>09-certificate-and-sla-verification-chain.md</code> section 7. The earlier emulation
+claim that a forged subtype-7 policy package reached SLA-not-required was a
+harness artifact: the crypto context at <code>0x105c3c</code> was seeded with a wrong
+length (<code>ctx+4</code> is <code>0x100</code>, not a key pointer) and the hardware RSA engine at
+<code>0xc168</code> was faked, corrupting control flow so the failure <code>memset</code> of
+<code>0x103080..0x1030af</code> never ran. With the real context the handler rejects the
+package; the <code>0xE0</code>/<code>0xE8</code> wrapper is also SLA-gated (<code>0x1d0d</code>). No BROM SLA
+bypass exists.</p>
+
+</section>
+<section class="doc" id="s08">
+<p class="doclabel">08 — Retail ROM packages, eFuse image and factory preloader (2026-12-27)</p>
+<p>Two full firmware packages supplied by the owner were analysed to see whether the
+retail images contain anything that helps pass, ignore or disable BROM SLA.</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Source</th>
+<th style="text-align:right">Size</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Production ROM (7z)</td>
+<td><code>drive.google.com/file/d/147VHYxQnYtDnuQtyI3GtMamtkZYt1lI1</code></td>
+<td style="text-align:right">4,490,447,453</td>
+<td><code>1b133537a675c3c10cbe1cfb52be86e3d708cbfaa80b7efe83d93c9811a0c692</code></td>
+</tr>
+<tr>
+<td>Factory engineering ROM (RAR v5)</td>
+<td><code>drive.google.com/file/d/1A1C-LhhjImGqqGzsmtvRGyzQw8I9KfOr</code></td>
+<td style="text-align:right">1,306,185,359</td>
+<td><code>7a7049371d424a1d7d9f4df6fc97290ec59bfbe83079828a0f91d785ff79a12d</code></td>
+</tr>
+</tbody>
+</table>
+<p>Production build metadata (<code>misc.production.txt</code>): <code>device=rock</code>,
+<code>build_number=V816.0.7.0.ULUIDXM</code>, <code>userdata_version=20241021.0000.00</code>,
+<code>mi_os_build_version=OS1.0.7.0.ULUIDXM</code>. Factory build metadata
+(<code>misc.factory.txt</code>): <code>build_number=FACTORY-ROCK-0817</code>,
+<code>userdata_version=20220817.0000.00</code>.</p>
+<h2 id="s08-relation-to-the-already-analysed-artifacts-file">Relation to the already-analysed artifacts  [FILE]</h2>
+<ul>
+<li><code>auth_sv5.auth</code> in the production package is byte-identical to the owner's
+upload and the BROM capture blob (<code>f75f4387...1f6c34</code>).</li>
+<li><code>download_agent/DA_BR.bin</code> is byte-identical to the owner's upload
+(<code>9fbe2e9a...8ef3f3</code>).</li>
+<li>The factory preloader in the engineering ROM is byte-identical to the uploaded
+factory preloader (<code>b28232a1...f78512</code>, 392,904 bytes).</li>
+<li>The production preloader in the ROM is 382,664 bytes and differs from the
+uploaded production preloader (<code>e533d127...7f58</code>) in only 295 bytes:
+a version string at <code>0x4d018</code> (<code>03.6...</code> → <code>10.1...</code>) and a 281-byte
+signature block at <code>0x5d5a8..0x5d6c8</code>. Code is the same.</li>
+<li>All other extracted images (<code>lk</code>, <code>tee</code>, <code>gz</code>, <code>md1img</code>, <code>dpm</code>, <code>rescue</code>,
+<code>scp</code>, <code>sspm</code>, <code>mcupm</code>, <code>spmfw</code>, <code>vbmeta</code>) differ between the two packages
+(separate builds); <code>oem_misc1.img</code> is identical.</li>
+</ul>
+<p>Archived evidence (small files only; the 4.5 GB and 1.3 GB archives themselves
+are not committed): <code>research/inputs/rom-packages/</code>. That folder also contains
+<code>sha256.production-extracted.txt</code> and <code>sha256.factory-extracted.txt</code> with hashes
+for every extracted image.</p>
+<h2 id="s08-the-code-efuse-code-flash-partition-file">The <code>efuse</code> flash partition  [FILE]</h2>
+<p><code>MT6789_Android_scatter.txt</code> lists partition <code>efuse</code> (SYS39, <code>0x36c00000</code>,
+<code>NORMAL_ROM</code>, <code>file_name: efuse.img</code>, <code>is_download: true</code>). Both packages ship a
+512-byte <code>efuse.img</code>.</p>
+<p>Layout of <code>efuse.img</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Offset</th>
+<th style="text-align:right">Bytes</th>
+<th>Production</th>
+<th>Factory</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00</code></td>
+<td style="text-align:right">8</td>
+<td><code>87654321abcdef90</code></td>
+<td><code>f6e2b190c9a8d573</code></td>
+<td>magic checked by preloader (&quot;efuse image magic key is incorrect!&quot;)</td>
+</tr>
+<tr>
+<td><code>0x1c</code></td>
+<td style="text-align:right">32</td>
+<td><code>d1d93cd4...efc6c691</code></td>
+<td>identical</td>
+<td>only 32-byte blob in the image</td>
+</tr>
+<tr>
+<td><code>0x70</code></td>
+<td style="text-align:right">1</td>
+<td><code>0x4e</code></td>
+<td>identical</td>
+<td>config data byte</td>
+</tr>
+<tr>
+<td><code>0x90</code></td>
+<td style="text-align:right">1</td>
+<td><code>0x05</code></td>
+<td>identical</td>
+<td>config data byte</td>
+</tr>
+<tr>
+<td><code>0x1e0</code></td>
+<td style="text-align:right">32</td>
+<td><code>2d2d18e8...712ac077</code></td>
+<td><code>05f0d1f3...5afb82a</code></td>
+<td>footer = SHA-256 of bytes <code>0x000..0x1e0</code> (recomputed and verified)</td>
+</tr>
+</tbody>
+</table>
+<p><code>efuse.img</code> SHA-256: production <code>5e97c4a01ac2056a636e33b68dc07b8bed72d0629637973f5d60b41d5c14af30</code>,
+factory <code>ace0a99bd248ed62d2a2084c6e41185f9d4699b463c4d7995f0aaac9511304af</code>.
+Only bytes <code>0x00..0x07</code> (magic) and the footer hash differ between the two
+files; the body (<code>0x08..0x1df</code>, including the 32-byte <code>0x1c</code> value) is identical.</p>
+<p>The 32-byte value at <code>0x1c</code> is confirmed as the <code>sbc_pub_key_hash</code> anchor
+(<code>09</code> section 1): it is byte-identical to <code>SHA-256</code> of the 0x20c-byte key block
+at <code>auth_sv5.auth+0x174</code> (and <code>+0x380</code>, the stock SLA key block), and the ROM
+compares key-block hashes against it via <code>0x7fe2</code> (copying eight words from
+<code>0x11c10090..0x11c100af</code>) and <code>0x5c2e</code>. It does <strong>not</strong> match <code>SHA-256</code> of any
+256-byte block in the production preloader and does not match any of the 180
+key hex blobs in mtkclient's <code>sla_keys.py</code> [FILE]. The preloader string
+<code>[EFUSE] sbc_pub_key_hash[%d] = %x</code> / <code>sbc_key_hash is correct</code> refers to the
+same field.</p>
+<h2 id="s08-preloader-efuse-blow-flow-file-static-strings">Preloader eFuse-blow flow  [FILE][STATIC strings]</h2>
+<p>The production preloader contains a full <code>da_efuse_blow</code> / <code>efuse_blow_all</code>
+implementation, including:</p>
+<ul>
+<li>image checks: magic key, footer image hash, config data;</li>
+<li>fuse field list printed before blowing: <code>sbc_en</code>, <code>daa_en</code>, <code>sla_en</code>,
+<code>jtag_dis</code>, <code>Enable_SW_JTAG_CON</code>, <code>Disable_Rom_Cmd</code>, <code>md1_sbc_en</code>,
+<code>c2k_sbc_en</code>, <code>sbc_pub_key_hash[%d]</code>, and lock bits <code>sec_ctrl_lock</code>,
+<code>sbc_pubk_hash_lock</code>;</li>
+<li>guard <code>[EFUSE] Error: SBC &amp; DAA &amp; (EN_JTAG_CON or Dis_JTAG) should be 1, forbidden blow</code>;</li>
+<li>storage helpers <code>efuse_storage_read in efuse_part_start_offset=%d</code>,
+<code>efuse_secure_read in efuse_part_start_offset=%d</code>, <code>call blkdev_read</code>;</li>
+<li>blow status markings <code>S_EFUSE_MARK_RUNTIME_BYPASS</code>, <code>S_EFUSE_MARK_SKIP</code>,
+log partition writing, result verification, and <code>Trigger HW reset after blow</code>.</li>
+</ul>
+<p>Security relevance:</p>
+<ul>
+<li>This code is part of the preloader/DA download flow. It runs only after the
+preloader has been reached (i.e. after BROM DAA + SLA on a locked device, or
+via the factory USBDL preloader), and it is a <strong>write-only fuse programmer</strong>
+with a hardware reset at the end. It cannot clear or alter already-blown
+fuses.</li>
+<li>The BROM itself reads fuse bits from the hardware eFuse controller
+(<code>0x11c10000</code> region, SLA-enable bit3 of <code>0x11c10060</code>, see section 02). The
+UFS <code>efuse</code> partition is read by the preloader via <code>blkdev_read</code>, not by BROM.
+Flashing a different <code>efuse.img</code> therefore does not affect the BROM SLA gate.</li>
+<li><code>Disable_Rom_Cmd</code> exists in this fuse map and the preloader has the string
+<code>[%s] BR cmd is disabled</code>; it is a hardening fuse that narrows BROM command
+availability, not a way to bypass authentication.</li>
+</ul>
+<h2 id="s08-other-package-contents-checked">Other package contents checked</h2>
+<ul>
+<li><code>md1img.img</code> (52,428,800 B in both): modem image, differs per build. Grep for
+<code>usbdl</code>, <code>sla_en</code>, <code>daa_en</code>, <code>sbc_pub</code>, <code>efuse_storage</code> found no matches.</li>
+<li><code>pi_img.img</code> (16,336 B production / 12,720 B factory): contains two small
+self-signed X.509 certificates (<code>cert1</code> / <code>cert2</code>, subject
+<code>AU / Some-State / Mediatek</code>, validity 2015–2035, RSA-1024-like, embedded key
+material) and repeated <code>pi_img</code> markers. Looks like a provisioning/test image
+shipped in both builds; no relation to SLA found.</li>
+<li><code>oem_misc1.img</code>: identical between packages; no security-relevant strings.</li>
+<li><code>fw_checklist.bin</code> (factory): ASCII list of SK hynix / YMTC flash part names.</li>
+<li><code>anti_version.txt</code> (factory): <code>1</code>.</li>
+<li><code>provision.xml</code> (both): identical provisioning table.</li>
+</ul>
+<h2 id="s08-verdict">Verdict</h2>
+<p>The ROM packages add useful ground truth — the exact fuse field map, the
+<code>efuse.img</code> format and its self-hash, the <code>sbc_pub_key_hash</code> value, and the
+confirmation that the captures' DA/auth come from this stock firmware set — but
+they do <strong>not</strong> provide a BROM SLA bypass, a way to ignore the SLA fuse, or a
+signed object usable to pass the SLA challenge without the vendor key. The
+<code>da_efuse_blow</code> code is reachable only from an already-running preloader/DA and
+only blows fuses.</p>
+<p>The only remaining BROM-SLA lead is the <code>0xE0</code> policy-package path from the
+previous pass (<code>07-reinvestigation-addendum.md</code> and the <code>0xE0</code>/<code>0xE8</code> section of
+<code>04-findings-and-verdicts.md</code>): the package verifier's structural gap reached
+<code>SLA-not-required</code> in emulation, but the PSS signature verdict was manufactured
+by the harness's fake crypto engine. Settling it requires either a real-modexp
+hook in the Unicorn harness or a hardware <code>0xE0</code> upload test on the device.</p>
+
+</section>
+<section class="doc" id="s09">
+<p class="doclabel">09 — Certificate verification and SLA chain (compiled knowledge, 2026-12-27)</p>
+<p>This section compiles every certificate/authentication finding from the earlier
+rounds that until now lived only in scratch scripts and chat notes, corrects
+three statements in sections 02/03/04/07, and records the re-test of the
+<code>0xE0</code> policy-package lead. All addresses are in the 128 KiB BootROM image
+(sha256 <code>fa847757...f27b687</code>) mapped at <code>0x0</code> (Thumb), with SRAM at <code>0x100000</code>
+and peripherals at <code>0x11000000</code>/<code>0x11c10000</code>.</p>
+<p><strong>Verdict:</strong> the verification chain is layered in a way that closes every
+bypass tried so far. No BROM SLA bypass exists. The <code>0xE0</code> policy package can
+set the word that makes <code>0x5b54</code> (&quot;SLA required?&quot;) return 0, but the package
+must still pass <code>0x8f2a</code> -&gt; <code>0x82c6</code>/<code>0x8768</code> with a key block that matches
+either the fused key hash or a fused OTP key slot, and the signature is
+checked by the hardware RSA engine. The previous round's
+&quot;E0 reaches SLA-not-required&quot; result was an emulation artifact (wrong context
+seed plus a faked hardware engine); re-tested with the real context the handler
+fails and the state block is cleared.</p>
+<h2 id="s09-1-artifacts-and-the-efuse-anchor-file-static">1. Artifacts and the eFuse anchor [FILE][STATIC]</h2>
+<p><code>auth_sv5.auth</code> (2256 B = <code>0x8d0</code>, sha256 <code>f75f4387...1f6c34</code>) is the E2 payload
+captured on the wire and identical to the retail ROM copy.</p>
+<table>
+<thead>
+<tr>
+<th>Offset in <code>auth_sv5.auth</code></th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x000</code></td>
+<td>root TLV chunk 0 (<code>MMM\x01</code>; for E2 the selector byte at <code>+0x1b</code> must be <code>2</code>)</td>
+</tr>
+<tr>
+<td><code>0x08</code>..<code>0xac</code></td>
+<td>key material / certificate body of the outer package</td>
+</tr>
+<tr>
+<td><code>0x174</code></td>
+<td><strong>key block 1</strong>: <code>0x20c</code>-byte keyblock, header <code>03 00 00 00 00 01 00 00 ...</code> (the E2 subheader's TLV id-5 block)</td>
+</tr>
+<tr>
+<td><code>0x380</code></td>
+<td><strong>key block 2</strong>: second copy of the same <code>0x20c</code>-byte key block at the end of the E2 subheader; this is the modulus block E3 signs against</td>
+</tr>
+<tr>
+<td><code>0x4c4</code></td>
+<td>the 2048-bit RSA modulus visible from the wire (matches key block 2's modulus field)</td>
+</tr>
+</tbody>
+</table>
+<p>Two facts tie this to hardware fuses:</p>
+<ol>
+<li><code>SHA-256(key block 1)</code> (the full <code>0x20c</code>-byte block at <code>auth_sv5.auth+0x174</code>)
+equals
+<code>d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691</code>,
+which is byte-identical to <code>efuse.production.img[0x1c:0x3c]</code> and
+<code>efuse.factory.img[0x1c:0x3c]</code>. This resolves the &quot;likely
+<code>sbc_pub_key_hash</code>&quot; note in section 08: the 32-byte field <strong>is</strong> the
+anchor for the SLA key block.</li>
+<li>The ROM reads the anchor from the fuse controller: <code>0x7fe2(dst)</code> copies
+eight 32-bit words from <code>0x11c10090..0x11c100af</code> (the <code>sbc_pub_key_hash</code>
+fuse bank). <code>0x5c2e</code> hashes the candidate key block (<code>0x5bee</code>) and compares
+the digest against those eight words (<code>0x7424</code>, 32 bytes).</li>
+</ol>
+<h3 id="s09-fuse-bits-used-by-the-verification-path-static">Fuse bits used by the verification path [STATIC]</h3>
+<table>
+<thead>
+<tr>
+<th>Fuse word</th>
+<th>Bit</th>
+<th>Used by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x11c10060</code></td>
+<td>3</td>
+<td><code>0x7fb0</code> -&gt; <code>0x5b54</code></td>
+<td>SLA enable (1 = SLA required)</td>
+</tr>
+<tr>
+<td><code>0x11c10060</code></td>
+<td>7</td>
+<td><code>0x801a</code>/<code>0x801e</code></td>
+<td>force alternate key-hash-table check (<code>0x6fe8</code>) instead of the fused hash compare</td>
+</tr>
+<tr>
+<td><code>0x11c10060</code></td>
+<td>11</td>
+<td><code>0x7a8a</code></td>
+<td>boot-mode magic consumption (section 07)</td>
+</tr>
+<tr>
+<td><code>0x11c10060</code></td>
+<td>13</td>
+<td><code>0x80ca</code> (via <code>0x81ee</code>)</td>
+<td>force the alternate 32-byte hash descriptor (<code>0x15944</code>)</td>
+</tr>
+<tr>
+<td><code>0x11c10060</code></td>
+<td>14</td>
+<td><code>0x8258</code></td>
+<td>key-descriptor selection for asymmetric key index</td>
+</tr>
+<tr>
+<td><code>0x11c10060</code></td>
+<td>15</td>
+<td><code>0x81ee</code> / <code>0x8258</code></td>
+<td>same as bit 13 for hash; selects software RSA descriptor (<code>0x15814</code>)</td>
+</tr>
+<tr>
+<td><code>0x11c10060</code></td>
+<td>17</td>
+<td><code>0x8044</code>/<code>0x5f42</code></td>
+<td>reject <code>subhdr+0x40</code> bit7 (keyblock flag) with error <code>0x707b</code></td>
+</tr>
+<tr>
+<td><code>0x11c10120</code></td>
+<td>2</td>
+<td><code>0x801a</code></td>
+<td>alternative key-hash-table enable (ORed with <code>0x11c10060</code> bit7)</td>
+</tr>
+<tr>
+<td><code>0x11c10130</code></td>
+<td>4</td>
+<td><code>0x80ca</code></td>
+<td>force alternate hash descriptor (ORed with bit13 of <code>0x11c10060</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The descriptors: <code>0x81ee</code> returns the hash descriptor (either <code>0x15828</code>,
+SHA-256 with the <code>0x428a2f98</code> constant, or <code>0x15944</code>, an alternate 32-byte
+descriptor). <code>0x823c</code> returns the digest length (<code>0x20</code> for both). The
+key-descriptor table is selected by <code>0x8254</code> (index 0 -&gt; <code>0x157e8</code>) and
+<code>0x8258(idx)</code> with <code>idx = arg &amp; 7</code>:</p>
+<pre><code>idx 0                      -&gt; 0x157e8 (software helper descriptor)
+idx 1..7, idx &amp; 1 == 0     -&gt; 0x8278 path
+idx &amp; 1 == 1 and fuse bit14 -&gt; 0x8278 path
+idx &amp; 1 == 1 and fuse bit15 -&gt; 0x8278 path
+otherwise                  -&gt; 0x15800 (hardware RSA descriptor)
+at 0x8278: idx &amp; 2 == 0    -&gt; 0x157e8
+           idx &amp; 2 != 0    -&gt; 0x15814 (software RSA descriptor)
+</code></pre>
+<p>The stock auth block has <code>subhdr+0x28 = 0xc2626000</code>, so the nested key
+selector is <code>(0xc2626000 &gt;&gt; 12) &amp; 0xf = 6</code>, and the E3 path uses <code>0x8258(6)</code>.</p>
+<h2 id="s09-2-boot-time-crypto-context-and-shared-structures-static-emu">2. Boot-time crypto context and shared structures [STATIC][EMU]</h2>
+<p>Boot init <code>0x5dd4</code> calls <code>0x814c(0x105c3c, 0x106aac, 0x100, 0xfbd, 0x1005)</code>,
+which writes the crypto context at <code>0x105c3c</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ctx+0</code> (<code>0x105c3c</code>)</td>
+<td><code>0x106aac</code></td>
+<td>0x100-byte work buffer for the digest/decrypted block</td>
+</tr>
+<tr>
+<td><code>ctx+4</code> (<code>0x105c40</code>)</td>
+<td><code>0x100</code></td>
+<td><strong>length</strong>, not a key pointer (this was the wrong seed in the old harness)</td>
+</tr>
+<tr>
+<td><code>ctx+8</code> (<code>0x105c44</code>)</td>
+<td><code>0xfbd</code></td>
+<td>callback 1 (hash/verify helper)</td>
+</tr>
+<tr>
+<td><code>ctx+c</code> (<code>0x105c48</code>)</td>
+<td><code>0x1005</code></td>
+<td>callback 2</td>
+</tr>
+</tbody>
+</table>
+<p>Other shared state:</p>
+<table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x105c4c</code></td>
+<td>key buffer pointer (<code>keybuf</code>) passed next to the context</td>
+</tr>
+<tr>
+<td><code>0x106aac</code></td>
+<td>256-byte work/digest buffer</td>
+</tr>
+<tr>
+<td><code>0x102cf4</code></td>
+<td>verify sentinel: <code>0x55665566</code> at entry, <code>0x66556655</code> only after a successful verify</td>
+</tr>
+<tr>
+<td><code>0x102c6c</code></td>
+<td>authentication session struct (below)</td>
+</tr>
+<tr>
+<td><code>0x103080..0x1030af</code></td>
+<td>verified-policy state block (below)</td>
+</tr>
+<tr>
+<td><code>0x102ddc</code></td>
+<td>SLA-passed byte (set only by E3 success)</td>
+</tr>
+<tr>
+<td><code>0x102dd8</code></td>
+<td>status word returned by <code>0xE8</code></td>
+</tr>
+<tr>
+<td><code>0x102e0e / 0x102e0f / 0x102e10 / 0x102e11</code></td>
+<td>one-shot bytes: write-seen, E0/E8, E2, E3</td>
+</tr>
+<tr>
+<td><code>0x102dd4</code></td>
+<td>hardware register read by <code>0xD6</code></td>
+</tr>
+<tr>
+<td><code>0x104258</code></td>
+<td>pair magic set on <code>0x63d4</code> success</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s09-code-0x102c6c-code-session-struct-written-by-e2-code-0x66e6-code"><code>0x102c6c</code> session struct (written by E2 <code>0x66e6</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Address</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+0</code></td>
+<td><code>0x102c6c</code></td>
+<td>session base word</td>
+</tr>
+<tr>
+<td><code>+4</code></td>
+<td><code>0x102c70</code></td>
+<td><strong>pointer to the E2-verified TLV id-5 subheader</strong> (not a &quot;chunk5 object&quot;)</td>
+</tr>
+<tr>
+<td><code>+8</code></td>
+<td><code>0x102c74</code></td>
+<td>pointer to the E2 blob (<code>0x101900</code>)</td>
+</tr>
+<tr>
+<td><code>+c</code></td>
+<td><code>0x102c78</code></td>
+<td>E2 blob size</td>
+</tr>
+<tr>
+<td><code>+10</code></td>
+<td><code>0x102c7c</code></td>
+<td>pin-check sentinel (<code>0x5a5a5a5a</code> / <code>0xa5a5a5a5</code>), set by <code>0x65fc</code>/<code>0x5c2e</code></td>
+</tr>
+<tr>
+<td><code>+14</code></td>
+<td><code>0x102c80</code></td>
+<td>E3 random slot index (0..3), written by <code>0x6888</code></td>
+</tr>
+<tr>
+<td><code>+18</code>..<code>+58</code></td>
+<td><code>0x102c84..</code></td>
+<td>four 16-byte challenge slots</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s09-code-0x103080-0x1030af-code-authentication-state-block"><code>0x103080..0x1030af</code> authentication state block</h3>
+<table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Address</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+0</code></td>
+<td><code>0x103080</code></td>
+<td>package buffer pointer (set to <code>0x100a00</code> by <code>0x61e6</code>)</td>
+</tr>
+<tr>
+<td><code>+4</code></td>
+<td><code>0x103084</code></td>
+<td>package size (<code>0xa30</code> for the stock policy package)</td>
+</tr>
+<tr>
+<td><code>+8</code></td>
+<td><code>0x103088</code></td>
+<td>same as <code>+0</code></td>
+</tr>
+<tr>
+<td><code>+c</code></td>
+<td><code>0x10308c</code></td>
+<td>non-zero after a verified parse; <code>0x5b12</code> only reads <code>+0x14</code> when this is non-zero</td>
+</tr>
+<tr>
+<td><code>+10</code></td>
+<td><code>0x103090</code></td>
+<td>16-byte constant compare target (<code>0x5f20</code>) / package field</td>
+</tr>
+<tr>
+<td><code>+14</code></td>
+<td><code>0x103094</code></td>
+<td><strong>SLA override word</strong>: bit 0 makes <code>0x5b54</code> return 0; bit 8 is checked by <code>0x65ea</code></td>
+</tr>
+<tr>
+<td><code>+28</code></td>
+<td><code>0x1030a8</code></td>
+<td>mode/state word (<code>3</code> makes <code>0x65da</code> return 1)</td>
+</tr>
+<tr>
+<td><code>+2c</code></td>
+<td><code>0x1030ac</code></td>
+<td>extra word (<code>0x1000001</code> etc. from the package)</td>
+</tr>
+</tbody>
+</table>
+<p><code>0x5b12</code> returns 0 if <code>state+0xc == 0</code>, else <code>state+0x14</code>.
+<code>0x61e6</code> populates this block from an unverified package <strong>before</strong> the
+signature check; every failure path in <code>0x63d4</code> calls <code>memset(0x103080, 0, 0x30)</code>
+so nothing survives a failed parse in the real single-threaded command loop.</p>
+<h2 id="s09-3-the-three-wire-authentication-commands">3. The three wire authentication commands</h2>
+<h3 id="s09-3-1-code-0xe2-code-send-auth-code-0xfdee-code-gt-code-0x66e6-code">3.1 <code>0xE2</code> — SEND_AUTH (<code>0xfdee</code> -&gt; <code>0x66e6</code>)</h3>
+<p>Wrapper <code>0xfdee</code>:</p>
+<ul>
+<li>one-shot byte <code>[0x102e10]</code> must be 0 else error <code>0x1d0c</code>; set to 1;</li>
+<li>size check <code>0x66ce(len)</code>: nonzero and at most <code>0x102200 - 0x101900 = 0x900</code>;</li>
+<li>receives the blob into <code>0x101900</code>, acknowledges, calls <code>0x66e6(0x101900)</code>;</li>
+<li>on failure wipes the buffer with <code>0x44</code>.</li>
+</ul>
+<p><code>0x66e6(blob)</code>:</p>
+<ol>
+<li><code>0x105ac(blob, 0, &amp;out)</code> parses root chunk 0; <code>0x10632(root)</code> validates
+structural bounds (magic <code>MMM</code>, sizes, tail; errors <code>0x8008/0x8009/0x800a</code>).</li>
+<li>Requires <code>[root+0x1b] == 2</code> (selector 2) else <code>0x7066</code>.</li>
+<li><code>0x105ac(blob, 5, &amp;subhdr)</code> fetches TLV id 5; <code>0x10716</code> validates it
+(length &gt;= <code>0x38</code>, magic/selector checks; bit 0 of <code>subhdr+0x28</code>, key
+selector index in 1..10).</li>
+<li><code>0x66ce([root+0x20])</code> size check.</li>
+<li><code>0x8f26</code> initialises the wrapper; <code>0x65fc(subhdr, &amp;wrapper.keyptr)</code> pins the
+key block (section 4); <code>0x8f2a(ctx, keybuf, wrapper, 0)</code> runs the MMM
+verifier (section 5).</li>
+<li>Success requires <code>[0x102cf4] == 0x66556655</code>; then stores <code>[0x102c70] = subhdr</code>,
+<code>[0x102c74] = blob</code>, <code>[0x102c78] = size</code>, <code>[0x100040+0x8de] = 1</code>.
+On failure clears <code>0x102c6c..</code> and returns the error.</li>
+</ol>
+<p>The stock <code>auth_sv5.auth</code> passes all of this with selector 2, subtype 2, and
+key block 1 hash-pinned to the fused hash.</p>
+<h3 id="s09-3-2-code-0xe0-code-code-0xe8-code-mmm-policy-package-code-0xfd62-code-gt-code-0x63d4-code">3.2 <code>0xE0</code> / <code>0xE8</code> — MMM policy package (<code>0xfd62</code> -&gt; <code>0x63d4</code>)</h3>
+<p>Wrapper <code>0xfd62(arg)</code> (<code>arg = 0</code> for <code>0xE0</code>, <code>1</code> for <code>0xE8</code>):</p>
+<ol>
+<li>Receives the blob into <code>0x100a00</code> (capacity from <code>0xf330</code>).</li>
+<li>Gate: if <code>0x80a8() != 0</code> then <code>0x65ea()</code> must be 0 else error <code>0x1d0d</code>.
+<ul>
+<li><code>0x80a8</code>: reads bit 13 of the fuse word (<code>0x11c10060</code>), returns
+<code>bit13 + 1</code> via signed extraction — 1 when the bit is clear, 0 when set.</li>
+<li><code>0x65ea</code>: calls <code>0x5b12</code> and tests bit 8 (<code>0x100</code>) of <code>state+0x14</code>;
+returns 0 when bit 8 is set (a verified policy package), else 1.
+So on a locked device with no verified policy, <code>0xE0</code>/<code>0xE8</code> is refused
+with <code>0x1d0d</code> before <code>0x63d4</code> is entered. This matches section 07's
+correction; &quot;no SLA check&quot; in the older text only applied to <code>0x63d4</code>
+itself when called directly.</li>
+</ul>
+</li>
+<li>One-shot byte <code>[0x102e0f]</code> must be 0 else <code>0x1d0c</code>; set to 1; call
+<code>0x5f9c</code>, ack, then <code>0x63d4(0x100a00, 1)</code>. On failure wipe <code>0x100a00</code> with
+<code>0x44</code>. <code>0xE8</code> returns the status word from <code>[0x102dd8]</code>.</li>
+</ol>
+<p><code>0x63d4(blob, flag)</code>:</p>
+<ol>
+<li><code>0xee90</code> firmware/init call and <code>0x105ac(blob, 0)</code> root parse, <code>0x10632</code>
+structural validation. <strong>No selector whitelist</strong>: <code>[root+0x1b]</code> may be any
+value, so <code>0x8f2a</code>'s switch (section 5) is reachable with selectors 0..5.</li>
+<li>Always fetches TLV id 4 (<code>0x105ac(blob, 4)</code>) and validates it with
+<code>0x10750(root, tlv4)</code> (<code>MMM\x02</code> magic, <code>[subhdr+4] == 0x34</code>, <code>&quot;SCTL&quot;</code> at
+<code>+8</code>, <code>&quot;CERT&quot;</code> at <code>+0xc</code>). The branch is on the TLV-4 subheader's top byte
+<code>[subhdr] &gt;&gt; 24</code>:
+<ul>
+<li><code>== 2</code>: runs <code>0x61e6(0x103080, 2, 1, 0x24d4d4d)</code> which parses the policy
+TLV and fills the state block (buffer ptr, size, override word
+<code>state+0x14</code>, mode <code>state+0x28</code>, extra <code>state+0x2c</code>) — <strong>before</strong>
+verification;</li>
+<li>otherwise: calls <code>0x5f42(subhdr, &amp;wrapper.keyptr)</code> to pick the key block
+(section 4).</li>
+</ul>
+</li>
+<li><code>0x8f26</code> initialises the wrapper <code>{root_ptr, flags, keyptr, ...}</code> at
+<code>sp+0xc</code>; <code>0x8f2a(0x105c3c, 0x105c4c, wrapper, 0)</code> verifies the package.
+<strong>Return convention check (next-round static sweep):</strong> <code>0x8f2a</code>, <code>0x82c6</code>
+and <code>0x8768</code> keep their result in an error accumulator initialised to
+<code>0xff</code> and use codes <code>0x6000..0x80xx</code>; success is <code>0</code> (with
+<code>[0x102cf4] == 0x66556655</code>), so every failure is <code>&gt;= 0xff</code>. <code>0x63d4</code>'s
+<code>cmp r4, #0xff; blo</code> test therefore cannot mistake a verifier failure for
+success (<code>0x5f20</code>/<code>0x63b2</code> likewise return <code>&gt;= 0xff</code> on mismatch).</li>
+<li>Post-checks on success:
+<ul>
+<li>selector != 5: <code>0x5f20(state+0x10)</code> compares the 16 bytes at <code>state+0x10</code>
+against the constant at <code>0x1033d4</code>-area; mismatch -&gt; <code>0x700b</code>;</li>
+<li>selector == 5: if <code>0xdb38() != 3</code>, <code>0x63b2(state+0x10)</code> compares 32 bytes
+against the package's expected digest; mismatch -&gt; <code>0x7071</code>.</li>
+</ul>
+</li>
+<li>Success epilogue: sets <code>[0x100040+0x8dc] = 1</code> (u16), <code>[0x100040+0x8e0] = state+0x2c</code>, writes the magic pair <code>r2 = 0x3b6c243c</code>, <code>r1 = 0x0f843e0a</code>
+to <code>0x104258</code>/<code>0x10425c</code> (or sets <code>state+0x28</code> bits 0/1 and bit 2 when the
+E8 flag is set), returns 0. Failure (only when <code>r5 &gt;= 0xff</code>): writes
+<code>0x104258</code>/<code>0x10425c</code> = 0, <code>[0x100040+0x8dc] = 0xff</code>, <code>[0x100040+0x8e0] = 0</code>, clears <code>state+0x28</code> bit 1 if <code>0x80a8</code> allows, and <code>memset(0x103080, 0, 0x30)</code> via <code>0x1287c</code>; the verify return value <code>r4</code> is always stored at
+<code>[0x102dd8]</code> and <code>r5</code> (0 on success, error code on failure) is returned.</li>
+</ol>
+<p><code>0x5b54</code> (&quot;SLA required?&quot;) — the gate that matters for every jump/DA command:</p>
+<pre><code>r2 = 0x7fb0()                       ; eFuse 0x11c10060 bit 3 (SLA enable)
+r3 = 0x5b12()                       ; state+0x14, only if state+0xc != 0
+if (r3 &amp; 1) != 0: r2 = 0            ; policy override bit 0
+ptr = [0x102c70]                    ; E2-verified subheader pointer
+if ptr != 0 and (byte[ptr+0x28] &amp; 1) != 0: r2 = 0
+return r2                           ; 1 = SLA required, 0 = not required
+</code></pre>
+<p>So the only way to make SLA &quot;not required&quot; without passing E3 is to (a) get a
+verified policy package accepted by <code>0x63d4</code> (it must pass <code>0x8f2a</code> and the
+post-hash check) with bit 0 of <code>state+0x14</code> set, or (b) get a key pointer into
+<code>0x102c70</code> pointing at bytes whose <code>+0x28</code> bit 0 is set — that pointer is
+written only by the E2 handler after verification, and the stock subheader has
+<code>+0x28 = 0xc2626000</code> (bit 0 clear). Note <code>0x63d4</code> wipes <code>0x103080</code> on failure.</p>
+<h3 id="s09-3-3-code-0xe3-code-sla-challenge-response-code-0xff84-code">3.3 <code>0xE3</code> — SLA challenge-response (<code>0xff84</code>)</h3>
+<ol>
+<li>Calls <code>0x5b54()</code>; if 0 (SLA not required) -&gt; error <code>0x1d0d</code>. If
+<code>[0x102ddc] != 0</code> (already passed) -&gt; <code>0x1d0d</code>.</li>
+<li>One-shot <code>[0x102e11]</code> must be 0 else <code>0x1d0c</code>; set 1.</li>
+<li><code>ptr = [0x102c70]</code>; if 0 -&gt; <code>0x7017</code>. Reads <code>word = [ptr+0x28]</code>:
+<ul>
+<li>if <code>word &gt;&gt; 28 == 0xc</code>: requires <code>word &amp; 0x6000 != 0</code> else <code>0x7044</code>;
+expected length <code>[ptr+0x384]</code> must equal <code>0x100</code> else <code>0x7044</code>;</li>
+<li>otherwise expected length <code>[ptr+0x384] * 2</code> must be <code>0x80</code> or <code>0x100</code>.
+Stock auth: <code>word = 0xc2626000</code>, <code>[ptr+0x384] = 0x100</code>.</li>
+</ul>
+</li>
+<li><code>0x6888</code> generates the 16-byte challenge: <code>0x67f6</code> random word -&gt; slot
+<code>r0 &amp; 3</code> at <code>[0x102c80]</code>; <code>0x125b0</code>, <code>0x2a0</code> (four random words) and
+<code>0x5cf8</code> build the challenge in slot <code>0x102c84 + slot*16</code>.</li>
+<li>Sends status 0, the challenge, then receives the host signature. Received
+length must equal the expected length (0x80 -&gt; <code>0x7045</code>, 0x100 -&gt; <code>0x7046</code>).</li>
+<li><code>0x68f0(sig, len)</code> builds the verify descriptor <code>{sig, len, workbuf=0x106aac, keylen=0x100, keyptr=subhdr+0x380, keydesc}</code> and calls
+<code>0x8e7e -&gt; 0x8e36 -&gt; 0x8e1e -&gt; 0x8cd4</code> (RSA verify core; key descriptor
+<code>0x8258(6)</code> for the stock word; <code>0x8254</code> otherwise). Failures return
+<code>&gt;= 0xff</code> and fail closed.</li>
+<li>Challenge compare at <code>0x6980</code>: if <code>[subhdr+0x38a] != 0</code>, expected 16 bytes
+at <code>0x106aac + 2*field - 0x10</code>; else at <code>0x106aac + 0xf0</code> (the last 16
+bytes of the 256-byte raw RSA output). <code>memcmp(challenge, expected, 0x10)</code>.
+<strong>Only 16 bytes are compared and there is no PKCS#1 v1.5 padding check</strong> —
+the padding is whatever the host signature produces under the vendor
+modulus.</li>
+<li>On match sets <code>[0x102ddc] = 1</code> and returns 0. <code>0xD5</code>/<code>0xDE</code>/<code>0xDF</code>/<code>0xD7</code>
+and the <code>0xD6</code> gate all read <code>0x102ddc</code>.</li>
+</ol>
+<h2 id="s09-4-key-block-selection-and-pinning-code-0x5cb8-code-code-0x5f42-code-code-0x65fc-code-code-0x6fe8-code-static-emu">4. Key-block selection and pinning (<code>0x5cb8</code>, <code>0x5f42</code>, <code>0x65fc</code>, <code>0x6fe8</code>) [STATIC][EMU]</h2>
+<p><strong><code>0x5cb8(block, arg)</code> — hash pinning.</strong> Hashes the <code>0x20c</code> block with <code>0x5bee</code>
+using the descriptor from <code>0x81ee</code> and compares the digest with the fused
+<code>sbc_pub_key_hash</code> words via <code>0x5c2e</code> (unless <code>0x801a</code> forces the alternate
+table branch <code>0x6fe8</code>). On match sets the sentinel <code>[0x102c7c] = 0xa5a5a5a5</code>.
+<code>0x6fe8</code> hashes with <code>0x5bee</code> and compares against a key-hash table described
+by <code>{count at +0x5e, array ptr at +0x68, active index at +0x10}</code> (<code>0x6f30</code>),
+also setting <code>0xa5a5a5a5</code>. Both branches require a hash match.</p>
+<p><strong><code>0x5f42(subhdr, &amp;keyptr)</code> — choose key source for <code>0x63d4</code>.</strong></p>
+<ul>
+<li><code>0x8044</code> = fuse bit 17. If set and <code>[subhdr+0x40]</code> bit 7 is set -&gt; error
+<code>0x707b</code>.</li>
+<li>Else if <code>[subhdr+0x40]</code> bit 7 is set -&gt; <code>keyptr = 0x5bc2()</code> (fused OTP key
+slot selected by <code>0x7ffa</code>/<code>0x8004</code> from the fuse word <code>0x11c10000</code>).</li>
+<li>Else -&gt; <code>keyptr = subhdr+0x44</code> after <code>0x5cb8(subhdr+0x44, 0)</code> hash-pin check
+(requires the sentinel match).</li>
+</ul>
+<p><strong><code>0x65fc(blob, &amp;keyptr)</code> — choose key source for E2 (<code>subhdr+0x174</code>).</strong></p>
+<ol>
+<li>Reads fused OTP key slots via <code>0x11b94(8)</code>, <code>0x11b94(3)</code>, <code>0x11c1c(1)</code>,
+<code>0x11c1c(5)</code>; magic check <code>[slot+0x2c] == 0x42444141</code> (&quot;AADB&quot;).</li>
+<li>Byte-compares the <code>0x20c</code> block against slot <code>+8</code> / <code>+8</code> / <code>+0x10</code> / <code>+0x14</code>
+via <code>0x7424</code>; any mismatch -&gt; error <code>0x706e</code>.</li>
+<li>If no fuse slots are provisioned: sets <code>[0x102c7c] = 0x5a5a5a5a</code>, calls
+<code>0x5cb8(subhdr+0x174, 0)</code> and requires <code>0xa5a5a5a5</code>.</li>
+<li>Returns <code>keyptr = subhdr+0x174</code>.</li>
+</ol>
+<p>This is why the E2 key substitution fails: the block at <code>+0x174</code> is either in
+a fused OTP slot or must hash to the fused <code>sbc_pub_key_hash</code>, which the stock
+<code>auth_sv5.auth</code> block does (section 1).</p>
+<h2 id="s09-5-mmm-verifier-code-0x8f2a-code-and-confirmers-code-0x82c6-code-code-0x8768-code-static">5. MMM verifier <code>0x8f2a</code> and confirmers <code>0x82c6</code> / <code>0x8768</code> [STATIC]</h2>
+<p><code>0x8f2a(ctx, keybuf, wrapper, arg)</code>: builds a <code>0x4c</code>-byte descriptor from the
+root header <code>r8</code> (selector <code>r7 = [root+0x1b]</code>, total <code>[root+0x20]</code>, tail length
+<code>r6 = [root+0x2c]</code>, main length <code>sb = total - r6</code>, tail pointer
+<code>r4 = r8 + sb</code>). Fields: <code>+0x34 root</code>, <code>+0x38 main len</code>, <code>+0x3c tail ptr</code>,
+<code>+0x40 tail len</code>, <code>+0x48 hash len</code>, <code>+0x18</code> hash descriptor copy, <code>+4</code> key
+descriptor (<code>0x8254</code>, or <code>0x8258(idx)</code> from <code>[root+0x34]</code> bits 16-19 when the
+top nibble is <code>0xc</code>). Dispatch (<code>tbb</code> at <code>0x8fdc</code>, table <code>0x8fe0</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Selector</th>
+<th>Target</th>
+<th>Tail requirement</th>
+<th>Key/verify mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x8fee</code></td>
+<td>—</td>
+<td>error <code>0x8008</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0x8ff6</code></td>
+<td><code>r6 &gt;= 0x20</code></td>
+<td>copies descriptor from <code>0x157c8</code>, flags = 0 (no signature step); goes to <code>0x82c6</code> with the PSS/key verifier anyway</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0x9016</code></td>
+<td><code>r6 &gt; 0xff</code></td>
+<td>descriptor <code>0x8254</code>, flags = 1 (signature required); optional <code>0x8258(idx)</code> from <code>[root+0x34]</code> bits 20-23; bit 25 of <code>[root+0x34]</code> sets <code>0x2000000</code> flag</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0x906c</code></td>
+<td><code>r6 &gt;= 0x124</code></td>
+<td>checks wrapper byte bit1 and <code>[r4] == 1</code>; path A (wrapper bit0 set): desc <code>0x8254</code>, tail <code>r4+0x24</code>, len <code>0x100</code>, flags 1; path B: desc <code>0x157c8</code>, tail <code>r4+4</code>, len <code>0x20</code>, flags 0</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0x91de</code></td>
+<td>—</td>
+<td>error <code>0x6018</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0x9108</code></td>
+<td>subtype 2: <code>0x66c</code>, 5: <code>0x9b4</code>, 6: <code>0x34c</code>, 7: <code>0x9c4</code></td>
+<td>subtype must be 2/5/6/7 else <code>0x6035</code>; key desc from <code>[root+0x34]</code> bits 20-23 or <code>0x8258(6)</code>; goes to <code>0x8768</code></td>
+</tr>
+<tr>
+<td>&gt;= 6</td>
+<td><code>0x91de</code></td>
+<td>—</td>
+<td>error <code>0x6018</code></td>
+</tr>
+</tbody>
+</table>
+<p>Common tail <code>0x91c8</code>: calls <code>0x743e</code>; selectors 1/2/3 go to <code>0x91ea</code>
+(wrapper bit1 sets flag 2; writes <code>0x102cf4 = 0x55665566</code>; calls
+<code>0x859a -&gt; 0x82c6(ctx, keybuf, desc, arg)</code>; success requires return 0 and
+<code>[0x102cf4] == 0x66556655</code>); selector 5 goes to <code>0x9226</code>, which sets
+<code>[sp+4] = 0xff</code>, calls <code>0x8768(ctx, keybuf, desc)</code> and checks
+<code>[0x102cf4] == 0x66556655</code>.</p>
+<p><strong><code>0x82c6(ctx, keybuf, desc, r8)</code></strong> (from <code>/tmp/sla/82c6_full.txt</code>):</p>
+<ul>
+<li>writes <code>[0x102cf4] = 0x55665566</code> at entry (<code>0x82fe</code>);</li>
+<li>requires <code>desc+0x1c</code>, <code>+0x20</code>, <code>+0x24</code>, <code>+0x48</code> function/length pointers
+non-zero, else error <code>0x6000</code>;</li>
+<li>bits of <code>desc+0x44</code>: bit 0 set -&gt; signature path (<code>0x8320</code>): requires
+<code>desc[0]</code> (keyptr) non-zero and <code>desc+8</code>/<code>desc+0xc</code> non-zero; when <code>r8==0</code>
+also <code>desc+0x14</code> non-zero; requires <code>ctx[4] &gt;= desc[0x40]</code> (length check,
+error <code>0x6021</code>), <code>ctx[0]</code> non-zero; calls the <code>desc+0x1c</code> callback (key
+validation) then <code>desc+0x24</code> (verify) then <code>desc+0x20</code> (post);</li>
+<li>bit 0 clear -&gt; goes straight to <code>0x84aa</code> (<code>r6 = [desc+0x3c]</code> tail pointer)
+without needing <code>desc[0]</code>/<code>+8</code>/<code>+0xc</code>; it still requires <code>desc[0x44]</code> bit 25
+set (else error <code>0x6006</code>), then calls the same PSS-style verifier
+<code>0xb2cc(sp)</code> with digest descriptor <code>desc+0x18</code>, length <code>desc[0x48]</code>, tail
+pointer <code>r6</code> and tail length <code>desc[0x40]</code>. Success requires
+<code>[sp+0x40] == 1</code> and sets <code>[0x102cf4] = 0x66556655</code>. This is a
+signature/PSS check, not an unauthenticated hash compare.</li>
+</ul>
+<p><strong><code>0x8768(ctx, keybuf, desc)</code></strong> (selector 5; <code>0x859a</code> and <code>0x8768_full.txt</code>):</p>
+<ul>
+<li>sets <code>[0x102cf4] = 0x55665566</code>;</li>
+<li>per-subtype layout: subtype 2 uses <code>subhdr+0x14</code> and <code>subhdr+0x248</code>;
+subtype 7 (stock auth) has three <code>0x8658</code> signature checks with
+<code>subhdr+0x228</code>/<code>0x230</code>/<code>0x248</code> regions and a final 32-byte compare at
+<code>subhdr+0x228</code> vs <code>[r4+0x48]</code> scratch digest (<code>0x8b20</code>–<code>0x8b2e</code>);</li>
+<li>success sets <code>[0x102cf4] = 0x66556655</code>.</li>
+</ul>
+<p>The selector-5 path in <code>0x63d4</code> adds the <code>0x63b2</code> 32-byte post-compare against
+the package digest, so a forged policy still needs a vendor-signed chain.</p>
+<h2 id="s09-6-previous-bypass-attempts-and-outcomes">6. Previous bypass attempts and outcomes</h2>
+<table>
+<thead>
+<tr>
+<th>Attempt</th>
+<th>Idea</th>
+<th>Result</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. E2 key substitution</td>
+<td>Replace key block 1 with own RSA key so E3 accepts our signature</td>
+<td><code>0x65fc</code> requires the <code>0x20c</code> block to match a fused OTP slot or the fused <code>sbc_pub_key_hash</code> (stock block hash = <code>efuse[0x1c:0x3c]</code>); mismatch -&gt; <code>0x706e</code></td>
+<td>Closed [STATIC][EMU]</td>
+</tr>
+<tr>
+<td>B. E2 key block 2 / modulus swap</td>
+<td>Point E3 at own modulus via <code>+0x380</code></td>
+<td>E2 requires selector 2 and <code>0x8768</code>/<code>0x8658</code> verify the full chain including <code>+0x380</code> block; stock block 2 is identical to the fused-hash block</td>
+<td>Closed [STATIC]</td>
+</tr>
+<tr>
+<td>C. E3 length / padding tricks</td>
+<td>Send shorter signature (<code>0x80</code>) or exploit missing PKCS#1 v1.5 padding check</td>
+<td><code>[ptr+0x28]&gt;&gt;28 == 0xc</code> forces length <code>0x100</code> and <code>0x7044</code> otherwise; RSA verify core <code>0x8cd4</code> fails closed on malformed lengths; only the 16-byte challenge is compared, but a valid signature under the vendor modulus is still required</td>
+<td>Closed [STATIC][CAPTURE]</td>
+</tr>
+<tr>
+<td>D. E3 challenge replay</td>
+<td>Replay captured 256-byte signature</td>
+<td>Requires the same 16-byte random challenge (fresh per session, four RNG slots); not observed repeating</td>
+<td>Open only as a RNG-strength question [CAPTURE]</td>
+</tr>
+<tr>
+<td>E. <code>0x102c70</code>-adjacent flag override</td>
+<td>Make <code>0x5b54</code> return 0 via <code>byte[[0x102c70]+0x28] &amp; 1</code></td>
+<td>Pointer written only after E2 verification; stock bytes have bit 0 clear; pre-SLA writes to the block are denied (<code>0x1d02</code>) and <code>0x102c70</code> is never host-writable</td>
+<td>Closed [STATIC][EMU]</td>
+</tr>
+<tr>
+<td>F. <code>0x103094</code> override word</td>
+<td>Set <code>state+0x14</code> bit 0 via unverified parse</td>
+<td>Only <code>0x63d4</code> sets it, after <code>0x61e6</code> parse; failure <code>memset</code>s <code>0x103080..0x1030af</code>; <code>0xE0</code>/<code>0xE8</code> wrapper refuses it pre-SLA (<code>0x1d0d</code>)</td>
+<td>Closed (re-test below) [STATIC][EMU]</td>
+</tr>
+<tr>
+<td>G. <code>0xE0</code> forged policy package (&quot;bypass&quot;)</td>
+<td>Self-signed subtype-7 policy with stock key block reached &quot;SLA-not-required&quot; in the old harness</td>
+<td><strong>Artifact.</strong> Re-test with real ctx and real engine fails: entry goes <code>0x63d4</code> -&gt; <code>0x61e6</code> -&gt; <code>0x8f2a</code> -&gt; <code>0x8768</code>, then the fake engine hook corrupted state and jumped to <code>0x3fe9c</code> (<code>PC=SENT</code>); <code>[0x102cf4]</code> stayed <code>0x55665566</code> (unverified). With the real engine the run spins in <code>0xc168</code> waiting for the hardware RSA ready bit. <code>0x5b54</code> returned 0 only because <code>0x61e6</code> had already written the pre-verify state and the crash skipped the failure <code>memset</code></td>
+<td>Not a bypass [EMU]</td>
+</tr>
+<tr>
+<td>H. MMM selector 1 hash-only path</td>
+<td>Use <code>0xE0</code> selector 1 (flags 0) to skip signature</td>
+<td>Selector 1 is not whitelisted in <code>0x63d4</code>, but it still goes through <code>0x82c6</code> with descriptor <code>0x157c8</code> and the PSS verifier <code>0xb2cc</code>; also <code>0xE0</code>/<code>0xE8</code> is wrapper-gated pre-SLA and needs <code>state+0x14</code> bit8 (only set by a verified policy). Remains the main untested corner only in the sense that <code>0xb2cc</code> internals were not fully reversed; no route to supply a key without pinning was found</td>
+<td>Open (low) [STATIC]</td>
+</tr>
+<tr>
+<td>I. Fuse/OTP slot magic</td>
+<td><code>[slot+0x2c] == 0x42444141</code> check in <code>0x65fc</code></td>
+<td>Slots live in fuse controller <code>0x11c10000</code> window; host writes denied pre-SLA</td>
+<td>Closed [STATIC]</td>
+</tr>
+</tbody>
+</table>
+<h2 id="s09-7-re-test-of-the-code-0xe0-code-path-this-round-emu">7. Re-test of the <code>0xE0</code> path (this round) [EMU]</h2>
+<p>Harness: <code>research/scripts/bootrom/verification/e0_reverify.py</code>, real ROM
+image, real boot context (<code>{0x106aac, 0x100, 0xfbd, 0x1005}</code> at <code>0x105c3c</code>),
+fuse hash <code>efuse.production.img[0x1c:0x3c]</code>, <code>0x11c10060 = 0x0a</code> (SLA enable),
+SLA-key hash forced to the SHA-256 descriptor (<code>0x81f0</code> patched to select
+<code>0x15828</code> because the hardware-hash engine is not emulated), policy blob
+<code>verification/legacy/fixtures/policy.bin</code> (stock key block + own key).</p>
+<p>Three cases were run:</p>
+<ol>
+<li><strong>real ctx + faked hardware engine</strong> (<code>0xc168</code> hook emulating the old
+<code>emu10.py</code>): <code>0x63d4</code> entered <code>0x61e6</code>, then <code>0x8f2a</code>/<code>0x8768</code>; the fake
+engine hook returned garbage, control left the ROM to <code>0x3fe9c</code> and hit the
+sentinel. <code>0x102cf4 = 0x55665566</code> (not verified) but <code>0x103080+0x14 = 0x80000001</code>, and a direct <code>0x5b54</code> call returned 0 — purely because
+<code>0x61e6</code> had written the state before the verification and the failure
+cleanup never ran (this run returned to the sentinel with <code>r0 = 0x43</code>
+instead of reaching <code>0x659e</code>; the stale state block read
+<code>000a1000 300a0000 000a1000 380a1000 fc121000 01000080 ...</code>).</li>
+<li><strong>real ctx + real engine</strong>: execution blocks in <code>0xc168</code> polling the
+hardware crypto ready bit (<code>ldr r2,[r0,#0xe9c]; lsls r2,#0x1c; beq</code>), so
+the real RSA verdict cannot be produced in Unicorn without a hardware
+engine model; this is the only step not emulated.</li>
+<li><strong>old wrong ctx seed (<code>ctx+4 = 0x109000</code>) + real engine</strong>: same hardware
+wait; confirms the old harness's result depended on the fake engine, not on
+the real code path.</li>
+</ol>
+<p>The old harness's <code>ctx+4</code> seed was wrong (<code>0x82c6</code> treats <code>ctx[4]</code> as a length;
+real value <code>0x100</code>), and the fake engine wrote <code>0x10210a00/0x10210e9c/0x10210ba0</code>
+directly instead of performing RSA. Both are corrected in
+<code>verification/e0_reverify.py</code>.</p>
+<h2 id="s09-8-what-still-would-be-needed-for-a-real-bypass-for-the-next-round">8. What still would be needed for a real bypass (for the next round)</h2>
+<ol>
+<li><strong>E3</strong>: obtain a vendor hub/HSM signature for a fresh 16-byte challenge, or
+find a weakness in the E3 length/state machine — none found; the <code>0x1d0d</code>
+pre-checks and the 16-byte compare are the only surfaces.</li>
+<li><strong>E2</strong>: a fused OTP slot or a <code>sbc_pub_key_hash</code> collision/preimage — both
+are eFuse-enforced; BROM cannot write eFuses pre-SLA.</li>
+<li><strong>E0/policy</strong>: make <code>0x63d4</code> accept a package with <code>state+0x14</code> bit 0 set.
+The only remaining un-reversed function is the inner PSS/key verifier
+<code>0xb2cc</code> and the selector-1 hash-only branch inside <code>0x82c6</code>; both still
+consume the key block chosen by <code>0x5f42</code>/<code>0x65fc</code>. Reversing <code>0xb2cc</code> and
+the <code>0x8658</code> subtype-7 checks is the concrete next static step.</li>
+<li><strong>Non-SLA routes</strong>: the <code>0xDA</code> SRAM window (section 07) and preloader/DA
+layers (section 03) remain the only places where the chain is weaker than
+BROM; hardware test for persistence is <code>brom_da_test.py</code>.</li>
+</ol>
+<p>No new hardware test is required for the above static next steps; a hardware
+test would only be needed to confirm the <code>0xDA</code>/RGU persistence lead or to
+check whether the <code>0xC168</code> engine rejects the forged policy on silicon (the
+real-engine verdict is the one un-emulated step).</p>
+<h2 id="s09-9-artifacts-for-this-section">9. Artifacts for this section</h2>
+<ul>
+<li><code>research/outputs/verification/disassembly/</code> — all disassembly listings
+used for this section (<code>63d4</code>, <code>82c6</code>, <code>8768</code>, <code>8f2a</code>, <code>fdee</code>, <code>fd62</code>,
+<code>65fc</code>, <code>66e6</code>, <code>ff84</code>, <code>68f0</code>, <code>5b54</code>, <code>5f42</code>, <code>81ee</code>, etc.).</li>
+<li><code>research/scripts/bootrom/verification/prior-run/</code> — earlier harnesses
+(<code>e0_forge_test.py</code>) and outputs (<code>policy.out</code>) from the first E0 attempt.</li>
+<li><code>research/scripts/bootrom/verification/legacy/</code> — <code>emu*.py</code>, <code>trace11.py</code>,
+<code>build_policy.py</code> and fixtures (<code>policy*.bin</code>, <code>stock_block.bin</code>,
+<code>pss_data.bin</code>, <code>pss_sig.bin</code>).</li>
+<li><code>research/scripts/bootrom/verification/e0_reverify.py</code> — corrected
+real-context re-test harness.</li>
 </ul>
 
 </section>

@@ -1,0 +1,35 @@
+=== b80.py ===
+0xDA window 1 (mode 2, base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  40 41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f  |@ABCDEFGHIJKLMNO|
+  00100014  50 51 52 53 54 55 56 57 58 59 5a 5b 5c 5d 5e 5f  |PQRSTUVWXYZ[\]^_|
+  00100024  60 61 62 63 64 65 66 67 68 69 6a 6b  |`abcdefghijk|
+0xDA window 0 (mode 0, base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  90 91 92 93 94 95 96 97 98 99 9a 9b 9c 9d 9e 9f  |................|
+  0x100004 canary : 0x43424140
+  0x100008 mask   : 0x47464544
+  0x100020 magic  : 5c5d5e5f606162636465666768696a6b
+  0x100020..2c as LE words: 0x5f5e5d5c 0x63626160 0x67666564 0x6b6a6968
+OK dump windows
+writing canary 0xa5a55a5a at 0x100004 ...
+  status 0x0000
+writing mask 0x42000002 at 0x100008 ...
+  status 0x0000
+writing 16-byte magic at 0x100020 ...
+  status 0x0000
+read-back:
+0xDA window 1 (mode 2, base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  5a 5a a5 a5 02 00 00 42 00 00 00 00 00 00 00 00  |ZZ.....B........|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 27 c5 24 46  |............'.$F|
+  00100024  bd 3c a8 cc a2 2b 2f 6c 90 ce a0 c0  |.<...+/l....|
+0xDA window 0 (mode 0, base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+OK write steps
+off oob -> 0x1d1a
+len0 -> 0x1d1a
+overflow -> 0x1d1c
+win0 len17 -> 0x1d1b
+OK errors

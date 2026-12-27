@@ -1,0 +1,50 @@
+010534: 2de9f047         push.w   {r4, r5, r6, r7, r8, sb, sl, lr}
+010538: 0746             mov      r7, r0
+01053a: 9046             mov      r8, r2
+01053c: 9a46             mov      sl, r3
+01053e: ddf82090         ldr.w    sb, [sp, #0x20]
+010542: 0026             movs     r6, #0
+010544: b807             lsls     r0, r7, #0x1e
+010546: 03d0             beq      #0x10550
+010548: 48f20c00         movw     r0, #0x800c
+01054c: bde8f087         pop.w    {r4, r5, r6, r7, r8, sb, sl, pc}
+010550: 3846             mov      r0, r7
+010552: 00f045f8         bl       #0x105e0
+010556: ff28             cmp      r0, #0xff
+010558: f8d2             bhs      #0x1054c
+01055a: ba6a             ldr      r2, [r7, #0x28]
+01055c: 0021             movs     r1, #0
+01055e: 48f20103         movw     r3, #0x8001
+010562: 1fe0             b        #0x105a4
+010564: 7c18             adds     r4, r7, r1
+010566: 2068             ldr      r0, [r4]
+010568: b0f1453f         cmp.w    r0, #0x45454545
+01056c: 1cd0             beq      #0x105a8
+01056e: 1b4d             ldr      r5, [pc, #0x6c]  ; lit@0x105dc=0x4d4d4d00
+010570: b5eb002f         cmp.w    r5, r0, lsl #8
+010574: 01d0             beq      #0x1057a
+010576: 1846             mov      r0, r3
+010578: e8e7             b        #0x1054c
+01057a: a588             ldrh     r5, [r4, #4]
+01057c: 2944             add      r1, r5
+01057e: 082d             cmp      r5, #8
+010580: 03d3             blo      #0x1058a
+010582: 8a42             cmp      r2, r1
+010584: 01d3             blo      #0x1058a
+010586: a807             lsls     r0, r5, #0x1e
+010588: 02d0             beq      #0x10590
+01058a: 48f20400         movw     r0, #0x8004
+01058e: dde7             b        #0x1054c
+010590: e088             ldrh     r0, [r4, #6]
+010592: 4045             cmp      r0, r8
+010594: 06d1             bne      #0x105a4
+010596: 4e45             cmp      r6, sb
+010598: 03d1             bne      #0x105a2
+01059a: caf80040         str.w    r4, [sl]
+01059e: 0020             movs     r0, #0
+0105a0: d4e7             b        #0x1054c
+0105a2: 761c             adds     r6, r6, #1
+0105a4: 9142             cmp      r1, r2
+0105a6: ddd3             blo      #0x10564
+0105a8: 1846             mov      r0, r3
+0105aa: cfe7             b        #0x1054c

@@ -1,0 +1,25 @@
+0065ea: 00b5             push     {lr}
+0065ec: 0122             movs     r2, #1
+0065ee: fff790fa         bl       #0x5b12
+0065f2: c005             lsls     r0, r0, #0x17
+0065f4: 00d5             bpl      #0x65f8
+0065f6: 0022             movs     r2, #0
+0065f8: 1046             mov      r0, r2
+0065fa: 00bd             pop      {pc}
+0065fc: 2de9f84f         push.w   {r3, r4, r5, r6, r7, r8, sb, sl, fp, lr}
+006600: 0446             mov      r4, r0
+006602: 0d46             mov      r5, r1
+006604: 4ff0ff0b         mov.w    fp, #0xff
+006608: cdf800b0         str.w    fp, [sp]
+00660c: 0027             movs     r7, #0
+00660e: 2f60             str      r7, [r5]
+006610: 0820             movs     r0, #8
+006612: 0bf0bffa         bl       #0x11b94
+006616: 8046             mov      r8, r0
+006618: 0320             movs     r0, #3
+00661a: 0bf0bbfa         bl       #0x11b94
+00661e: 8146             mov      sb, r0
+006620: 0120             movs     r0, #1
+006622: 0bf0fbfa         bl       #0x11c1c
+006626: 8246             mov      sl, r0
+006628: 0520             movs     r0, #5

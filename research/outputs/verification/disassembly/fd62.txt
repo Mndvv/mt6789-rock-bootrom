@@ -1,0 +1,55 @@
+0fd62: 70b5       push      {r4, r5, r6, lr}
+0fd64: 0546       mov       r5, r0
+0fd66: fff7e3fa   bl        #0xf330
+0fd6a: 0646       mov       r6, r0
+0fd6c: 0121       movs      r1, #1
+0fd6e: 3046       mov       r0, r6
+0fd70: fff7e2fa   bl        #0xf338
+0fd74: f8f798f9   bl        #0x80a8
+0fd78: 10b1       cbz       r0, #0xfd80
+0fd7a: f6f736fc   bl        #0x65ea
+0fd7e: 28b1       cbz       r0, #0xfd8c
+0fd80: 3748       ldr       r0, [pc, #0xdc] ; @0xfe60=0x102e0e
+0fd82: 4178       ldrb      r1, [r0, #1]
+0fd84: 29b1       cbz       r1, #0xfd92
+0fd86: 41f60c54   movw      r4, #0x1d0c
+0fd8a: 1fe0       b         #0xfdcc
+0fd8c: 41f60d54   movw      r4, #0x1d0d
+0fd90: 1ce0       b         #0xfdcc
+0fd92: 0121       movs      r1, #1
+0fd94: 4170       strb      r1, [r0, #1]
+0fd96: 3046       mov       r0, r6
+0fd98: f6f700f9   bl        #0x5f9c
+0fd9c: 0446       mov       r4, r0
+0fd9e: ff2c       cmp       r4, #0xff
+0fda0: 14d2       bhs       #0xfdcc
+0fda2: a0b2       uxth      r0, r4
+0fda4: 0121       movs      r1, #1
+0fda6: fff7bffa   bl        #0xf328
+0fdaa: 3148       ldr       r0, [pc, #0xc4] ; @0xfe70=0x100a00
+0fdac: 0122       movs      r2, #1
+0fdae: 3146       mov       r1, r6
+0fdb0: fff70dfb   bl        #0xf3ce
+0fdb4: 2e48       ldr       r0, [pc, #0xb8] ; @0xfe70=0x100a00
+0fdb6: 0121       movs      r1, #1
+0fdb8: f6f70cfb   bl        #0x63d4
+0fdbc: 0446       mov       r4, r0
+0fdbe: ff2c       cmp       r4, #0xff
+0fdc0: 04d3       blo       #0xfdcc
+0fdc2: 2b48       ldr       r0, [pc, #0xac] ; @0xfe70=0x100a00
+0fdc4: 4421       movs      r1, #0x44
+0fdc6: 3246       mov       r2, r6
+0fdc8: 02f058fd   bl        #0x1287c
+0fdcc: a0b2       uxth      r0, r4
+0fdce: 0121       movs      r1, #1
+0fdd0: fff7aafa   bl        #0xf328
+0fdd4: 2db1       cbz       r5, #0xfde2
+0fdd6: 2748       ldr       r0, [pc, #0x9c] ; @0xfe74=0x102dd8
+0fdd8: 0121       movs      r1, #1
+0fdda: 0088       ldrh      r0, [r0]
+0fddc: 80b2       uxth      r0, r0
+0fdde: fff7a3fa   bl        #0xf328
+0fde2: 4ff05630   mov.w     r0, #0x56565656
+0fde6: fff753f8   bl        #0xee90
+0fdea: 2046       mov       r0, r4
+0fdec: 70bd       pop       {r4, r5, r6, pc}

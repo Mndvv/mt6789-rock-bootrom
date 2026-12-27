@@ -1,0 +1,3 @@
+device=rock
+build_number=FACTORY-ROCK-0817
+userdata_version=20220817.0000.00

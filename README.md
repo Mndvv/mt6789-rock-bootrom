@@ -6,8 +6,9 @@ Authentication) enabled, and whether its BootROM can be bypassed.
 
 Sources analysed: two USB packet captures (`flash.pcapng` = BROM path, `FLASHpre.pcapng` =
 preloader/DA2 path), the production and factory preloaders, the vendor DA container
-(`DA_BR.bin`), the auth bundle (`auth_sv5.auth`), and a public `mt6789.bootrom.bin` dump
-(compared against 13 older MediaTek BROM dumps).
+(`DA_BR.bin`), the auth bundle (`auth_sv5.auth`), a public `mt6789.bootrom.bin` dump
+(compared against 13 older MediaTek BROM dumps), and the retail production and factory
+firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 
 ## Findings
 
@@ -35,9 +36,10 @@ preloader/DA2 path), the production and factory preloaders, the vendor DA contai
 | Path | Contents |
 |---|---|
 | `reports/mtk-v6-security-report.html` | Full self-contained report (printable to PDF) |
-| `docs/mtk-v6-report/` | Markdown source: captures & flash flow, BootROM structure, secure-boot chain, findings & verdicts, hardware validation, references |
+| `docs/mtk-v6-report/` | Markdown source: captures & flash flow, BootROM structure, secure-boot chain, findings & verdicts, hardware validation, references, eFuse map, certificate & SLA verification chain (`09`) |
 | `research/` | Complete archive of the investigation: inputs, derived payloads, scripts, emulation outputs, reference dumps (index in `research/README.md`) |
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
+| `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
 
 ## `brom_d6_test.py`
 
@@ -50,6 +52,33 @@ python brom_d6_test.py block   # send 0xD4 write first, then 0xD6 -> 0x1d0d, SLA
 ```
 
 Useful flags: `--wait <seconds>`, `--port <COMx>`.
+
+## ROM packages addendum (2026-12-27)
+
+See `docs/mtk-v6-report/08-rom-packages-and-efuse-map.md` and
+`research/inputs/rom-packages/`.
+
+- Production ROM (`V816.0.7.0.ULUIDXM`) and factory ROM (`FACTORY-ROCK-0817`)
+  ship the same `efuse.img` body (512 B, self-hashed, magic + 32-byte key hash +
+  config bytes). The 32-byte value is consistent with `sbc_pub_key_hash`, not
+  matched to any known key.
+- Production preloader contains the full `da_efuse_blow` flow and the fuse field
+  map (`sbc_en`, `daa_en`, `sla_en`, `jtag_dis`, `Enable_SW_JTAG_CON`,
+  `Disable_Rom_Cmd`, `md1_sbc_en`, `c2k_sbc_en`, `sbc_pub_key_hash`,
+  `sec_ctrl_lock`, `sbc_pubk_hash_lock`). It runs only from an already-running
+  preloader/DA and only blows fuses; the BROM reads hardware fuses, not the UFS
+  `efuse` partition. No BROM SLA bypass.
+
+## Verification chain addendum (2026-12-27, round 4)
+
+See `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`: full
+documentation of the certificate/SLA verification chain (`0xE2`/`0xE0`/`0xE3`
+handlers, `0x8f2a`/`0x82c6`/`0x8768` verifiers, key pinning to the fused
+`sbc_pub_key_hash` = `efuse.img[0x1c:0x3c]` = SHA-256 of the stock key block),
+a table of every bypass attempt and its verdict, and the corrected re-test of
+the `0xE0` policy-package lead (the earlier "SLA-not-required" emulation
+result was a harness artifact: wrong `ctx+4` seed and a faked hardware RSA
+engine at `0xc168`). Verdict unchanged: **no BROM SLA bypass found**.
 
 ## Evidence levels
 
@@ -68,3 +97,23 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
 
 The BootROM dump is assumed to match the unit (same `0x1208` hardware code; the `0xD6` static
 prediction matched hardware). Emulation is evidence about ROM code, not silicon behaviour.
+
+## Addendum (2026-12-22)
+
+A re-investigation pass was added without changing the conclusions above; details
+are in `docs/mtk-v6-report/07-reinvestigation-addendum.md`.
+
+- Corrections: `0xE0`/`0xE8` are SLA-gated (not "no SLA check"); full-file byte
+  identity with MT6855 is 10.1 %, not 63 %; `0xDA` is present and ungated
+  pre-SLA.
+- New lead: `0xDA` (`0xf99a`) is a pre-SLA read/write window over BROM SRAM
+  `0x100004..0x100040` (mode bit0 = write, bit1 = window). It reaches the
+  16-byte magic at `0x100020` consumed by `0x7a8a` during the next boot's
+  scan+verify (eFuse `0x11c10060` bit 11 gates it; `0xe110` preserves the block
+  across a warm reset once `"RESV"` is at `0x100000`), and the mask at
+  `0x100008` read by `0x11366` when `[0x102dcc] == 0x25252525`. No bypass was
+  proven; the hardware test is `brom_da_test.py` (`read`, `write`, `persist`,
+  `magic`, `reset`, `check`).
+- Artifacts: `research/scripts/bootrom/reinvestigation/` (scripts, index),
+  `research/outputs/reinvestigation/` (emulation outputs); `research/MANIFEST.sha256`
+  and the HTML report were updated for the added files.
