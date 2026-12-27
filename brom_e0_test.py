@@ -28,6 +28,7 @@ are lost on reboot.
 Modes:
   e0      send the embedded forged policy package with 0xE0 (default)
   e8      same handler via 0xE8; also prints the [0x102dd8] word
+  split   send the embedded split type-1 bypass package (3932 bytes) with 0xE0
   probe   baseline 0xD4 write32 check only (no E0/E8, no one-shot consumed)
 
 After an E0/E8 attempt the script repeats a 0xD4 write32 to 0x100a00:
