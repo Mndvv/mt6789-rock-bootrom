@@ -89,3 +89,17 @@ Additive: retail production and factory ROM extracts are in
 `../docs/mtk-v6-report/08-rom-packages-and-efuse-map.md`. The round-3
 re-investigation scripts/outputs (`scripts/bootrom/reinvestigation/round3/`,
 `outputs/reinvestigation/r3-*.out`) are included in `MANIFEST.sha256`.
+
+## Certification and SLA verification pass (2026-12-27, round 4)
+
+Additive: full verification-chain documentation is in
+`../docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`.
+
+| Path | Contents |
+|---|---|
+| `outputs/verification/disassembly/` | Disassembly listings of the verification chain (`63d4`, `82c6`, `8768`, `8f2a`, `fdee`, `fd62`, `65fc`, `66e6`, `ff84`, `68f0`, `5b54`, `5f42`, `81ee`, `105ac`/`10632`, `10750`, etc.) |
+| `scripts/bootrom/verification/legacy/` | Earlier E0 harness scripts (`emu*.py`, `trace11.py`, `build_policy.py`) and fixtures (`policy*.bin`, `stock_block.bin`, `pss_data.bin`, `pss_sig.bin`) |
+| `scripts/bootrom/verification/prior-run/` | First E0 attempt: `e0_forge_test.py`, `dis_63d4.txt`, `e0h.txt`, `e0parse.txt`, `policy.out` |
+| `scripts/bootrom/verification/e0_reverify.py` | Corrected E0 re-test harness (real crypto context, real vs faked engine cases) |
+
+All of the above (except `__pycache__`) are included in `MANIFEST.sha256`.

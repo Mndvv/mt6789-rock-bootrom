@@ -56,13 +56,15 @@ factory `ace0a99bd248ed62d2a2084c6e41185f9d4699b463c4d7995f0aaac9511304af`.
 Only bytes `0x00..0x07` (magic) and the footer hash differ between the two
 files; the body (`0x08..0x1df`, including the 32-byte `0x1c` value) is identical.
 
-The 32-byte value at `0x1c` is consistent in size and context with the
-`sbc_pub_key_hash` field printed by the preloader (`[EFUSE] sbc_pub_key_hash[%d] = %x`,
-checked by `[EFUSE] sbc_key_hash is incorrect` / `sbc_key_hash is correct`).
-It does **not** match `SHA-256` of any 256-byte block in the production
-preloader and does not match any of the 180 key hex blobs in mtkclient's
-`sla_keys.py` [FILE]. The exact field mapping inside the image was not proven by
-disassembly of the parser — treated as likely, not confirmed.
+The 32-byte value at `0x1c` is confirmed as the `sbc_pub_key_hash` anchor
+(`09` section 1): it is byte-identical to `SHA-256` of the 0x20c-byte key block
+at `auth_sv5.auth+0x174` (and `+0x380`, the stock SLA key block), and the ROM
+compares key-block hashes against it via `0x7fe2` (copying eight words from
+`0x11c10090..0x11c100af`) and `0x5c2e`. It does **not** match `SHA-256` of any
+256-byte block in the production preloader and does not match any of the 180
+key hex blobs in mtkclient's `sla_keys.py` [FILE]. The preloader string
+`[EFUSE] sbc_pub_key_hash[%d] = %x` / `sbc_key_hash is correct` refers to the
+same field.
 
 ## Preloader eFuse-blow flow  [FILE][STATIC strings]
 

@@ -1,0 +1,18 @@
+--- restricted (fuse 11c10060=2, 11c10130=0): like the tested device ---
+D4 write 0x1001a080 (LD magic)                   ret=0x1001a080 err=FAULT pc=f8ca Invalid memory write (UC_ERR_WRITE_UNMAPPED) st=['0x1']
+D4 write 0x1001a098 (FC3L magic)                 ret=0x1001a098 err=FAULT pc=f8ca Invalid memory write (UC_ERR_WRITE_UNMAPPED) st=['0x1']
+D4 write 0x1001a0f0                              ret=0x1001a0f0 err=FAULT pc=f8ca Invalid memory write (UC_ERR_WRITE_UNMAPPED) st=['0x1']
+D4 write 0x1001a110 (end, expect deny)           ret=0x1d02 err=None st=['0x1d02']
+D4 write 0x10007000 (RGU)                        ret=0x10007000 err=FAULT pc=f8ca Invalid memory write (UC_ERR_WRITE_UNMAPPED) st=['0x1']
+D4 write 0x100a00 (expect 0x1d02)                ret=0x1d02 err=None st=['0x1d02']
+D4 write 0x102ddc (SLA flag, expect deny)        ret=0x1d02 err=None st=['0x1d02']
+D1 read eFuse 0x11c10060                         ret=0x10008000 err=FAULT pc=2fc Invalid memory write (UC_ERR_WRITE_UNMAPPED) st=['0x0']
+D1 read eFuse 0x11c10130                         ret=0x10008000 err=FAULT pc=2fc Invalid memory write (UC_ERR_WRITE_UNMAPPED) st=['0x0']
+D1 read 0x1001a080                               ret=0x0 err=FAULT pc=f970 Invalid memory read (UC_ERR_READ_UNMAPPED) st=['0x0']
+D1 read 0x102ddc (SLA flag)                      ret=0x1d08 err=None st=['0x1d08']
+D1 read 0x101900 (auth blob buf)                 ret=0x1d08 err=None st=['0x1d08']
+D1 read 0x100a00 (E0 buf)                        ret=0x1d08 err=None st=['0x1d08']
+--- unrestricted (fuse bits clear) ---
+D4 write 0x102ddc (no SLA fuse)                  ret=0x1d02 err=None st=['0x1d02']
+D4 write 0x100a00 (no SLA fuse)                  ret=0x1d02 err=None st=['0x1d02']
+D1 read 0x102ddc (no SLA fuse)                   ret=0x1d08 err=None st=['0x1d08']

@@ -1,0 +1,57 @@
+007c90: 90ce             ldm      r6!, {r4, r7}
+007c92: a0c0             stm      r0!, {r5, r7}
+007c94: 1c4b             ldr      r3, [pc, #0x70]  ; lit@0x7d08=0x490f480e
+007c96: 0100             movs     r1, r0
+007c98: 10b5             push     {r4, lr}
+007c9a: 00f036fa         bl       #0x810a
+007c9e: 48b9             cbnz     r0, #0x7cb4
+007ca0: 2648             ldr      r0, [pc, #0x98]  ; lit@0x7d3c=0x102d24
+007ca2: 2749             ldr      r1, [pc, #0x9c]  ; lit@0x7d40=0xfc9ea5db
+007ca4: 0068             ldr      r0, [r0]
+007ca6: 8842             cmp      r0, r1
+007ca8: 04d1             bne      #0x7cb4
+007caa: 2648             ldr      r0, [pc, #0x98]  ; lit@0x7d44=0x102d28
+007cac: 2649             ldr      r1, [pc, #0x98]  ; lit@0x7d48=0x47513826
+007cae: 0068             ldr      r0, [r0]
+007cb0: 8842             cmp      r0, r1
+007cb2: 04d0             beq      #0x7cbe
+007cb4: 2549             ldr      r1, [pc, #0x94]  ; lit@0x7d4c=0x1000a000
+007cb6: 0868             ldr      r0, [r1]
+007cb8: 40f02000         orr      r0, r0, #0x20
+007cbc: 0860             str      r0, [r1]
+007cbe: 10bd             pop      {r4, pc}
+007cc0: 2248             ldr      r0, [pc, #0x88]  ; lit@0x7d4c=0x1000a000
+007cc2: 0068             ldr      r0, [r0]
+007cc4: c0f34010         ubfx     r0, r0, #5, #1
+007cc8: 7047             bx       lr
+007cca: 10b5             push     {r4, lr}
+007ccc: 0021             movs     r1, #0
+007cce: 1f4a             ldr      r2, [pc, #0x7c]  ; lit@0x7d4c=0x1000a000
+007cd0: 02eb8104         add.w    r4, r2, r1, lsl #2
+007cd4: 50f82130         ldr.w    r3, [r0, r1, lsl #2]
+007cd8: 2366             str      r3, [r4, #0x60]
+007cda: 491c             adds     r1, r1, #1
+007cdc: 0829             cmp      r1, #8
+007cde: f7d3             blo      #0x7cd0
+007ce0: 10bd             pop      {r4, pc}
+007ce2: 0020             movs     r0, #0
+007ce4: 194a             ldr      r2, [pc, #0x64]  ; lit@0x7d4c=0x1000a000
+007ce6: 0021             movs     r1, #0
+007ce8: 02eb8003         add.w    r3, r2, r0, lsl #2
+007cec: 1966             str      r1, [r3, #0x60]
+007cee: 401c             adds     r0, r0, #1
+007cf0: 0828             cmp      r0, #8
+007cf2: f9d3             blo      #0x7ce8
+007cf4: 7047             bx       lr
+007cf6: 10b5             push     {r4, lr}
+007cf8: 00f007fa         bl       #0x810a
+007cfc: 48b9             cbnz     r0, #0x7d12
+007cfe: 0f48             ldr      r0, [pc, #0x3c]  ; lit@0x7d3c=0x102d24
+007d00: 0f49             ldr      r1, [pc, #0x3c]  ; lit@0x7d40=0xfc9ea5db
+007d02: 0068             ldr      r0, [r0]
+007d04: 8842             cmp      r0, r1
+007d06: 04d1             bne      #0x7d12
+007d08: 0e48             ldr      r0, [pc, #0x38]  ; lit@0x7d44=0x102d28
+007d0a: 0f49             ldr      r1, [pc, #0x3c]  ; lit@0x7d48=0x47513826
+007d0c: 0068             ldr      r0, [r0]
+007d0e: 8842             cmp      r0, r1

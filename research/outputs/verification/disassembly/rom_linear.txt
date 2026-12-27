@@ -1,0 +1,3 @@
+00000: 0008  movs     r0, r1
+00002: ea00  and.w    r0, r0, r4, rrx
+00006: ea00  and.w    pc, r0, lr, ror #31

@@ -1,0 +1,49 @@
+01287c: 01f0ff03         and      r3, r1, #0xff
+012880: 1146             mov      r1, r2
+012882: 01b5             push     {r0, lr}
+012884: 43ea0322         orr.w    r2, r3, r3, lsl #8
+012888: 42ea0242         orr.w    r2, r2, r2, lsl #16
+01288c: 00f052fb         bl       #0x12f34
+012890: 01bd             pop      {r0, pc}
+012892: 4ff00002         mov.w    r2, #0
+012896: 00b5             push     {lr}
+012898: 1346             mov      r3, r2
+01289a: 9446             mov      ip, r2
+01289c: 9646             mov      lr, r2
+01289e: 2039             subs     r1, #0x20
+0128a0: 22bf             ittt     hs
+0128a2: a0e80c50         stmhs.w  r0!, {r2, r3, ip, lr}
+0128a6: a0e80c50         stmhs.w  r0!, {r2, r3, ip, lr}
+0128aa: b1f12001         subshs.w r1, r1, #0x20
+0128ae: bff4f7af         bhs.w    #0x128a0
+0128b2: 0907             lsls     r1, r1, #0x1c
+0128b4: 28bf             it       hs
+0128b6: a0e80c50         stmhs.w  r0!, {r2, r3, ip, lr}
+0128ba: 48bf             it       mi
+0128bc: 0cc0             stmmi    r0!, {r2, r3}
+0128be: 5df804eb         ldr      lr, [sp], #4
+0128c2: 8900             lsls     r1, r1, #2
+0128c4: 28bf             it       hs
+0128c6: 40f8042b         strhs    r2, [r0], #4
+0128ca: 08bf             it       eq
+0128cc: 7047             bxeq     lr
+0128ce: 48bf             it       mi
+0128d0: 20f8022b         strhmi   r2, [r0], #2
+0128d4: 11f0804f         tst.w    r1, #0x40000000
+0128d8: 18bf             it       ne
+0128da: 00f8012b         strbne   r2, [r0], #1
+0128de: 7047             bx       lr
+0128e0: 0120             movs     r0, #1
+0128e2: 20e0             b        #0x12926
+0128e4: 0300             movs     r3, r0
+0128e6: 12e3             b        #0x12f0e
+0128e8: 2c00             movs     r4, r5
+0128ea: 001a             subs     r0, r0, r0
+0128ec: 0300             movs     r3, r0
+0128ee: 10e3             b        #0x12f12
+0128f0: 1200             movs     r2, r2
+0128f2: 000a             lsrs     r0, r0, #8
+0128f4: 0120             movs     r0, #1
+0128f6: d0e4             b        #0x1229a
+0128f8: 0130             adds     r0, #1
+0128fa: d1e4             b        #0x122a0

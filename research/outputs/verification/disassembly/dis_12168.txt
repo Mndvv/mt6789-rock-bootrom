@@ -1,0 +1,61 @@
+012168: 2de9f041         push.w   {r4, r5, r6, r7, r8, lr}
+01216c: 0546             mov      r5, r0
+01216e: 0f46             mov      r7, r1
+012170: 0024             movs     r4, #0
+012172: a807             lsls     r0, r5, #0x1e
+012174: 03d0             beq      #0x1217e
+012176: 48f20c00         movw     r0, #0x800c
+01217a: bde8f081         pop.w    {r4, r5, r6, r7, r8, pc}
+01217e: 2846             mov      r0, r5
+012180: fef72efa         bl       #0x105e0
+012184: ff28             cmp      r0, #0xff
+012186: f8d2             bhs      #0x1217a
+012188: e87e             ldrb     r0, [r5, #0x1b]
+01218a: 0528             cmp      r0, #5
+01218c: 02d0             beq      #0x12194
+01218e: 48f20d00         movw     r0, #0x800d
+012192: f2e7             b        #0x1217a
+012194: 296a             ldr      r1, [r5, #0x20]
+012196: e86a             ldr      r0, [r5, #0x2c]
+012198: 0a1a             subs     r2, r1, r0
+01219a: 9007             lsls     r0, r2, #0x1e
+01219c: 02d0             beq      #0x121a4
+01219e: 48f25000         movw     r0, #0x8050
+0121a2: eae7             b        #0x1217a
+0121a4: a818             adds     r0, r5, r2
+0121a6: 3860             str      r0, [r7]
+0121a8: 121d             adds     r2, r2, #4
+0121aa: 48f20e00         movw     r0, #0x800e
+0121ae: 1be0             b        #0x121e8
+0121b0: 9107             lsls     r1, r2, #0x1e
+0121b2: 02d0             beq      #0x121ba
+0121b4: 48f25100         movw     r0, #0x8051
+0121b8: dfe7             b        #0x1217a
+0121ba: ab18             adds     r3, r5, r2
+0121bc: 0e4e             ldr      r6, [pc, #0x38]  ; lit@0x121f8=0xe291f358
+0121be: 1968             ldr      r1, [r3]
+0121c0: b142             cmp      r1, r6
+0121c2: dad1             bne      #0x1217a
+0121c4: 042c             cmp      r4, #4
+0121c6: 0fd2             bhs      #0x121e8
+0121c8: 04eb4401         add.w    r1, r4, r4, lsl #1
+0121cc: 07eb8106         add.w    r6, r7, r1, lsl #2
+0121d0: f260             str      r2, [r6, #0xc]
+0121d2: d968             ldr      r1, [r3, #0xc]
+0121d4: c1f30341         ubfx     r1, r1, #0x10, #4
+0121d8: 3181             strh     r1, [r6, #8]
+0121da: 1989             ldrh     r1, [r3, #8]
+0121dc: 89b2             uxth     r1, r1
+0121de: 3161             str      r1, [r6, #0x10]
+0121e0: 641c             adds     r4, r4, #1
+0121e2: 1989             ldrh     r1, [r3, #8]
+0121e4: 89b2             uxth     r1, r1
+0121e6: 0a44             add      r2, r1
+0121e8: 296a             ldr      r1, [r5, #0x20]
+0121ea: 9142             cmp      r1, r2
+0121ec: e0d8             bhi      #0x121b0
+0121ee: 002c             cmp      r4, #0
+0121f0: c3d0             beq      #0x1217a
+0121f2: 7c60             str      r4, [r7, #4]
+0121f4: 0020             movs     r0, #0
+0121f6: c0e7             b        #0x1217a

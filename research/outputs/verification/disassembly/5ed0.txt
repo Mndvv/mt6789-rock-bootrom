@@ -1,0 +1,46 @@
+005ed0: bde8f081         pop.w    {r4, r5, r6, r7, r8, pc}
+005ed4: cc2d             cmp      r5, #0xcc
+005ed6: 1000             movs     r0, r2
+005ed8: 8030             adds     r0, #0x80
+005eda: 1000             movs     r0, r2
+005edc: 6c2c             cmp      r4, #0x6c
+005ede: 1000             movs     r0, r2
+005ee0: 4141             adcs     r1, r0
+005ee2: 4442             rsbs     r4, r0, #0
+005ee4: 804b             ldr      r3, [pc, #0x200]  ; lit@0x60e8=0x48924406
+005ee6: 0100             movs     r1, r0
+005ee8: b053             strh     r0, [r6, r6]
+005eea: 0100             movs     r1, r0
+005eec: e457             ldrsb    r4, [r4, r7]
+005eee: 0100             movs     r1, r0
+005ef0: dc57             ldrsb    r4, [r3, r7]
+005ef2: 0100             movs     r1, r0
+005ef4: d82d             cmp      r5, #0xd8
+005ef6: 1000             movs     r0, r2
+005ef8: e057             ldrsb    r0, [r4, r7]
+005efa: 0100             movs     r1, r0
+005efc: 000a             lsrs     r0, r0, #8
+005efe: 1000             movs     r0, r2
+005f00: 0019             adds     r0, r0, r4
+005f02: 1000             movs     r0, r2
+005f04: 5c4a             ldr      r2, [pc, #0x170]  ; lit@0x6078=0xb2df7b66
+005f06: 0100             movs     r1, r0
+005f08: 0510             asrs     r5, r0, #0x20
+005f0a: 0000             movs     r0, r0
+005f0c: bd0f             lsrs     r5, r7, #0x1e
+005f0e: 0000             movs     r0, r0
+005f10: ac6a             ldr      r4, [r5, #0x28]
+005f12: 1000             movs     r0, r2
+005f14: d433             adds     r3, #0xd4
+005f16: 1000             movs     r0, r2
+005f18: dc2d             cmp      r5, #0xdc
+005f1a: 1000             movs     r0, r2
+005f1c: 00a0             adr      r0, #0
+005f1e: 0010             asrs     r0, r0, #0x20
+005f20: 08b5             push     {r3, lr}
+005f22: ff22             movs     r2, #0xff
+005f24: 0092             str      r2, [sp]
+005f26: 1022             movs     r2, #0x10
+005f28: 0146             mov      r1, r0
+005f2a: fe48             ldr      r0, [pc, #0x3f8]  ; lit@0x6324=0x1033d4
+005f2c: 01f07afa         bl       #0x7424

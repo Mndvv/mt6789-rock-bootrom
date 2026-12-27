@@ -1,0 +1,387 @@
+==== 0x9328 len 0x120
+009328: 70b5             push     {r4, r5, r6, lr}
+00932a: 0c46             mov      r4, r1
+00932c: 1646             mov      r6, r2
+00932e: 7569             ldr      r5, [r6, #0x14]
+009330: 2422             movs     r2, #0x24
+009332: 0021             movs     r1, #0
+009334: 2046             mov      r0, r4
+009336: 09f0a1fa         bl       #0x1287c
+00933a: 0822             movs     r2, #8
+00933c: 0021             movs     r1, #0
+00933e: 04f12400         add.w    r0, r4, #0x24
+009342: 09f09bfa         bl       #0x1287c
+009346: 3db1             cbz      r5, #0x9358
+009348: 6868             ldr      r0, [r5, #4]
+00934a: 4028             cmp      r0, #0x40
+00934c: 07d0             beq      #0x935e
+00934e: 8028             cmp      r0, #0x80
+009350: 0bd0             beq      #0x936a
+009352: 46f20e00         movw     r0, #0x600e
+009356: 70bd             pop      {r4, r5, r6, pc}
+009358: 46f20100         movw     r0, #0x6001
+00935c: 70bd             pop      {r4, r5, r6, pc}
+00935e: 6889             ldrh     r0, [r5, #0xa]
+009360: 3f28             cmp      r0, #0x3f
+009362: 08d0             beq      #0x9376
+009364: 46f22c00         movw     r0, #0x602c
+009368: 70bd             pop      {r4, r5, r6, pc}
+00936a: 6889             ldrh     r0, [r5, #0xa]
+00936c: 7f28             cmp      r0, #0x7f
+00936e: 02d0             beq      #0x9376
+009370: 46f22d00         movw     r0, #0x602d
+009374: 70bd             pop      {r4, r5, r6, pc}
+009376: 3078             ldrb     r0, [r6]
+009378: 8007             lsls     r0, r0, #0x1e
+00937a: 02d1             bne      #0x9382
+00937c: 307a             ldrb     r0, [r6, #8]
+00937e: 8007             lsls     r0, r0, #0x1e
+009380: 02d0             beq      #0x9388
+009382: 46f20700         movw     r0, #0x6007
+009386: 70bd             pop      {r4, r5, r6, pc}
+009388: 7168             ldr      r1, [r6, #4]
+00938a: 21b1             cbz      r1, #0x9396
+00938c: f068             ldr      r0, [r6, #0xc]
+00938e: 10b1             cbz      r0, #0x9396
+009390: c907             lsls     r1, r1, #0x1f
+009392: 05d1             bne      #0x93a0
+009394: 02e0             b        #0x939c
+009396: 46f20a00         movw     r0, #0x600a
+00939a: 70bd             pop      {r4, r5, r6, pc}
+00939c: c007             lsls     r0, r0, #0x1f
+00939e: 02d0             beq      #0x93a6
+0093a0: 46f20900         movw     r0, #0x6009
+0093a4: 70bd             pop      {r4, r5, r6, pc}
+0093a6: 307c             ldrb     r0, [r6, #0x10]
+0093a8: 0007             lsls     r0, r0, #0x1c
+0093aa: 02d5             bpl      #0x93b2
+0093ac: 46f21a00         movw     r0, #0x601a
+0093b0: 70bd             pop      {r4, r5, r6, pc}
+0093b2: 6889             ldrh     r0, [r5, #0xa]
+0093b4: 6060             str      r0, [r4, #4]
+0093b6: 7068             ldr      r0, [r6, #4]
+0093b8: 4008             lsrs     r0, r0, #1
+0093ba: a060             str      r0, [r4, #8]
+0093bc: 2889             ldrh     r0, [r5, #8]
+0093be: a081             strh     r0, [r4, #0xc]
+0093c0: 3068             ldr      r0, [r6]
+0093c2: 2061             str      r0, [r4, #0x10]
+0093c4: 6868             ldr      r0, [r5, #4]
+0093c6: 6061             str      r0, [r4, #0x14]
+0093c8: 05f58670         add.w    r0, r5, #0x10c
+0093cc: a061             str      r0, [r4, #0x18]
+0093ce: 55f80c0b         ldr      r0, [r5], #0xc
+0093d2: e061             str      r0, [r4, #0x1c]
+0093d4: 2562             str      r5, [r4, #0x20]
+0093d6: f068             ldr      r0, [r6, #0xc]
+0093d8: 4008             lsrs     r0, r0, #1
+0093da: 6062             str      r0, [r4, #0x24]
+0093dc: b068             ldr      r0, [r6, #8]
+0093de: a062             str      r0, [r4, #0x28]
+0093e0: 04f12c00         add.w    r0, r4, #0x2c
+0093e4: 01f044e8         blx      #0xa470
+0093e8: 0020             movs     r0, #0
+0093ea: 70bd             pop      {r4, r5, r6, pc}
+0093ec: 0020             movs     r0, #0
+0093ee: 7047             bx       lr
+0093f0: 46f20400         movw     r0, #0x6004
+0093f4: 7047             bx       lr
+0093f6: 10b5             push     {r4, lr}
+0093f8: 4869             ldr      r0, [r1, #0x14]
+0093fa: 4b68             ldr      r3, [r1, #4]
+0093fc: 8a68             ldr      r2, [r1, #8]
+0093fe: 4c6a             ldr      r4, [r1, #0x24]
+009400: 9042             cmp      r0, r2
+009402: 06d0             beq      #0x9412
+009404: 01d2             bhs      #0x940a
+009406: 0246             mov      r2, r0
+009408: 03e0             b        #0x9412
+00940a: 4028             cmp      r0, #0x40
+00940c: 09d0             beq      #0x9422
+00940e: 8028             cmp      r0, #0x80
+009410: 0ad0             beq      #0x9428
+009412: b2fbf0f0         udiv     r0, r2, r0
+009416: 5843             muls     r0, r3, r0
+009418: a042             cmp      r0, r4
+00941a: 08d9             bls      #0x942e
+00941c: 46f21200         movw     r0, #0x6012
+009420: 10bd             pop      {r4, pc}
+009422: 46f22e00         movw     r0, #0x602e
+009426: 10bd             pop      {r4, pc}
+009428: 46f22f00         movw     r0, #0x602f
+00942c: 10bd             pop      {r4, pc}
+00942e: 8a60             str      r2, [r1, #8]
+009430: 0020             movs     r0, #0
+009432: 0870             strb     r0, [r1]
+009434: 01f12402         add.w    r2, r1, #0x24
+009438: 01f12c00         add.w    r0, r1, #0x2c
+00943c: 00f0daee         blx      #0xa1f4
+009440: 10b1             cbz      r0, #0x9448
+009442: 46f21000         movw     r0, #0x6010
+009446: 10bd             pop      {r4, pc}
+==== 0x93ec len 0x70
+0093ec: 0020             movs     r0, #0
+0093ee: 7047             bx       lr
+0093f0: 46f20400         movw     r0, #0x6004
+0093f4: 7047             bx       lr
+0093f6: 10b5             push     {r4, lr}
+0093f8: 4869             ldr      r0, [r1, #0x14]
+0093fa: 4b68             ldr      r3, [r1, #4]
+0093fc: 8a68             ldr      r2, [r1, #8]
+0093fe: 4c6a             ldr      r4, [r1, #0x24]
+009400: 9042             cmp      r0, r2
+009402: 06d0             beq      #0x9412
+009404: 01d2             bhs      #0x940a
+009406: 0246             mov      r2, r0
+009408: 03e0             b        #0x9412
+00940a: 4028             cmp      r0, #0x40
+00940c: 09d0             beq      #0x9422
+00940e: 8028             cmp      r0, #0x80
+009410: 0ad0             beq      #0x9428
+009412: b2fbf0f0         udiv     r0, r2, r0
+009416: 5843             muls     r0, r3, r0
+009418: a042             cmp      r0, r4
+00941a: 08d9             bls      #0x942e
+00941c: 46f21200         movw     r0, #0x6012
+009420: 10bd             pop      {r4, pc}
+009422: 46f22e00         movw     r0, #0x602e
+009426: 10bd             pop      {r4, pc}
+009428: 46f22f00         movw     r0, #0x602f
+00942c: 10bd             pop      {r4, pc}
+00942e: 8a60             str      r2, [r1, #8]
+009430: 0020             movs     r0, #0
+009432: 0870             strb     r0, [r1]
+009434: 01f12402         add.w    r2, r1, #0x24
+009438: 01f12c00         add.w    r0, r1, #0x2c
+00943c: 00f0daee         blx      #0xa1f4
+009440: 10b1             cbz      r0, #0x9448
+009442: 46f21000         movw     r0, #0x6010
+009446: 10bd             pop      {r4, pc}
+009448: 0020             movs     r0, #0
+00944a: 10bd             pop      {r4, pc}
+00944c: 0100             movs     r1, r0
+00944e: 00eab230         and.w    r0, r0, r2, ror #14
+009452: d1e0             b        #0x95f8
+009454: b230             adds     r0, #0xb2
+009456: c0e0             b        #0x95da
+009458: 0120             movs     r0, #1
+00945a: 52e2             b        #0x9902
+==== 0x8f26 len 0x90
+008f26: 0122             movs     r2, #1
+008f28: f7e7             b        #0x8f1a
+008f2a: 2de9ff4f         push.w   {r0, r1, r2, r3, r4, r5, r6, r7, r8, sb, sl, fp, lr}
+008f2e: 97b0             sub      sp, #0x5c
+008f30: 1546             mov      r5, r2
+008f32: 1691             str      r1, [sp, #0x58]
+008f34: 4ff0ff0b         mov.w    fp, #0xff
+008f38: cdf804b0         str.w    fp, [sp, #4]
+008f3c: 002d             cmp      r5, #0
+008f3e: 52d0             beq      #0x8fe6
+008f40: 2868             ldr      r0, [r5]
+008f42: 0021             movs     r1, #0
+008f44: 15aa             add      r2, sp, #0x54
+008f46: 07f031fb         bl       #0x105ac
+008f4a: 0190             str      r0, [sp, #4]
+008f4c: 0198             ldr      r0, [sp, #4]
+008f4e: ff28             cmp      r0, #0xff
+008f50: 4cd2             bhs      #0x8fec
+008f52: cdf804b0         str.w    fp, [sp, #4]
+008f56: 1598             ldr      r0, [sp, #0x54]
+008f58: 07f06bfb         bl       #0x10632
+008f5c: 0190             str      r0, [sp, #4]
+008f5e: 0198             ldr      r0, [sp, #4]
+008f60: ff28             cmp      r0, #0xff
+008f62: f5d2             bhs      #0x8f50
+008f64: 1598             ldr      r0, [sp, #0x54]
+008f66: c77e             ldrb     r7, [r0, #0x1b]
+008f68: c66a             ldr      r6, [r0, #0x2c]
+008f6a: 006a             ldr      r0, [r0, #0x20]
+008f6c: a0eb0609         sub.w    sb, r0, r6
+008f70: d5f80080         ldr.w    r8, [r5]
+008f74: 08eb0904         add.w    r4, r8, sb
+008f78: 4c22             movs     r2, #0x4c
+008f7a: 0021             movs     r1, #0
+008f7c: 02a8             add      r0, sp, #8
+008f7e: 09f07dfc         bl       #0x1287c
+008f82: fff734f9         bl       #0x81ee
+008f86: 0146             mov      r1, r0
+008f88: 08a8             add      r0, sp, #0x20
+008f8a: 1c22             movs     r2, #0x1c
+008f8c: 8246             mov      sl, r0
+008f8e: 09f0d4eb         blx      #0x12738
+008f92: cdf83c80         str.w    r8, [sp, #0x3c]
+008f96: cdf84090         str.w    sb, [sp, #0x40]
+008f9a: 1194             str      r4, [sp, #0x44]
+008f9c: 1296             str      r6, [sp, #0x48]
+008f9e: fff74df9         bl       #0x823c
+008fa2: 1490             str      r0, [sp, #0x50]
+008fa4: 4ff00c09         mov.w    sb, #0xc
+008fa8: 1598             ldr      r0, [sp, #0x54]
+008faa: 406b             ldr      r0, [r0, #0x34]
+008fac: b9eb107f         cmp.w    sb, r0, lsr #28
+008fb0: 08d1             bne      #0x8fc4
+008fb2: c0f30340         ubfx     r0, r0, #0x10, #4
+==== 0x5f42 len 0x90
+005f42: 2de9f041         push.w   {r4, r5, r6, r7, r8, lr}
+005f46: 0d46             mov      r5, r1
+005f48: 0024             movs     r4, #0
+005f4a: 0021             movs     r1, #0
+005f4c: 2960             str      r1, [r5]
+005f4e: 90f84010         ldrb.w   r1, [r0, #0x40]
+005f52: 0906             lsls     r1, r1, #0x18
+005f54: 09d5             bpl      #0x5f6a
+005f56: 02f075f8         bl       #0x8044
+005f5a: 10b1             cbz      r0, #0x5f62
+005f5c: 47f27b04         movw     r4, #0x707b
+005f60: 1ae0             b        #0x5f98
+005f62: fff72efe         bl       #0x5bc2
+005f66: 2860             str      r0, [r5]
+005f68: 16e0             b        #0x5f98
+005f6a: ef4e             ldr      r6, [pc, #0x3bc]  ; lit@0x6328=0x102c6c
+005f6c: 4ff05a31         mov.w    r1, #0x5a5a5a5a
+005f70: 3161             str      r1, [r6, #0x10]
+005f72: 4430             adds     r0, #0x44
+005f74: 0021             movs     r1, #0
+005f76: 0746             mov      r7, r0
+005f78: fff79efe         bl       #0x5cb8
+005f7c: 0446             mov      r4, r0
+005f7e: 2cb9             cbnz     r4, #0x5f8c
+005f80: 3069             ldr      r0, [r6, #0x10]
+005f82: b0f1a53f         cmp.w    r0, #-0x5a5a5a5b
+005f86: 01d0             beq      #0x5f8c
+005f88: ff20             movs     r0, #0xff
+005f8a: a1e7             b        #0x5ed0
+005f8c: ff2c             cmp      r4, #0xff
+005f8e: 02d3             blo      #0x5f96
+005f90: 47f21004         movw     r4, #0x7010
+005f94: 00e0             b        #0x5f98
+005f96: 2f60             str      r7, [r5]
+005f98: 2046             mov      r0, r4
+005f9a: 99e7             b        #0x5ed0
+005f9c: e349             ldr      r1, [pc, #0x38c]  ; lit@0x632c=0x101500
+005f9e: e44a             ldr      r2, [pc, #0x390]  ; lit@0x6330=0x100a00
+005fa0: 891a             subs     r1, r1, r2
+005fa2: 0028             cmp      r0, #0
+005fa4: 01d0             beq      #0x5faa
+005fa6: 8142             cmp      r1, r0
+005fa8: 02d2             bhs      #0x5fb0
+005faa: 47f20f00         movw     r0, #0x700f
+005fae: 7047             bx       lr
+005fb0: 0020             movs     r0, #0
+005fb2: 7047             bx       lr
+005fb4: 0246             mov      r2, r0
+005fb6: 0020             movs     r0, #0
+005fb8: 002a             cmp      r2, #0
+005fba: 07d0             beq      #0x5fcc
+005fbc: 1289             ldrh     r2, [r2, #8]
+005fbe: 92b2             uxth     r2, r2
+005fc0: b2f5527f         cmp.w    r2, #0x348
+005fc4: 05d0             beq      #0x5fd2
+005fc6: 48f23100         movw     r0, #0x8031
+005fca: 7047             bx       lr
+005fcc: 48f23000         movw     r0, #0x8030
+005fd0: 7047             bx       lr
+==== 0x5bc2 len 0x40
+005bc2: 10b5             push     {r4, lr}
+005bc4: 02f019fa         bl       #0x7ffa
+005bc8: 00eb4001         add.w    r1, r0, r0, lsl #1
+005bcc: 01ebc010         add.w    r0, r1, r0, lsl #7
+005bd0: c449             ldr      r1, [pc, #0x310]  ; lit@0x5ee4=0x14b80
+005bd2: 01eb8000         add.w    r0, r1, r0, lsl #2
+005bd6: 10bd             pop      {r4, pc}
+005bd8: 10b5             push     {r4, lr}
+005bda: 02f013fa         bl       #0x8004
+005bde: 00eb4001         add.w    r1, r0, r0, lsl #1
+005be2: 01ebc010         add.w    r0, r1, r0, lsl #7
+005be6: c049             ldr      r1, [pc, #0x300]  ; lit@0x5ee8=0x153b0
+005be8: 01eb8000         add.w    r0, r1, r0, lsl #2
+005bec: 10bd             pop      {r4, pc}
+005bee: 30b5             push     {r4, r5, lr}
+005bf0: 8bb0             sub      sp, #0x2c
+005bf2: 0d46             mov      r5, r1
+005bf4: ff24             movs     r4, #0xff
+005bf6: 0a94             str      r4, [sp, #0x28]
+005bf8: 0190             str      r0, [sp, #4]
+005bfa: 40f20c20         movw     r0, #0x20c
+005bfe: 0290             str      r0, [sp, #8]
+==== 0x5b12 len 0x60
+005b12: f148             ldr      r0, [pc, #0x3c4]  ; lit@0x5ed8=0x103080
+005b14: c168             ldr      r1, [r0, #0xc]
+005b16: 0029             cmp      r1, #0
+005b18: 01d0             beq      #0x5b1e
+005b1a: 4069             ldr      r0, [r0, #0x14]
+005b1c: 7047             bx       lr
+005b1e: 0020             movs     r0, #0
+005b20: 7047             bx       lr
+005b22: 08b5             push     {r3, lr}
+005b24: 0120             movs     r0, #1
+005b26: 8df80000         strb.w   r0, [sp]
+005b2a: 02f037fa         bl       #0x7f9c
+005b2e: 8df80000         strb.w   r0, [sp]
+005b32: fff7eeff         bl       #0x5b12
+005b36: 0007             lsls     r0, r0, #0x1c
+005b38: 01d5             bpl      #0x5b3e
+005b3a: 0020             movs     r0, #0
+005b3c: 08bd             pop      {r3, pc}
+005b3e: 02f02dfa         bl       #0x7f9c
+005b42: 9df80010         ldrb.w   r1, [sp]
+005b46: 8842             cmp      r0, r1
+005b48: 02d1             bne      #0x5b50
+005b4a: 9df80000         ldrb.w   r0, [sp]
+005b4e: 08bd             pop      {r3, pc}
+005b50: 0120             movs     r0, #1
+005b52: 08bd             pop      {r3, pc}
+005b54: 10b5             push     {r4, lr}
+005b56: 02f02bfa         bl       #0x7fb0
+005b5a: 0246             mov      r2, r0
+005b5c: fff7d9ff         bl       #0x5b12
+005b60: c007             lsls     r0, r0, #0x1f
+005b62: 00d0             beq      #0x5b66
+005b64: 0022             movs     r2, #0
+005b66: dd48             ldr      r0, [pc, #0x374]  ; lit@0x5edc=0x102c6c
+005b68: 4168             ldr      r1, [r0, #4]
+005b6a: 21b1             cbz      r1, #0x5b76
+005b6c: 91f82800         ldrb.w   r0, [r1, #0x28]
+005b70: c007             lsls     r0, r0, #0x1f
+==== 0x5b54 len 0x60
+005b54: 10b5             push     {r4, lr}
+005b56: 02f02bfa         bl       #0x7fb0
+005b5a: 0246             mov      r2, r0
+005b5c: fff7d9ff         bl       #0x5b12
+005b60: c007             lsls     r0, r0, #0x1f
+005b62: 00d0             beq      #0x5b66
+005b64: 0022             movs     r2, #0
+005b66: dd48             ldr      r0, [pc, #0x374]  ; lit@0x5edc=0x102c6c
+005b68: 4168             ldr      r1, [r0, #4]
+005b6a: 21b1             cbz      r1, #0x5b76
+005b6c: 91f82800         ldrb.w   r0, [r1, #0x28]
+005b70: c007             lsls     r0, r0, #0x1f
+005b72: 00d0             beq      #0x5b76
+005b74: 0022             movs     r2, #0
+005b76: 1046             mov      r0, r2
+005b78: 10bd             pop      {r4, pc}
+005b7a: 70b5             push     {r4, r5, r6, lr}
+005b7c: 02f013fa         bl       #0x7fa6
+005b80: 0446             mov      r4, r0
+005b82: d64d             ldr      r5, [pc, #0x358]  ; lit@0x5edc=0x102c6c
+005b84: 2878             ldrb     r0, [r5]
+005b86: 38b1             cbz      r0, #0x5b98
+005b88: 0446             mov      r4, r0
+005b8a: fff7c2ff         bl       #0x5b12
+005b8e: 8007             lsls     r0, r0, #0x1e
+005b90: 00d5             bpl      #0x5b94
+005b92: 0024             movs     r4, #0
+005b94: 2046             mov      r0, r4
+005b96: 70bd             pop      {r4, r5, r6, pc}
+005b98: 0820             movs     r0, #8
+005b9a: 0bf0fbff         bl       #0x11b94
+005b9e: 0028             cmp      r0, #0
+005ba0: f3d0             beq      #0x5b8a
+005ba2: c06a             ldr      r0, [r0, #0x2c]
+005ba4: ce49             ldr      r1, [pc, #0x338]  ; lit@0x5ee0=0x42444141
+005ba6: 8842             cmp      r0, r1
+005ba8: efd1             bne      #0x5b8a
+005baa: 0124             movs     r4, #1
+005bac: 2c70             strb     r4, [r5]
+005bae: ece7             b        #0x5b8a
+005bb0: 00b5             push     {lr}

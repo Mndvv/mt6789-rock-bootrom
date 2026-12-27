@@ -1,0 +1,49 @@
+006176: 70b5             push     {r4, r5, r6, lr}
+006178: 0546             mov      r5, r0
+00617a: 0e46             mov      r6, r1
+00617c: 002d             cmp      r5, #0
+00617e: 08d0             beq      #0x6192
+006180: 2889             ldrh     r0, [r5, #8]
+006182: 80b2             uxth     r0, r0
+006184: a0f5a061         sub.w    r1, r0, #0x500
+006188: 2c39             subs     r1, #0x2c
+00618a: 05d0             beq      #0x6198
+00618c: 48f21104         movw     r4, #0x8011
+006190: 27e0             b        #0x61e2
+006192: 48f21004         movw     r4, #0x8010
+006196: 24e0             b        #0x61e2
+006198: 0120             movs     r0, #1
+00619a: 05f58561         add.w    r1, r5, #0x428
+00619e: fff783ff         bl       #0x60a8
+0061a2: 0446             mov      r4, r0
+0061a4: ff2c             cmp      r4, #0xff
+0061a6: 1cd2             bhs      #0x61e2
+0061a8: 3006             lsls     r0, r6, #0x18
+0061aa: 05f11005         add.w    r5, r5, #0x10
+0061ae: 0fd5             bpl      #0x61d0
+0061b0: 01f048ff         bl       #0x8044
+0061b4: 10b1             cbz      r0, #0x61bc
+0061b6: 47f27b04         movw     r4, #0x707b
+0061ba: 12e0             b        #0x61e2
+0061bc: fff701fd         bl       #0x5bc2
+0061c0: 0146             mov      r1, r0
+0061c2: 2846             mov      r0, r5
+0061c4: fff72cff         bl       #0x6020
+0061c8: 58b9             cbnz     r0, #0x61e2
+0061ca: 47f26f04         movw     r4, #0x706f
+0061ce: 08e0             b        #0x61e2
+0061d0: 0021             movs     r1, #0
+0061d2: 2846             mov      r0, r5
+0061d4: fff770fd         bl       #0x5cb8
+0061d8: 0446             mov      r4, r0
+0061da: ff2c             cmp      r4, #0xff
+0061dc: 01d3             blo      #0x61e2
+0061de: 47f21004         movw     r4, #0x7010
+0061e2: 2046             mov      r0, r4
+0061e4: 70bd             pop      {r4, r5, r6, pc}
+0061e6: 2de9f041         push.w   {r4, r5, r6, r7, r8, lr}
+0061ea: 8eb0             sub      sp, #0x38
+0061ec: 0446             mov      r4, r0
+0061ee: 0026             movs     r6, #0
+0061f0: 6946             mov      r1, sp
+0061f2: 2068             ldr      r0, [r4]

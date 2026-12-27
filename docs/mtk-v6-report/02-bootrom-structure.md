@@ -27,8 +27,9 @@ from the mapped base.
 |---|---|
 | `0x102c00` region | 0x224-byte decompressed init block taken from ROM `0x15d5c` |
 | `0x102c10` | table entry written by `0x1004(4, 0, total_size, buf)` at `0x64e2` (E0/E8 parse, before the verify result is checked) |
-| `0x102c70` | "chunk5 verified" 16-byte object (set by `0xE2`-verified path) |
-| `0x102cf4` | pass marker; MMM verify success requires `0x66556655` here |
+| `0x102c6c..0x102c9c` | authentication session struct: `+4 = 0x102c70` points to the E2-verified TLV id-5 subheader, `+8`/`+c` E2 blob pointer/size, `+10` pin sentinel (`0x5a5a5a5a`/`0xa5a5a5a5`), `+14` E3 challenge slot index, `+18..` four 16-byte challenge slots (set by `0xE2` -> `0x66e6`, see `09`) |
+| `0x102c70` | **pointer** to the E2-verified TLV id-5 subheader (not a 16-byte object); its `+0x28` bit 0 is another `0x5b54` override test (stock bytes: clear) |
+| `0x102cf4` | verify sentinel: `0x55665566` at entry, `0x66556655` only after a successful verify (`0x82c6`/`0x8768`) |
 | `0x102d24..0x102d4c` | five LD magic constants (checked by the `0xFA`/LD block) |
 | `0x102dd4` | hardware register read in the `0xD6` handler (literal at `0xfa6a`) |
 | `0x102ddc` | **SLA passed** flag (set only after `0x8e7e` verifies the E3 response) |
@@ -40,8 +41,13 @@ from the mapped base.
 | `0x102200..0x102640` | `0xE5` receive buffer, capacity `0x440` |
 | `0x100a00` | scratch buffer used by the download commands; wiped with `0x44` on the `0xE0`/`0xE8` failure path |
 | `0x103024` | line-coding/state struct; writes land in `0x103030..0x103036` (verified in emulation: 7 bytes changed) |
-| `0x103080..0x1030af` | authentication state block; **every** failure path `memset`s it to zero |
-| `0x103094` | SLA "override" word, bit0 (see `04`) |
+| `0x103080..0x1030af` | authentication state block (fields in `09`); **every** failure path of `0x63d4` `memset`s it to zero; `0x5b12` ignores it unless `state+0xc != 0` |
+| `0x103094` | `state+0x14`: SLA override word (bit 0 -> `0x5b54` returns 0; bit 8 checked by `0x65ea`) |
+| `0x102dd8` | status word returned by `0xE8` |
+| `0x105c3c` | crypto context `{buf=0x106aac, len=0x100, cb1=0xfbd, cb2=0x1005}` written by boot init `0x5dd4 -> 0x814c` |
+| `0x105c4c` | key buffer pointer passed to verify (`keybuf`) |
+| `0x106aac` | 256-byte digest/work buffer used by E3 and MMM verify |
+| `0x104258` | magic pair written on `0x63d4` success |
 | `0x1033d4`, `0x1033e4` | session tokens returned by `0xE1`/`0xE7`/`0xE6` (RC_INIT class) |
 | `0x103404..0x1034f8` | another zeroed state block (memset on certain paths) |
 | `0x106bc4` | slot descriptor table (64 + 0x94 type-1 slot) |
@@ -76,10 +82,13 @@ from the mapped base.
 | `0xD7` SEND_DA | `0xfca0` | checks `[0x102ddc]` |
 | `0xD8` GET_TARGET_CONFIG | `0xff10` | bits per table in `01` |
 | `0xDB`/`0xDC` UART1_EN | — | writes `0x11002008` |
-| `0xE0`/`0xE8` | `0xfd62`, `0x63d4` | MMM parser, **no SLA check** (see `04`) |
-| `0xE1`, `0xE6`, `0xE7` | — | info commands, return session tokens at `0x1033d4`/`0x1033e4`; `0xE5` compares host values against these tokens (fuse-gated) |
-| `0xE2` SEND_AUTH | — | verifies the 2256-byte auth blob; on success sets the chunk5 object at `0x102c70` |
-| `0xE3` SLA | — | requires E2-verified `[0x102c70]`, length `0x80`/`0x100`, buffer `0x100`; sets `[0x102ddc]=1` only after `0x8e7e` verifies; `0xD5`/`0xDE`/`0xDF`/`0xD7` all check that flag |
+| `0xE0`/`0xE8` | `0xfd62(0)` / `0xfd62(1)` -> `0x63d4` | MMM policy package parser; wrapper checks `0x80a8`+`0x65ea` (SLA-gated: needs SLA not required or a verified policy setting `state+0x14` bit 8); `0x63d4` itself has no selector whitelist (see `09`) |
+| `0xE1` | `0xfecc` | info command; returns session tokens at `0x1033d4`/`0x1033e4` |
+| `0xE6` / `0xE7` | `0x10118` / `0xfeee` | info/token commands; `0xE5` compares host values against the tokens (fuse-gated) |
+| `0xE2` SEND_AUTH | `0xfdee` -> `0x66e6` | parses root selector 2, TLV id 5, validates via `0x10716`; pins key block via `0x65fc`; verifies with `0x8f2a`; on success stores the subheader pointer at `[0x102c70]` and blob at `[0x102c74]` (see `09`) |
+| `0xE3` SLA | `0xff84` -> `0x6888` / `0x68f0` / `0x8e7e` | requires `0x5b54() != 0`, `[0x102ddc] == 0`, E2-verified `[0x102c70]`, length `0x80`/`0x100`; challenge-response, only the 16-byte challenge is compared (no PKCS#1 padding check); sets `[0x102ddc]=1` only after verify; `0xD5`/`0xDE`/`0xDF`/`0xD7` all check that flag |
+| `0xE4` / `0xE5` | `0x1009c` / `0x100ae` | `0xE5` TLV text parser `0x7186` (see `02` section 9) |
+| `0xFC` / `0xFD` | `0xfe9a` / `0xfe7c` | session/status helpers (dispatcher entries at `0x10410`/`0x1040a`) |
 | `0xE5` | `0x100ae`; parser `0x7186`; TLV scanner `0x10534` | see parser notes below |
 | `0xDA` register access | — | absent from both captures |
 
@@ -188,9 +197,15 @@ not SLA state.
 
 | Address | Role |
 |---|---|
-| `0x8e7e` | RSA signature verify (called by E3 and MMM verify paths) |
-| `0x8f2a` | hash routine used by the MMM path; length comes from a header field and can be up to ~2 GB (see `04`) |
-| `0x157dc`, `0x157e0` | root key pointers used by MMM verify modes 1/2/3/5 |
+| `0x8e7e` | RSA signature verify core entry (`0x8e7e -> 0x8e36 -> 0x8e1e -> 0x8cd4`); called by E3 and MMM verify paths |
+| `0x8f2a` | **MMM certificate/package verification dispatcher** (not a hash routine): builds a 0x4c-byte descriptor and dispatches on root selector `[root+0x1b]` 0..5 to `0x82c6` (selectors 1/2/3) or `0x8768` (selector 5); details in `09` |
+| `0x82c6` | PSS/key verify confirmer called by `0x8f2a`; flags bit0 selects key-signature vs hash-only path; success sets `0x102cf4 = 0x66556655` |
+| `0x8768` | selector-5 multi-signature verifier (subtypes 2/5/6/7, helper `0x8658`); success sets `0x102cf4 = 0x66556655` |
+| `0x81ee` / `0x823c` | hash descriptor selector (`0x15828` SHA-256 or `0x15944`) / digest length (`0x20`) |
+| `0x8254` / `0x8258(idx)` | key descriptor selection (`0x157e8`, `0x15800` hardware RSA, `0x15814` software RSA) |
+| `0x7fe2` / `0x5c2e` | copy fused `sbc_pub_key_hash` from `0x11c10090..0xaf` / compare hash against it |
+| `0x5cb8` / `0x65fc` / `0x5f42` | key-block hash pinning / E2 key-block pinning (fused OTP slots or hash) / policy-package key-source choice |
+| `0x157dc`, `0x157e0` | crypto context (`0x105c3c`) and key-buffer (`0x105c4c`) pointers used by MMM verify |
 | `0x8e7e`/`0x11598` | E3 response verify and DA/slot verify respectively |
 | `0x1004` | table/region registration helper; called by MMM parse at `0x64e2` **before** verify result is checked |
 
@@ -248,3 +263,24 @@ cross-dump diff).
   boot/hardware init.
 - Older public exploit primitives (register access `0xDA`, Kamakiri `0xE0`
   path) do not reproduce on the MT6789 ROM bytes.
+
+## 11. Corrections and full verification chain (see `09`)
+
+The certificate/SLA verification chain is documented in full in
+`09-certificate-and-sla-verification-chain.md` (artifact layout, key pinning,
+`0xE2`/`0xE0`/`0xE3` handlers, `0x8f2a` selector table, `0x82c6`/`0x8768`
+confirmers, SLA gate logic, and every bypass attempt with its verdict).
+Corrections to earlier sections of this document:
+
+- `0x102c70` is the **pointer** to the E2-verified TLV id-5 subheader (written
+  by `0x66e6` to `0x102c6c+4`), not a 16-byte verified object. References to a
+  "chunk5 object" at `0x102c70` in sections 07/04 mean that pointer.
+- `0x103094` is `state+0x14` inside the `0x103080..0x1030af` state block and
+  is only consulted by `0x5b12` when `state+0xc` is non-zero; `0x5b54` also
+  returns 0 when the byte at `[[0x102c70]+0x28] & 1` is set.
+- `0x8f2a` is the MMM certificate/package verification dispatcher, not a hash
+  routine with a ~2 GB length; the header's tail length selects the key/signature
+  path (`0x82c6`/`0x8768`), and selector 0/4/>=6 return errors (`0x8008`/`0x6018`).
+- `0xE0`/`0xE8`, `0xE2`, `0xE3` enter through `0xfd62(arg)`, `0xfdee`, and
+  `0xff84` respectively (all called from the dispatcher at `0x10422`/`0x1047e`/
+  `0x10488`).

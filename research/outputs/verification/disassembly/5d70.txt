@@ -1,0 +1,9 @@
+005d70: 0cb0             add      sp, #0x30
+005d72: 2046             mov      r0, r4
+005d74: bde8f087         pop.w    {r4, r5, r6, r7, r8, sb, sl, pc}
+005d78: 7047             bx       lr
+005d7a: 6048             ldr      r0, [pc, #0x180]  ; lit@0x5efc=0x100a00
+005d7c: 6049             ldr      r1, [pc, #0x180]  ; lit@0x5f00=0x101900
+005d7e: 0844             add      r0, r1
+005d80: 7047             bx       lr
+005d82: 3eb5             push     {r1, r2, r3, r4, r5, lr}

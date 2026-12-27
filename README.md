@@ -36,7 +36,7 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 | Path | Contents |
 |---|---|
 | `reports/mtk-v6-security-report.html` | Full self-contained report (printable to PDF) |
-| `docs/mtk-v6-report/` | Markdown source: captures & flash flow, BootROM structure, secure-boot chain, findings & verdicts, hardware validation, references |
+| `docs/mtk-v6-report/` | Markdown source: captures & flash flow, BootROM structure, secure-boot chain, findings & verdicts, hardware validation, references, eFuse map, certificate & SLA verification chain (`09`) |
 | `research/` | Complete archive of the investigation: inputs, derived payloads, scripts, emulation outputs, reference dumps (index in `research/README.md`) |
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
 | `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
@@ -68,6 +68,17 @@ See `docs/mtk-v6-report/08-rom-packages-and-efuse-map.md` and
   `sec_ctrl_lock`, `sbc_pubk_hash_lock`). It runs only from an already-running
   preloader/DA and only blows fuses; the BROM reads hardware fuses, not the UFS
   `efuse` partition. No BROM SLA bypass.
+
+## Verification chain addendum (2026-12-27, round 4)
+
+See `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`: full
+documentation of the certificate/SLA verification chain (`0xE2`/`0xE0`/`0xE3`
+handlers, `0x8f2a`/`0x82c6`/`0x8768` verifiers, key pinning to the fused
+`sbc_pub_key_hash` = `efuse.img[0x1c:0x3c]` = SHA-256 of the stock key block),
+a table of every bypass attempt and its verdict, and the corrected re-test of
+the `0xE0` policy-package lead (the earlier "SLA-not-required" emulation
+result was a harness artifact: wrong `ctx+4` seed and a faked hardware RSA
+engine at `0xc168`). Verdict unchanged: **no BROM SLA bypass found**.
 
 ## Evidence levels
 

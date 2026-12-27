@@ -1,0 +1,55 @@
+005fea: 0246             mov      r2, r0
+005fec: 0020             movs     r0, #0
+005fee: 002a             cmp      r2, #0
+005ff0: 07d0             beq      #0x6002
+005ff2: 1289             ldrh     r2, [r2, #8]
+005ff4: 92b2             uxth     r2, r2
+005ff6: b2f5547f         cmp.w    r2, #0x350
+005ffa: 05d0             beq      #0x6008
+005ffc: 48f23100         movw     r0, #0x8031
+006000: 7047             bx       lr
+006002: 48f23000         movw     r0, #0x8030
+006006: 7047             bx       lr
+006008: 39b1             cbz      r1, #0x601a
+00600a: 0989             ldrh     r1, [r1, #8]
+00600c: 89b2             uxth     r1, r1
+00600e: b1f5a27f         cmp.w    r1, #0x144
+006012: f8d0             beq      #0x6006
+006014: 48f23900         movw     r0, #0x8039
+006018: 7047             bx       lr
+00601a: 48f23800         movw     r0, #0x8038
+00601e: 7047             bx       lr
+006020: f0b5             push     {r4, r5, r6, r7, lr}
+006022: 4e68             ldr      r6, [r1, #4]
+006024: 4268             ldr      r2, [r0, #4]
+006026: b2eb460f         cmp.w    r2, r6, lsl #1
+00602a: 04d1             bne      #0x6036
+00602c: 0d68             ldr      r5, [r1]
+00602e: 0268             ldr      r2, [r0]
+006030: b2eb450f         cmp.w    r2, r5, lsl #1
+006034: 01d0             beq      #0x603a
+006036: 0020             movs     r0, #0
+006038: f0bd             pop      {r4, r5, r6, r7, pc}
+00603a: 0022             movs     r2, #0
+00603c: 13e0             b        #0x6066
+00603e: 01eb4203         add.w    r3, r1, r2, lsl #1
+006042: 00eb4204         add.w    r4, r0, r2, lsl #1
+006046: b3f80c31         ldrh.w   r3, [r3, #0x10c]
+00604a: 94f80d71         ldrb.w   r7, [r4, #0x10d]
+00604e: 03f0ff0c         and      ip, r3, #0xff
+006052: 6745             cmp      r7, ip
+006054: 04d1             bne      #0x6060
+006056: 94f80c41         ldrb.w   r4, [r4, #0x10c]
+00605a: b4eb132f         cmp.w    r4, r3, lsr #8
+00605e: 01d0             beq      #0x6064
+006060: 0020             movs     r0, #0
+006062: f0bd             pop      {r4, r5, r6, r7, pc}
+006064: 521c             adds     r2, r2, #1
+006066: 9642             cmp      r6, r2
+006068: e9dc             bgt      #0x603e
+00606a: 0022             movs     r2, #0
+00606c: 0fe0             b        #0x608e
+00606e: 01eb4203         add.w    r3, r1, r2, lsl #1
+006072: 00eb4204         add.w    r4, r0, r2, lsl #1
+006076: 9b89             ldrh     r3, [r3, #0xc]
+006078: 667b             ldrb     r6, [r4, #0xd]

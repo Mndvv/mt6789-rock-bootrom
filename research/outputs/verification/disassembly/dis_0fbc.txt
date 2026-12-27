@@ -1,0 +1,56 @@
+000fbc: 70b5             push     {r4, r5, r6, lr}
+000fbe: 0446             mov      r4, r0
+000fc0: 0e46             mov      r6, r1
+000fc2: 344d             ldr      r5, [pc, #0xd0]  ; lit@0x1094=0x102c10
+000fc4: 2878             ldrb     r0, [r5]
+000fc6: 0028             cmp      r0, #0
+000fc8: 19d0             beq      #0xffe
+000fca: 462c             cmp      r4, #0x46
+000fcc: 17d2             bhs      #0xffe
+000fce: fff7b4e9         blx      #0x338
+000fd2: 6968             ldr      r1, [r5, #4]
+000fd4: 0a78             ldrb     r2, [r1]
+000fd6: 4ab1             cbz      r2, #0xfec
+000fd8: 012a             cmp      r2, #1
+000fda: 02d0             beq      #0xfe2
+000fdc: 022a             cmp      r2, #2
+000fde: 03d0             beq      #0xfe8
+000fe0: 04e0             b        #0xfec
+000fe2: fff7cee9         blx      #0x380
+000fe6: 01e0             b        #0xfec
+000fe8: fff7eee9         blx      #0x3c8
+000fec: 6a68             ldr      r2, [r5, #4]
+000fee: 04eb4401         add.w    r1, r4, r4, lsl #1
+000ff2: 02ebc102         add.w    r2, r2, r1, lsl #3
+000ff6: 121d             adds     r2, r2, #4
+000ff8: 1470             strb     r4, [r2]
+000ffa: 0eb1             cbz      r6, #0x1000
+000ffc: 5061             str      r0, [r2, #0x14]
+000ffe: 70bd             pop      {r4, r5, r6, pc}
+001000: 1061             str      r0, [r2, #0x10]
+001002: 70bd             pop      {r4, r5, r6, pc}
+001004: 30b5             push     {r4, r5, lr}
+001006: 234c             ldr      r4, [pc, #0x8c]  ; lit@0x1094=0x102c10
+001008: 2578             ldrb     r5, [r4]
+00100a: 002d             cmp      r5, #0
+00100c: 0dd0             beq      #0x102a
+00100e: 4628             cmp      r0, #0x46
+001010: 0bd2             bhs      #0x102a
+001012: 6468             ldr      r4, [r4, #4]
+001014: 00eb4000         add.w    r0, r0, r0, lsl #1
+001018: 04ebc000         add.w    r0, r4, r0, lsl #3
+00101c: 001d             adds     r0, r0, #4
+00101e: 0478             ldrb     r4, [r0]
+001020: ff2c             cmp      r4, #0xff
+001022: 02d0             beq      #0x102a
+001024: 4160             str      r1, [r0, #4]
+001026: 8260             str      r2, [r0, #8]
+001028: c360             str      r3, [r0, #0xc]
+00102a: 30bd             pop      {r4, r5, pc}
+00102c: 2de9f041         push.w   {r4, r5, r6, r7, r8, lr}
+001030: 184e             ldr      r6, [pc, #0x60]  ; lit@0x1094=0x102c10
+001032: 3078             ldrb     r0, [r6]
+001034: 0028             cmp      r0, #0
+001036: 2ad0             beq      #0x108e
+001038: 7068             ldr      r0, [r6, #4]
+00103a: 0178             ldrb     r1, [r0]
