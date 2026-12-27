@@ -121,9 +121,11 @@ signed object usable to pass the SLA challenge without the vendor key. The
 `da_efuse_blow` code is reachable only from an already-running preloader/DA and
 only blows fuses.
 
-The only remaining BROM-SLA lead is the `0xE0` policy-package path from the
-previous pass (`07-reinvestigation-addendum.md` and the `0xE0`/`0xE8` section of
-`04-findings-and-verdicts.md`): the package verifier's structural gap reached
-`SLA-not-required` in emulation, but the PSS signature verdict was manufactured
-by the harness's fake crypto engine. Settling it requires either a real-modexp
-hook in the Unicorn harness or a hardware `0xE0` upload test on the device.
+The `0xE0` policy-package lead from the previous pass
+(`07-reinvestigation-addendum.md` and the `0xE0`/`0xE8` section of
+`04-findings-and-verdicts.md`) has now been tested on hardware: the fresh-session
+wrapper allowed the forged package upload (`pre-upload 0x0000`), and the real
+`0x63d4` verifier rejected it with `0x700e` after the `0x8f2a` cryptographic
+check; the post-attempt `0xD4` probe still returned `0x1d02` (see `05`). The
+package parser and verifier are reachable pre-SLA, so the remaining lead is the
+pre-verify E0/E8 parser surface (not a fake-engine verdict). No BROM SLA bypass.

@@ -43,7 +43,7 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
 | `02-bootrom-structure.md` | MT6789 BootROM image, memory map, SRAM state, dispatch table, handlers, memory policy, eFuses |
 | `03-secure-boot-chain.md` | BROM -> preloader -> DA1 -> DA2 chain, SLA/DAA crypto details, production vs factory preloader, what each layer checks |
 | `04-findings-and-verdicts.md` | Every flaw lead tested (D6 gate, override word, E5/E0/E8 parsers, security_ao window, 0xFA/LD block), results and verdicts, open items |
-| `05-hardware-validation.md` | `brom_d6_test.py` usage and the two hardware runs on the owner's device |
+| `05-hardware-validation.md` | `brom_d6_test.py` usage, the two hardware runs on the owner's device, and the 2026-12-27 `0xE0` forged-policy hardware run (`brom_e0_test.py`) |
 | `06-references.md` | Every external source, dump provenance, and the scratch emulation scripts used |
 | `07-reinvestigation-addendum.md` | Additive re-investigation (2026-12-22): corrections, the `0xDA` pre-SLA SRAM window lead, and the `brom_da_test.py` hardware test |
 | `08-rom-packages-and-efuse-map.md` | Retail production and factory ROM packages (2026-12-27): `efuse.img` format, fuse field map from the production preloader, package vs capture comparison, SLA verdict |
@@ -86,7 +86,7 @@ tag `MTK_DOWNLOAD_AGENT` at offset 0, DA1 at offset 188 (`0xbc`), DA2 at offset
 | **[FILE]** | Read from a supplied binary file (hash, strings, bytes) |
 | **[STATIC]** | Disassembly of a binary without execution |
 | **[EMU]** | Executed in Unicorn against the real `mt6789.bootrom.bin` bytes |
-| **[HW]** | Executed on the owner's physical device via `brom_d6_test.py` |
+| **[HW]** | Executed on the owner's physical device via `brom_d6_test.py` (and `brom_e0_test.py` for the `0xE0` forged-policy run) |
 | **[WEB]** | Public source (see `06-references.md`) |
 
 ## Checks run for this report
@@ -94,7 +94,9 @@ tag `MTK_DOWNLOAD_AGENT` at offset 0, DA1 at offset 188 (`0xbc`), DA2 at offset
 - `sha256sum` over all seven artifacts (table above).
 - Python byte-level checks: `DA_BR.bin` contains both captured DA stages; DA1 body/signature split; production preloader has no `usbdl_*` symbols, factory preloader has `usbdl_verify_da`, `usbdl_flush`, `usbdl_send_da`, `usbdl_jump_da`, `usbdl_vfy_da:disabled`.
 - Literal-pool resolution in `mt6789.bootrom.bin` for the `0xD6` handler (`0xfa78 -> 0x102ddc`, `0xfa7e -> 0x102e0e`).
-- `python3 -m py_compile brom_d6_test.py` (passes, unchanged).
+- `python3 -m py_compile brom_d6_test.py brom_e0_test.py` (passes).
+- Owner hardware run of `brom_e0_test.py e0 --wait 400`: `pre-upload 0x0000`,
+  checksum `0x1ee9`, final `0x700e`, post-`0xD4` `0x1d02` (recorded in `05`).
 
 ## Assumptions and limits
 
@@ -111,11 +113,14 @@ tag `MTK_DOWNLOAD_AGENT` at offset 0, DA1 at offset 188 (`0xbc`), DA2 at offset
 ## Addendum (2026-12-22)
 
 A second re-investigation pass is recorded in `07-reinvestigation-addendum.md`.
-It does not change the conclusions above; it corrects three details (E0/E8 are
-SLA-gated; the MT6855 byte-identity figure is 10.1 % full-file, not 63 %; `0xDA`
-is present, ungated pre-SLA and exposes SRAM `0x100004..0x100040`) and adds one
-new pre-SLA state-write lead with a hardware test script (`brom_da_test.py`).
-The HTML report was regenerated with section 07 appended.
+It does not change the conclusions above; it corrects two details (the MT6855
+byte-identity figure is 10.1 % full-file, not 63 %; `0xDA` is present, ungated
+pre-SLA and exposes SRAM `0x100004..0x100040`) and adds one new pre-SLA
+state-write lead with a hardware test script (`brom_da_test.py`). The HTML
+report was regenerated with section 07 appended. A later hardware correction
+in `07`/`09` establishes that `0xE0`/`0xE8` is not refused pre-SLA on a fresh
+session: `0x65ea()==1` allows the upload, and the forged policy test reached
+the verifier (`0x700e`) with SLA still enforced.
 
 ## Addendum (2026-12-27)
 
@@ -123,4 +128,12 @@ Retail production and factory engineering ROM packages were analysed in
 `08-rom-packages-and-efuse-map.md`. They confirm the DA/auth match the captures,
 document the `efuse.img` flash partition and the preloader's fuse-blow field map
 (`sbc_en`, `daa_en`, `sla_en`, `Disable_Rom_Cmd`, `sbc_pub_key_hash`, locks),
-but provide no BROM SLA bypass. Conclusions in sections 01–07 are unchanged.
+but provide no BROM SLA bypass.
+
+The same day's hardware run of `brom_e0_test.py e0` (recorded in `05`) tested
+the forged MMM policy package. The fresh-session wrapper allowed the upload
+(`pre-upload 0x0000`), the real verifier rejected it with `0x700e`, and the
+post-attempt `0xD4` probe still returned `0x1d02` (SLA enforced). This corrects
+the earlier `0xE0`/`0xE8` gate claim in `07`/`09`: fresh sessions are allowed
+through `0x65ea()==1`; the parser and verifier are a confirmed pre-SLA attack
+surface, but no BROM SLA bypass exists.

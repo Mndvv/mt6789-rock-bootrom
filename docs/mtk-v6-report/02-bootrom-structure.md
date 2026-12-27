@@ -82,7 +82,7 @@ from the mapped base.
 | `0xD7` SEND_DA | `0xfca0` | checks `[0x102ddc]` |
 | `0xD8` GET_TARGET_CONFIG | `0xff10` | bits per table in `01` |
 | `0xDB`/`0xDC` UART1_EN | — | writes `0x11002008` |
-| `0xE0`/`0xE8` | `0xfd62(0)` / `0xfd62(1)` -> `0x63d4` | MMM policy package parser; wrapper checks `0x80a8`+`0x65ea` (SLA-gated: needs SLA not required or a verified policy setting `state+0x14` bit 8); `0x63d4` itself has no selector whitelist (see `09`) |
+| `0xE0`/`0xE8` | `0xfd62(0)` / `0xfd62(1)` -> `0x63d4` | MMM policy package parser; wrapper allows a fresh session (`0x65ea()==1`), and returns `0x1d0d` only when `0x80a8()!=0` and `0x65ea()==0` (a verified policy already set `state+0x14` bit 8); parser/verifier are reachable pre-SLA, and `0x63d4` has no selector whitelist (see `09`) |
 | `0xE1` | `0xfecc` | info command; returns session tokens at `0x1033d4`/`0x1033e4` |
 | `0xE6` / `0xE7` | `0x10118` / `0xfeee` | info/token commands; `0xE5` compares host values against the tokens (fuse-gated) |
 | `0xE2` SEND_AUTH | `0xfdee` -> `0x66e6` | parses root selector 2, TLV id 5, validates via `0x10716`; pins key block via `0x65fc`; verifies with `0x8f2a`; on success stores the subheader pointer at `[0x102c70]` and blob at `[0x102c74]` (see `09`) |
@@ -222,14 +222,50 @@ cross-dump diff).
 - The only edge found is a 4-byte out-of-bounds **read** at `0x102640` when a
   top-level TLV has value length 0 with a declared total larger than `0x440`
   (status `0x705b`). No write primitive.
-- Status codes seen: `0x7056`, `0x705a`, `0x705b`.
-- Host values are compared against the session tokens (`0x1033d4`/`0x1033e4`,
-  fuse-gated); no root key leak, no policy effect.
+- E5 status: `0x7056`/`5a`/`5b`; host tokens checked.
 
-### `0xE0` / `0xE8` (MMM binary blob, pre-SLA)
+### `0xE0` / `0xE8` (MMM blob, pre-SLA)
+- E0/E8 (`0xfd62` -> `0x63d4`): fresh session allows
+  upload (`0x65ea()==1`); `0x1d0d` needs `0x80a8()!=0`
+  and `0x65ea()==0`. Parser reachable pre-SLA.
+- HW: pre-upload `0x0000`, final `0x700e`, post `0x1d02`.
+- Crafted header -> OOB hash read, Data Abort (DoS only).
+- Modes 0/4: `0x6017`; 1/2/3/5: hash+RSA, pass needs
+  `verify()==0` and `0x102cf4 = 0x66556655`.
+- `0x1004` registers chunk before verify result.
+- Sub-parsers `0x5c2e`/`0x6fe8`/`0x12168` not fuzzed;
+  pre-SLA surface. Details below.
 
-- Handlers `0xfd62` / `0x63d4`. There is **no SLA check** and the parser trusts
-  declared lengths.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### `0xE0` / `0xE8` detailed notes
+
+- Handlers `0xfd62` / `0x63d4`. The wrapper allows a fresh session
+  (`0x65ea()==1`); it returns `0x1d0d` only when `0x80a8()!=0` and the
+  verified-policy state sets `state+0x14` bit 8 (`0x65ea()==0`). The parser
+  trusts declared lengths and is reachable pre-SLA, confirmed on hardware
+  (`pre-upload 0x0000`, then verifier status `0x700e`, post-probe `0x1d02`).
 - A crafted header is accepted; `0x105ac` returns a chunk pointer at `0x101500`
   outside the `0xB00`-byte received buffer, and `0x8f2a` will hash up to ~2 GB
   from it. Expected outcome is a Data Abort / reset (DoS inside BROM mode), not
@@ -245,7 +281,9 @@ cross-dump diff).
   failed unauthenticated parse still writes an entry into the table at
   `0x102c10`.
 - Sub-parsers `0x5c2e`, `0x6fe8`, `0x12168` (pre-verify E0/E8) were **not**
-  fuzzed (open item).
+  fuzzed (open item). Hardware confirmed the E0 path is reachable pre-SLA
+  (`pre-upload 0x0000`, verifier `0x700e`, post-probe `0x1d02`), so this is a
+  real pre-SLA surface.
 
 ## 10. Older-generation comparison (13 BROM dumps) [FILE]/[EMU]
 

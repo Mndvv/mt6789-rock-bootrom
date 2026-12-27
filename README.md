@@ -40,6 +40,7 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 | `research/` | Complete archive of the investigation: inputs, derived payloads, scripts, emulation outputs, reference dumps (index in `research/README.md`) |
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
 | `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
+| `brom_e0_test.py` | Raw-BROM hardware test for the `0xE0`/`0xE8` MMM policy-package path (forged package and status probes) |
 
 ## `brom_d6_test.py`
 
@@ -52,6 +53,19 @@ python brom_d6_test.py block   # send 0xD4 write first, then 0xD6 -> 0x1d0d, SLA
 ```
 
 Useful flags: `--wait <seconds>`, `--port <COMx>`.
+
+## `brom_e0_test.py`
+
+Tests the pre-SLA `0xE0`/`0xE8` MMM policy-package path by uploading the embedded
+forged 2608-byte policy and probing `0xD4` before and after:
+
+```
+python brom_e0_test.py e0 --wait 400   # forged package: pre-upload 0x0000, final 0x700e
+python brom_e0_test.py probe           # baseline 0xD4 only, no one-shot consumed
+```
+
+On the owner's MT6789 the package was accepted for upload and rejected by the
+`0x63d4` verifier (`0x700e`); SLA remained enforced (`0xD4` still `0x1d02`).
 
 ## ROM packages addendum (2026-12-27)
 
@@ -78,7 +92,12 @@ handlers, `0x8f2a`/`0x82c6`/`0x8768` verifiers, key pinning to the fused
 a table of every bypass attempt and its verdict, and the corrected re-test of
 the `0xE0` policy-package lead (the earlier "SLA-not-required" emulation
 result was a harness artifact: wrong `ctx+4` seed and a faked hardware RSA
-engine at `0xc168`). Verdict unchanged: **no BROM SLA bypass found**.
+engine at `0xc168`). The subsequent hardware run (`brom_e0_test.py e0`)
+confirmed that a fresh session allows the package upload (`pre-upload 0x0000`)
+and the real verifier rejects the forged package with `0x700e`; the
+post-attempt `0xD4` probe still returned `0x1d02`. Verdict unchanged: **no
+BROM SLA bypass found**, with the E0/E8 parser and verifier a confirmed
+pre-SLA attack surface.
 
 ## Evidence levels
 
@@ -91,7 +110,9 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
 - Hardware `0xD4` write probe of `0x1001a080` / `0x1001a098`.
 - BROM-vs-ROTPK auth validation and challenge freshness across boots.
 - Factory-preloader acceptance on a locked device.
-- `0xE0`/`0xE8` sub-parser fuzzing.
+- `0xE0`/`0xE8` sub-parser fuzzing (the path is reachable pre-SLA: the
+  hardware E0 run returned pre-upload `0x0000`, then verifier error `0x700e`,
+  with post-attempt `0xD4` still `0x1d02`).
 
 ## Limits
 
@@ -103,9 +124,10 @@ prediction matched hardware). Emulation is evidence about ROM code, not silicon 
 A re-investigation pass was added without changing the conclusions above; details
 are in `docs/mtk-v6-report/07-reinvestigation-addendum.md`.
 
-- Corrections: `0xE0`/`0xE8` are SLA-gated (not "no SLA check"); full-file byte
-  identity with MT6855 is 10.1 %, not 63 %; `0xDA` is present and ungated
-  pre-SLA.
+- Corrections: `0xE0`/`0xE8` are not SLA-gated on a fresh session (`0x65ea()==1`
+  allows the upload; `0x1d0d` needs `0x80a8()!=0` and `state+0x14` bit 8 set,
+  confirmed on hardware); full-file byte identity with MT6855 is 10.1 %, not
+  63 %; `0xDA` is present and ungated pre-SLA.
 - New lead: `0xDA` (`0xf99a`) is a pre-SLA read/write window over BROM SRAM
   `0x100004..0x100040` (mode bit0 = write, bit1 = window). It reaches the
   16-byte magic at `0x100020` consumed by `0x7a8a` during the next boot's

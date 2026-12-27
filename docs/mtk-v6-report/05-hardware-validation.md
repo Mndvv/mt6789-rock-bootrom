@@ -1,4 +1,4 @@
-# 05 — Hardware validation (`brom_d6_test.py`)
+# 05 — Hardware validation (`brom_d6_test.py`, `brom_e0_test.py`)
 
 `brom_d6_test.py` (repository root, 699 lines) tests the `0xD6` gate from
 `04` on a physical MT6789 device directly over USB/CDC — no penumbra/mtkclient
@@ -73,3 +73,41 @@ values (`0x0000, 0x0000` or `0x0000, 0x1d0d`) as seen in the capture.
 - The script's mock-link checks (handshake, `probe` -> `jump`, `block` ->
   `blocked`, bad port) were run in this workspace and pass; the real outputs
   above are from the owner's Windows machine (`C:\Users\Stark\Downloads`).
+
+## Hardware result 3 — `0xE0` forged policy (`brom_e0_test.py e0`)
+
+On 2026-12-27 the owner ran the embedded forged subtype-7 policy package
+(2608 bytes, sha256 `641862ce...30c57`) with `brom_e0_test.py e0 --wait 400`:
+
+```text
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 24 ms after device seen)
+baseline SLA probe: 0xD4 write32 0x100a00 <- 0x41414141 ...
+  status: 0x1d02 (SLA required / write denied)
+
+sending 0xE0 with 2608-byte policy package...
+  pre-upload status: 0x0000 (accepted)
+  upload checksum : 0x1ee9 (expected 0x1ee9)
+  final status    : 0x700e
+
+post-attempt SLA probe: 0xD4 write32 0x100a00 <- 0x41414141 ...
+  status: 0x1d02 (SLA required / write denied)
+```
+
+Interpretation `[HW]`:
+
+- `pre-upload 0x0000` shows the `0xfd62` wrapper allowed the package into
+  `0x63d4` pre-SLA. On a fresh session `0x65ea()` returns 1, so `0xe0`/`0xe8`
+  does not return `0x1d0d` first. The earlier claim that this path was blocked
+  pre-SLA was a branch-polarity error; the parser and verifier are reachable
+  pre-SLA.
+- `final 0x700e` is the `0x63d4` generic verifier failure at `0x64ec`, taken
+  after `0x8f2a` returned an error (`>= 0xff`). Header/TLV parsing passed and
+  the cryptographic verifier rejected the forged package on silicon.
+- `post-attempt 0x1d02` confirms SLA is still enforced and the failure path
+  wiped the policy state. The upload checksum matches, so the USB transfer was
+  intact. The one-shot byte `0x102e0f` is now consumed; another E0/E8 try needs
+  a replug.
+
+Not verified: no malformed-package E0/E8 parser fuzzing has been run on
+hardware; only this forged policy blob was tested.

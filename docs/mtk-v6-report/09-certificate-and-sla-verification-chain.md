@@ -169,15 +169,17 @@ key block 1 hash-pinned to the fused hash.
 Wrapper `0xfd62(arg)` (`arg = 0` for `0xE0`, `1` for `0xE8`):
 
 1. Receives the blob into `0x100a00` (capacity from `0xf330`).
-2. Gate: if `0x80a8() != 0` then `0x65ea()` must be 0 else error `0x1d0d`.
-   - `0x80a8`: reads bit 13 of the fuse word (`0x11c10060`), returns
-     `bit13 + 1` via signed extraction — 1 when the bit is clear, 0 when set.
+2. Gate: `if (0x80a8() != 0 && 0x65ea() == 0) return 0x1d0d;`; all other
+   combinations proceed to the upload.
+   - `0x80a8`: reads bit 13 of `0x11c10130` (not `0x11c10060`) and returns
+     `bit13 + 1` via signed extraction — 0 when the bit is set, 1 when clear.
    - `0x65ea`: calls `0x5b12` and tests bit 8 (`0x100`) of `state+0x14`;
      returns 0 when bit 8 is set (a verified policy package), else 1.
-   So on a locked device with no verified policy, `0xE0`/`0xE8` is refused
-   with `0x1d0d` before `0x63d4` is entered. This matches section 07's
-   correction; "no SLA check" in the older text only applied to `0x63d4`
-   itself when called directly.
+   - On a fresh session the zeroed policy state makes `0x65ea()==1`, so
+     `0xE0`/`0xE8` is **allowed** regardless of `0x80a8`. `0x1d0d` needs an
+     existing verified-policy state (`0x65ea()==0`) together with
+     `0x80a8()!=0`. The parser and verifier are therefore reachable pre-SLA;
+     hardware confirmed `pre-upload 0x0000` on 2026-12-27 (`05`).
 3. One-shot byte `[0x102e0f]` must be 0 else `0x1d0c`; set to 1; call
    `0x5f9c`, ack, then `0x63d4(0x100a00, 1)`. On failure wipe `0x100a00` with
    `0x44`. `0xE8` returns the status word from `[0x102dd8]`.
@@ -365,12 +367,12 @@ the package digest, so a forged policy still needs a vendor-signed chain.
 | C. E3 length / padding tricks | Send shorter signature (`0x80`) or exploit missing PKCS#1 v1.5 padding check | `[ptr+0x28]>>28 == 0xc` forces length `0x100` and `0x7044` otherwise; RSA verify core `0x8cd4` fails closed on malformed lengths; only the 16-byte challenge is compared, but a valid signature under the vendor modulus is still required | Closed [STATIC][CAPTURE] |
 | D. E3 challenge replay | Replay captured 256-byte signature | Requires the same 16-byte random challenge (fresh per session, four RNG slots); not observed repeating | Open only as a RNG-strength question [CAPTURE] |
 | E. `0x102c70`-adjacent flag override | Make `0x5b54` return 0 via `byte[[0x102c70]+0x28] & 1` | Pointer written only after E2 verification; stock bytes have bit 0 clear; pre-SLA writes to the block are denied (`0x1d02`) and `0x102c70` is never host-writable | Closed [STATIC][EMU] |
-| F. `0x103094` override word | Set `state+0x14` bit 0 via unverified parse | Only `0x63d4` sets it, after `0x61e6` parse; failure `memset`s `0x103080..0x1030af`; `0xE0`/`0xE8` wrapper refuses it pre-SLA (`0x1d0d`) | Closed (re-test below) [STATIC][EMU] |
-| G. `0xE0` forged policy package ("bypass") | Self-signed subtype-7 policy with stock key block reached "SLA-not-required" in the old harness | **Artifact.** Re-test with real ctx and real engine fails: entry goes `0x63d4` -> `0x61e6` -> `0x8f2a` -> `0x8768`, then the fake engine hook corrupted state and jumped to `0x3fe9c` (`PC=SENT`); `[0x102cf4]` stayed `0x55665566` (unverified). With the real engine the run spins in `0xc168` waiting for the hardware RSA ready bit. `0x5b54` returned 0 only because `0x61e6` had already written the pre-verify state and the crash skipped the failure `memset` | Not a bypass [EMU] |
-| H. MMM selector 1 hash-only path | Use `0xE0` selector 1 (flags 0) to skip signature | Selector 1 is not whitelisted in `0x63d4`, but it still goes through `0x82c6` with descriptor `0x157c8` and the PSS verifier `0xb2cc`; also `0xE0`/`0xE8` is wrapper-gated pre-SLA and needs `state+0x14` bit8 (only set by a verified policy). Remains the main untested corner only in the sense that `0xb2cc` internals were not fully reversed; no route to supply a key without pinning was found | Open (low) [STATIC] |
+| F. `0x103094` override word | Set `state+0x14` bit 0 via unverified parse | Only `0x63d4` sets it, after `0x61e6` parse; failure `memset`s `0x103080..0x1030af`. The `0xE0`/`0xE8` wrapper lets a fresh session upload the package (`0x65ea()==1`); `0x1d0d` requires `0x80a8()!=0` and `state+0x14` bit 8 set. Hardware confirmed upload then verifier `0x700e`, post-probe `0x1d02` | Closed (re-test below) [STATIC][EMU][HW] |
+| G. `0xE0` forged policy package ("bypass") | Self-signed subtype-7 policy with stock key block reached "SLA-not-required" in the old harness | **Artifact.** Re-test with real ctx and real engine fails: entry goes `0x63d4` -> `0x61e6` -> `0x8f2a` -> `0x8768`, then the fake engine hook corrupted state and jumped to `0x3fe9c` (`PC=SENT`); `[0x102cf4]` stayed `0x55665566` (unverified). With the real engine the emulation spins in `0xc168` waiting for the hardware RSA ready bit. Hardware `brom_e0_test.py e0` uploaded the forged package (`pre-upload 0x0000`) and got final `0x700e`: `0x8f2a` rejected it, failure state was wiped, and post-`0xD4` was still `0x1d02` | Not a bypass [EMU][HW] |
+| H. MMM selector 1 hash-only path | Use `0xE0` selector 1 (flags 0) to skip signature | Selector 1 is not whitelisted in `0x63d4`, but it still goes through `0x82c6` with descriptor `0x157c8` and the PSS verifier `0xb2cc`. The wrapper is not a pre-SLA barrier on a fresh session (`0x65ea()==1`), so this path is reachable pre-SLA; `0xb2cc` internals were not fully reversed, and no route to supply a key without pinning was found | Open (low) [STATIC] |
 | I. Fuse/OTP slot magic | `[slot+0x2c] == 0x42444141` check in `0x65fc` | Slots live in fuse controller `0x11c10000` window; host writes denied pre-SLA | Closed [STATIC] |
 
-## 7. Re-test of the `0xE0` path (this round) [EMU]
+## 7. Re-test of the `0xE0` path (this round) [EMU] [HW]
 
 Harness: `research/scripts/bootrom/verification/e0_reverify.py`, real ROM
 image, real boot context (`{0x106aac, 0x100, 0xfbd, 0x1005}` at `0x105c3c`),
@@ -379,7 +381,7 @@ SLA-key hash forced to the SHA-256 descriptor (`0x81f0` patched to select
 `0x15828` because the hardware-hash engine is not emulated), policy blob
 `verification/legacy/fixtures/policy.bin` (stock key block + own key).
 
-Three cases were run:
+Three emulation cases were run:
 
 1. **real ctx + faked hardware engine** (`0xc168` hook emulating the old
    `emu10.py`): `0x63d4` entered `0x61e6`, then `0x8f2a`/`0x8768`; the fake
@@ -393,7 +395,7 @@ Three cases were run:
 2. **real ctx + real engine**: execution blocks in `0xc168` polling the
    hardware crypto ready bit (`ldr r2,[r0,#0xe9c]; lsls r2,#0x1c; beq`), so
    the real RSA verdict cannot be produced in Unicorn without a hardware
-   engine model; this is the only step not emulated.
+   engine model.
 3. **old wrong ctx seed (`ctx+4 = 0x109000`) + real engine**: same hardware
    wait; confirms the old harness's result depended on the fake engine, not on
    the real code path.
@@ -403,6 +405,19 @@ real value `0x100`), and the fake engine wrote `0x10210a00/0x10210e9c/0x10210ba0
 directly instead of performing RSA. Both are corrected in
 `verification/e0_reverify.py`.
 
+**Hardware result (2026-12-27) [HW]:** the owner ran `brom_e0_test.py e0` with
+the embedded 2608-byte forged subtype-7 package (sha256 `641862ce...30c57`).
+The baseline `0xD4` probe returned `0x1d02` (SLA required). The `0xE0` upload
+_returned pre-upload status `0x0000` — the wrapper accepted the package — then
+the upload checksum matched (`0x1ee9`), and the final status was `0x700e`.
+The post-attempt `0xD4` probe still returned `0x1d02`. `0x700e` is the
+`0x63d4` failure at `0x64ec` after `0x8f2a` returned an error (`>= 0xff`):
+parsing passed, the real cryptographic verifier rejected the forged package,
+and the failure path cleared the policy state. No SLA bypass; the fresh-session
+wrapper is not the barrier (`0x65ea()==1`). The one-shot byte `0x102e0f` is
+consumed for that session (`05` has the full transcript). The E0/E8 parser and
+pre-verification sub-parsers remain a confirmed pre-SLA attack surface.
+
 ## 8. What still would be needed for a real bypass (for the next round)
 
 1. **E3**: obtain a vendor hub/HSM signature for a fresh 16-byte challenge, or
@@ -411,18 +426,22 @@ directly instead of performing RSA. Both are corrected in
 2. **E2**: a fused OTP slot or a `sbc_pub_key_hash` collision/preimage — both
    are eFuse-enforced; BROM cannot write eFuses pre-SLA.
 3. **E0/policy**: make `0x63d4` accept a package with `state+0x14` bit 0 set.
-   The only remaining un-reversed function is the inner PSS/key verifier
-   `0xb2cc` and the selector-1 hash-only branch inside `0x82c6`; both still
-   consume the key block chosen by `0x5f42`/`0x65fc`. Reversing `0xb2cc` and
-   the `0x8658` subtype-7 checks is the concrete next static step.
+   The hardware run settled the old emulation question: the forged package is
+   parsed and reaches the real verifier, which rejects it with `0x700e`.
+   Because the fresh-session wrapper allows the upload, the parser and
+   pre-verification sub-parsers are reachable pre-SLA. The remaining static
+   targets are the inner PSS/key verifier `0xb2cc`, the selector-1 hash-only
+   branch inside `0x82c6`, and the subtype-7 checks in `0x8658`; all still
+   consume the key block chosen by `0x5f42`/`0x65fc`.
 4. **Non-SLA routes**: the `0xDA` SRAM window (section 07) and preloader/DA
    layers (section 03) remain the only places where the chain is weaker than
    BROM; hardware test for persistence is `brom_da_test.py`.
 
-No new hardware test is required for the above static next steps; a hardware
-test would only be needed to confirm the `0xDA`/RGU persistence lead or to
-check whether the `0xC168` engine rejects the forged policy on silicon (the
-real-engine verdict is the one un-emulated step).
+No new hardware test is required for the above static next steps. The
+`0xC168` hardware-engine question is answered: `brom_e0_test.py e0` returned
+`0x700e` on silicon with SLA still enforced (`0x1d02`). Hardware is only
+needed for the `0xDA`/RGU persistence lead or a future distro-specific malformed
+E0/E8 test.
 
 ## 9. Artifacts for this section
 
@@ -436,3 +455,5 @@ real-engine verdict is the one un-emulated step).
   `pss_data.bin`, `pss_sig.bin`).
 - `research/scripts/bootrom/verification/e0_reverify.py` — corrected
   real-context re-test harness.
+- `brom_e0_test.py` (repo root) — raw-BROM hardware test for `0xE0`/`0xE8`
+  with the embedded forged policy and post-attempt `0xD4` SLA probe.

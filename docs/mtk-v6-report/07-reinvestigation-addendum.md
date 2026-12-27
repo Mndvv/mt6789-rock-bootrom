@@ -17,7 +17,7 @@ emulation output is under `research/outputs/reinvestigation/`.
 
 | # | Earlier text | Re-check result | Where the earlier text is |
 |---|---|---|---|
-| 1 | `0xE0`/`0xE8` MMM verify paths "have no SLA check" (parser bugs = DoS at most) | **SLA-gated.** The handlers enter through `0xfd62`, which tests the SLA state via `0x80a8` / `0x65ea` and returns `0x1d0d` before receiving a payload when SLA is required and not passed. The parser bugs are therefore not reachable pre-SLA. `0x63d4` itself has no selector whitelist when called directly (`09`). | `04-findings-and-verdicts.md` L4 |
+| 1 | `0xE0`/`0xE8` MMM verify paths "have no SLA check" (parser bugs = DoS at most) | **Correction (2026-12-27 hardware): reachable pre-SLA.** The handlers enter through `0xfd62`; a fresh session returns `0x65ea()==1`, which allows the upload, while `0x1d0d` fires only when `0x80a8()!=0` and `0x65ea()==0`. The parser bugs are therefore reachable from the host pre-SLA. `0x63d4` itself has no selector whitelist (`09`). | `04-findings-and-verdicts.md` L4 |
 | 2 | `0x5b54` "returns 1 = SLA required (eFuse bit 3)" was stated as a side note; polarity was ambiguous | Confirmed by disassembly: `0x5b54` calls `0x7fb0` = eFuse `0x11c10060` bit 3; `0x5b54` returns `1` when that bit is **set** and no override applies (i.e. 1 = SLA required, 0 = SLA not required). It also forces 0 when `0x5b12` bit 0 is set or when the `0x102c6c` object flags bit 0x28. | `04` L2/L10 context |
 | 3 | `0xDA` "register access is not available/used" and "old primitives ... are patched or grant nothing pre-SLA" | **Refined: `0xDA` is present, reachable pre-SLA, and ungated.** It is not the old arbitrary register access: it exposes a fixed read/write window over BROM SRAM `0x100004..0x100040`. See section 3. | `04` L10, `README.md` bullet 5, `docs/.../README.md` bottom line 5 |
 | 4 | "MT6789 vs MT6855: 63 % identical bytes" | **Measured full-file byte identity is 10.1 %** (13,241 of 131,072 bytes at the same offsets). Still the same basecode family (same SRAM flag addresses, dispatcher shape, anti-tamper constants) but the percentage was wrong. | `02-bootrom-structure.md` lines 17/237, `04` L11, `README.md` bullet 5, `docs/.../README.md` |
@@ -276,5 +276,14 @@ harness artifact: the crypto context at `0x105c3c` was seeded with a wrong
 length (`ctx+4` is `0x100`, not a key pointer) and the hardware RSA engine at
 `0xc168` was faked, corrupting control flow so the failure `memset` of
 `0x103080..0x1030af` never ran. With the real context the handler rejects the
-package; the `0xE0`/`0xE8` wrapper is also SLA-gated (`0x1d0d`). No BROM SLA
-bypass exists.
+package.
+
+Correction (2026-12-27, hardware): the earlier statement that the
+`0xE0`/`0xE8` wrapper is SLA-gated (`0x1d0d`) is wrong. `0xfd62` allows when
+`0x80a8()==0`, or when `0x65ea()!=0`; a fresh session returns `0x65ea()==1`,
+so the package upload proceeds pre-SLA. `0x1d0d` fires only when
+`0x80a8()!=0` and `0x65ea()==0`. The hardware run sent the forged package,
+got pre-upload status `0x0000`, then final status `0x700e` from `0x63d4`
+(`0x8f2a` verifier failure), and a post-attempt `0xD4` probe still returned
+`0x1d02`. No BROM SLA bypass exists; the E0/E8 parser and verifier are a
+confirmed pre-SLA attack surface.

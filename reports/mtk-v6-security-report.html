@@ -126,7 +126,7 @@ sibling.</li>
 </tr>
 <tr>
 <td><code>05-hardware-validation.md</code></td>
-<td><code>brom_d6_test.py</code> usage and the two hardware runs on the owner's device</td>
+<td><code>brom_d6_test.py</code> usage, the two hardware runs on the owner's device, and the 2026-12-27 <code>0xE0</code> forged-policy hardware run (<code>brom_e0_test.py</code>)</td>
 </tr>
 <tr>
 <td><code>06-references.md</code></td>
@@ -262,7 +262,7 @@ tag <code>MTK_DOWNLOAD_AGENT</code> at offset 0, DA1 at offset 188 (<code>0xbc</
 </tr>
 <tr>
 <td><strong>[HW]</strong></td>
-<td>Executed on the owner's physical device via <code>brom_d6_test.py</code></td>
+<td>Executed on the owner's physical device via <code>brom_d6_test.py</code> (and <code>brom_e0_test.py</code> for the <code>0xE0</code> forged-policy run)</td>
 </tr>
 <tr>
 <td><strong>[WEB]</strong></td>
@@ -275,7 +275,9 @@ tag <code>MTK_DOWNLOAD_AGENT</code> at offset 0, DA1 at offset 188 (<code>0xbc</
 <li><code>sha256sum</code> over all seven artifacts (table above).</li>
 <li>Python byte-level checks: <code>DA_BR.bin</code> contains both captured DA stages; DA1 body/signature split; production preloader has no <code>usbdl_*</code> symbols, factory preloader has <code>usbdl_verify_da</code>, <code>usbdl_flush</code>, <code>usbdl_send_da</code>, <code>usbdl_jump_da</code>, <code>usbdl_vfy_da:disabled</code>.</li>
 <li>Literal-pool resolution in <code>mt6789.bootrom.bin</code> for the <code>0xD6</code> handler (<code>0xfa78 -&gt; 0x102ddc</code>, <code>0xfa7e -&gt; 0x102e0e</code>).</li>
-<li><code>python3 -m py_compile brom_d6_test.py</code> (passes, unchanged).</li>
+<li><code>python3 -m py_compile brom_d6_test.py brom_e0_test.py</code> (passes).</li>
+<li>Owner hardware run of <code>brom_e0_test.py e0 --wait 400</code>: <code>pre-upload 0x0000</code>,
+checksum <code>0x1ee9</code>, final <code>0x700e</code>, post-<code>0xD4</code> <code>0x1d02</code> (recorded in <code>05</code>).</li>
 </ul>
 <h2 id="readme-assumptions-and-limits">Assumptions and limits</h2>
 <ul>
@@ -291,17 +293,27 @@ is described only where public sources confirm the same <code>sec_boot</code> lo
 </ul>
 <h2 id="readme-addendum-2026-12-22">Addendum (2026-12-22)</h2>
 <p>A second re-investigation pass is recorded in <code>07-reinvestigation-addendum.md</code>.
-It does not change the conclusions above; it corrects three details (E0/E8 are
-SLA-gated; the MT6855 byte-identity figure is 10.1 % full-file, not 63 %; <code>0xDA</code>
-is present, ungated pre-SLA and exposes SRAM <code>0x100004..0x100040</code>) and adds one
-new pre-SLA state-write lead with a hardware test script (<code>brom_da_test.py</code>).
-The HTML report was regenerated with section 07 appended.</p>
+It does not change the conclusions above; it corrects two details (the MT6855
+byte-identity figure is 10.1 % full-file, not 63 %; <code>0xDA</code> is present, ungated
+pre-SLA and exposes SRAM <code>0x100004..0x100040</code>) and adds one new pre-SLA
+state-write lead with a hardware test script (<code>brom_da_test.py</code>). The HTML
+report was regenerated with section 07 appended. A later hardware correction
+in <code>07</code>/<code>09</code> establishes that <code>0xE0</code>/<code>0xE8</code> is not refused pre-SLA on a fresh
+session: <code>0x65ea()==1</code> allows the upload, and the forged policy test reached
+the verifier (<code>0x700e</code>) with SLA still enforced.</p>
 <h2 id="readme-addendum-2026-12-27">Addendum (2026-12-27)</h2>
 <p>Retail production and factory engineering ROM packages were analysed in
 <code>08-rom-packages-and-efuse-map.md</code>. They confirm the DA/auth match the captures,
 document the <code>efuse.img</code> flash partition and the preloader's fuse-blow field map
 (<code>sbc_en</code>, <code>daa_en</code>, <code>sla_en</code>, <code>Disable_Rom_Cmd</code>, <code>sbc_pub_key_hash</code>, locks),
-but provide no BROM SLA bypass. Conclusions in sections 01–07 are unchanged.</p>
+but provide no BROM SLA bypass.</p>
+<p>The same day's hardware run of <code>brom_e0_test.py e0</code> (recorded in <code>05</code>) tested
+the forged MMM policy package. The fresh-session wrapper allowed the upload
+(<code>pre-upload 0x0000</code>), the real verifier rejected it with <code>0x700e</code>, and the
+post-attempt <code>0xD4</code> probe still returned <code>0x1d02</code> (SLA enforced). This corrects
+the earlier <code>0xE0</code>/<code>0xE8</code> gate claim in <code>07</code>/<code>09</code>: fresh sessions are allowed
+through <code>0x65ea()==1</code>; the parser and verifier are a confirmed pre-SLA attack
+surface, but no BROM SLA bypass exists.</p>
 
 </section>
 <nav class="toc" id="toc"><h2 class="toc-title">Contents</h2><ol>
@@ -364,6 +376,7 @@ but provide no BROM SLA bypass. Conclusions in sections 01–07 are unchanged.</
 <li><a href="#s05-hardware-result-2-code-block-code-owner-s-phone">Hardware result 2 — block (owner&#x27;s phone)</a></li>
 <li><a href="#s05-interpretation">Interpretation</a></li>
 <li><a href="#s05-what-this-does-not-show">What this does not show</a></li>
+<li><a href="#s05-hardware-result-3-code-0xe0-code-forged-policy-code-brom-e0-test-py-e0-code">Hardware result 3 — 0xE0 forged policy (brom_e0_test.py e0)</a></li>
 </ul>
 </li>
 <li><a href="#s06">06 — References, provenance and tooling</a>
@@ -402,7 +415,7 @@ but provide no BROM SLA bypass. Conclusions in sections 01–07 are unchanged.</
 <li><a href="#s09-4-key-block-selection-and-pinning-code-0x5cb8-code-code-0x5f42-code-code-0x65fc-code-code-0x6fe8-code-static-emu">4. Key-block selection and pinning (0x5cb8, 0x5f42, 0x65fc, 0x6fe8) [STATIC][EMU]</a></li>
 <li><a href="#s09-5-mmm-verifier-code-0x8f2a-code-and-confirmers-code-0x82c6-code-code-0x8768-code-static">5. MMM verifier 0x8f2a and confirmers 0x82c6 / 0x8768 [STATIC]</a></li>
 <li><a href="#s09-6-previous-bypass-attempts-and-outcomes">6. Previous bypass attempts and outcomes</a></li>
-<li><a href="#s09-7-re-test-of-the-code-0xe0-code-path-this-round-emu">7. Re-test of the 0xE0 path (this round) [EMU]</a></li>
+<li><a href="#s09-7-re-test-of-the-code-0xe0-code-path-this-round-emu-hw">7. Re-test of the 0xE0 path (this round) [EMU] [HW]</a></li>
 <li><a href="#s09-8-what-still-would-be-needed-for-a-real-bypass-for-the-next-round">8. What still would be needed for a real bypass (for the next round)</a></li>
 <li><a href="#s09-9-artifacts-for-this-section">9. Artifacts for this section</a></li>
 </ul>
@@ -953,7 +966,7 @@ emulation).</li>
 <tr>
 <td><code>0xE0</code>/<code>0xE8</code></td>
 <td><code>0xfd62(0)</code> / <code>0xfd62(1)</code> -&gt; <code>0x63d4</code></td>
-<td>MMM policy package parser; wrapper checks <code>0x80a8</code>+<code>0x65ea</code> (SLA-gated: needs SLA not required or a verified policy setting <code>state+0x14</code> bit 8); <code>0x63d4</code> itself has no selector whitelist (see <code>09</code>)</td>
+<td>MMM policy package parser; wrapper allows a fresh session (<code>0x65ea()==1</code>), and returns <code>0x1d0d</code> only when <code>0x80a8()!=0</code> and <code>0x65ea()==0</code> (a verified policy already set <code>state+0x14</code> bit 8); parser/verifier are reachable pre-SLA, and <code>0x63d4</code> has no selector whitelist (see <code>09</code>)</td>
 </tr>
 <tr>
 <td><code>0xE1</code></td>
@@ -1219,14 +1232,28 @@ is capped at <code>0x400</code> per element so the scanner stays inside the buff
 <li>The only edge found is a 4-byte out-of-bounds <strong>read</strong> at <code>0x102640</code> when a
 top-level TLV has value length 0 with a declared total larger than <code>0x440</code>
 (status <code>0x705b</code>). No write primitive.</li>
-<li>Status codes seen: <code>0x7056</code>, <code>0x705a</code>, <code>0x705b</code>.</li>
-<li>Host values are compared against the session tokens (<code>0x1033d4</code>/<code>0x1033e4</code>,
-fuse-gated); no root key leak, no policy effect.</li>
+<li>E5 status: <code>0x7056</code>/<code>5a</code>/<code>5b</code>; host tokens checked.</li>
 </ul>
-<h3 id="s02-code-0xe0-code-code-0xe8-code-mmm-binary-blob-pre-sla"><code>0xE0</code> / <code>0xE8</code> (MMM binary blob, pre-SLA)</h3>
+<h3 id="s02-code-0xe0-code-code-0xe8-code-mmm-blob-pre-sla"><code>0xE0</code> / <code>0xE8</code> (MMM blob, pre-SLA)</h3>
 <ul>
-<li>Handlers <code>0xfd62</code> / <code>0x63d4</code>. There is <strong>no SLA check</strong> and the parser trusts
-declared lengths.</li>
+<li>E0/E8 (<code>0xfd62</code> -&gt; <code>0x63d4</code>): fresh session allows
+upload (<code>0x65ea()==1</code>); <code>0x1d0d</code> needs <code>0x80a8()!=0</code>
+and <code>0x65ea()==0</code>. Parser reachable pre-SLA.</li>
+<li>HW: pre-upload <code>0x0000</code>, final <code>0x700e</code>, post <code>0x1d02</code>.</li>
+<li>Crafted header -&gt; OOB hash read, Data Abort (DoS only).</li>
+<li>Modes 0/4: <code>0x6017</code>; 1/2/3/5: hash+RSA, pass needs
+<code>verify()==0</code> and <code>0x102cf4 = 0x66556655</code>.</li>
+<li><code>0x1004</code> registers chunk before verify result.</li>
+<li>Sub-parsers <code>0x5c2e</code>/<code>0x6fe8</code>/<code>0x12168</code> not fuzzed;
+pre-SLA surface. Details below.</li>
+</ul>
+<h3 id="s02-code-0xe0-code-code-0xe8-code-detailed-notes"><code>0xE0</code> / <code>0xE8</code> detailed notes</h3>
+<ul>
+<li>Handlers <code>0xfd62</code> / <code>0x63d4</code>. The wrapper allows a fresh session
+(<code>0x65ea()==1</code>); it returns <code>0x1d0d</code> only when <code>0x80a8()!=0</code> and the
+verified-policy state sets <code>state+0x14</code> bit 8 (<code>0x65ea()==0</code>). The parser
+trusts declared lengths and is reachable pre-SLA, confirmed on hardware
+(<code>pre-upload 0x0000</code>, then verifier status <code>0x700e</code>, post-probe <code>0x1d02</code>).</li>
 <li>A crafted header is accepted; <code>0x105ac</code> returns a chunk pointer at <code>0x101500</code>
 outside the <code>0xB00</code>-byte received buffer, and <code>0x8f2a</code> will hash up to ~2 GB
 from it. Expected outcome is a Data Abort / reset (DoS inside BROM mode), not
@@ -1241,7 +1268,9 @@ verify against the root key pointers <code>0x157dc</code>/<code>0x157e0</code>; 
 failed unauthenticated parse still writes an entry into the table at
 <code>0x102c10</code>.</li>
 <li>Sub-parsers <code>0x5c2e</code>, <code>0x6fe8</code>, <code>0x12168</code> (pre-verify E0/E8) were <strong>not</strong>
-fuzzed (open item).</li>
+fuzzed (open item). Hardware confirmed the E0 path is reachable pre-SLA
+(<code>pre-upload 0x0000</code>, verifier <code>0x700e</code>, post-probe <code>0x1d02</code>), so this is a
+real pre-SLA surface.</li>
 </ul>
 <h2 id="s02-10-older-generation-comparison-13-brom-dumps-file-emu">10. Older-generation comparison (13 BROM dumps) [FILE]/[EMU]</h2>
 <ul>
@@ -1538,7 +1567,9 @@ offsets) <strong>before</strong> the signature is verified.</li>
 <li>Re-test in <code>09</code>: the earlier &quot;E0 policy package reaches SLA-not-required&quot;
 emulation result was a harness artifact (wrong <code>ctx+4</code> seed and a faked
 hardware RSA engine at <code>0xc168</code>); with the real context the handler fails.
-The <code>0xE0</code>/<code>0xE8</code> wrapper also refuses pre-SLA payloads with <code>0x1d0d</code>.</li>
+A fresh BROM session is <strong>not</strong> refused by the <code>0xE0</code>/<code>0xE8</code> wrapper: <code>0x65ea()</code>
+returns 1 and the upload proceeds (hardware-confirmed; see <code>05</code>). The gate
+returns <code>0x1d0d</code> only when <code>0x80a8()!=0</code> and <code>0x65ea()==0</code>.</li>
 <li><strong>Emulation [EMU]:</strong> eFuse bit3 -&gt; <code>0x5b54</code> returns 1; seeded override -&gt;
 returns 0; seeded override + bad header -&gt; return <code>0x7012</code>, both words 0.</li>
 <li><strong>Verdict:</strong> not exploitable: the override cannot survive an unsigned or
@@ -1556,9 +1587,10 @@ signature under the vendor modulus (<code>09</code>).</li>
 </ul>
 <h3 id="s04-l4-mmm-verify-path-code-0xe0-code-code-0xe8-code-parser-bugs-dos-at-most">L4. MMM verify path (<code>0xE0</code>/<code>0xE8</code>) — PARSER BUGS = DoS AT MOST</h3>
 <ul>
-<li><code>0x63d4</code> itself has no SLA check, but the wire wrapper <code>0xfd62</code> gates the
-command on <code>0x80a8</code>/<code>0x65ea</code> (<code>0x1d0d</code> pre-SLA), so the parser is not
-reachable from the host before SLA on a locked device (<code>09</code>).</li>
+<li><code>0x63d4</code> itself has no SLA check, and the wire wrapper <code>0xfd62</code> also lets a
+fresh session through: <code>0x65ea()==1</code> allows the upload, so the parser and
+verifier are reachable pre-SLA (hardware-confirmed, <code>05</code>). The wrapper
+returns <code>0x1d0d</code> only when <code>0x80a8()!=0</code> and <code>0x65ea()==0</code> (<code>09</code>).</li>
 <li>Trusted declared lengths; a crafted header is accepted by <code>0x10632</code> (no
 selector whitelist); <code>0x105ac</code> can return a chunk pointer at <code>0x101500</code>
 outside the received buffer (DoS-class at most).</li>
@@ -1677,7 +1709,7 @@ proves a working path exists via <code>BOOT-TO src=MEM://...</code>).</li>
 
 </section>
 <section class="doc" id="s05">
-<p class="doclabel">05 — Hardware validation (<code>brom_d6_test.py</code>)</p>
+<p class="doclabel">05 — Hardware validation (<code>brom_d6_test.py</code>, <code>brom_e0_test.py</code>)</p>
 <p><code>brom_d6_test.py</code> (repository root, 699 lines) tests the <code>0xD6</code> gate from
 <code>04</code> on a physical MT6789 device directly over USB/CDC — no penumbra/mtkclient
 needed. It performs the BootROM handshake in a tight loop, auto-detects BROM
@@ -1779,6 +1811,39 @@ allows pre-SLA) was proposed but not run.</li>
 <code>blocked</code>, bad port) were run in this workspace and pass; the real outputs
 above are from the owner's Windows machine (<code>C:\Users\Stark\Downloads</code>).</li>
 </ul>
+<h2 id="s05-hardware-result-3-code-0xe0-code-forged-policy-code-brom-e0-test-py-e0-code">Hardware result 3 — <code>0xE0</code> forged policy (<code>brom_e0_test.py e0</code>)</h2>
+<p>On 2026-12-27 the owner ran the embedded forged subtype-7 policy package
+(2608 bytes, sha256 <code>641862ce...30c57</code>) with <code>brom_e0_test.py e0 --wait 400</code>:</p>
+<pre><code class="language-text">handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 24 ms after device seen)
+baseline SLA probe: 0xD4 write32 0x100a00 &lt;- 0x41414141 ...
+  status: 0x1d02 (SLA required / write denied)
+
+sending 0xE0 with 2608-byte policy package...
+  pre-upload status: 0x0000 (accepted)
+  upload checksum : 0x1ee9 (expected 0x1ee9)
+  final status    : 0x700e
+
+post-attempt SLA probe: 0xD4 write32 0x100a00 &lt;- 0x41414141 ...
+  status: 0x1d02 (SLA required / write denied)
+</code></pre>
+<p>Interpretation <code>[HW]</code>:</p>
+<ul>
+<li><code>pre-upload 0x0000</code> shows the <code>0xfd62</code> wrapper allowed the package into
+<code>0x63d4</code> pre-SLA. On a fresh session <code>0x65ea()</code> returns 1, so <code>0xe0</code>/<code>0xe8</code>
+does not return <code>0x1d0d</code> first. The earlier claim that this path was blocked
+pre-SLA was a branch-polarity error; the parser and verifier are reachable
+pre-SLA.</li>
+<li><code>final 0x700e</code> is the <code>0x63d4</code> generic verifier failure at <code>0x64ec</code>, taken
+after <code>0x8f2a</code> returned an error (<code>&gt;= 0xff</code>). Header/TLV parsing passed and
+the cryptographic verifier rejected the forged package on silicon.</li>
+<li><code>post-attempt 0x1d02</code> confirms SLA is still enforced and the failure path
+wiped the policy state. The upload checksum matches, so the USB transfer was
+intact. The one-shot byte <code>0x102e0f</code> is now consumed; another E0/E8 try needs
+a replug.</li>
+</ul>
+<p>Not verified: no malformed-package E0/E8 parser fuzzing has been run on
+hardware; only this forged policy blob was tested.</p>
 
 </section>
 <section class="doc" id="s06">
@@ -1947,7 +2012,7 @@ emulation output is under <code>research/outputs/reinvestigation/</code>.</p>
 <tr>
 <td>1</td>
 <td><code>0xE0</code>/<code>0xE8</code> MMM verify paths &quot;have no SLA check&quot; (parser bugs = DoS at most)</td>
-<td><strong>SLA-gated.</strong> The handlers enter through <code>0xfd62</code>, which tests the SLA state via <code>0x80a8</code> / <code>0x65ea</code> and returns <code>0x1d0d</code> before receiving a payload when SLA is required and not passed. The parser bugs are therefore not reachable pre-SLA. <code>0x63d4</code> itself has no selector whitelist when called directly (<code>09</code>).</td>
+<td><strong>Correction (2026-12-27 hardware): reachable pre-SLA.</strong> The handlers enter through <code>0xfd62</code>; a fresh session returns <code>0x65ea()==1</code>, which allows the upload, while <code>0x1d0d</code> fires only when <code>0x80a8()!=0</code> and <code>0x65ea()==0</code>. The parser bugs are therefore reachable from the host pre-SLA. <code>0x63d4</code> itself has no selector whitelist (<code>09</code>).</td>
 <td><code>04-findings-and-verdicts.md</code> L4</td>
 </tr>
 <tr>
@@ -2326,8 +2391,16 @@ harness artifact: the crypto context at <code>0x105c3c</code> was seeded with a 
 length (<code>ctx+4</code> is <code>0x100</code>, not a key pointer) and the hardware RSA engine at
 <code>0xc168</code> was faked, corrupting control flow so the failure <code>memset</code> of
 <code>0x103080..0x1030af</code> never ran. With the real context the handler rejects the
-package; the <code>0xE0</code>/<code>0xE8</code> wrapper is also SLA-gated (<code>0x1d0d</code>). No BROM SLA
-bypass exists.</p>
+package.</p>
+<p>Correction (2026-12-27, hardware): the earlier statement that the
+<code>0xE0</code>/<code>0xE8</code> wrapper is SLA-gated (<code>0x1d0d</code>) is wrong. <code>0xfd62</code> allows when
+<code>0x80a8()==0</code>, or when <code>0x65ea()!=0</code>; a fresh session returns <code>0x65ea()==1</code>,
+so the package upload proceeds pre-SLA. <code>0x1d0d</code> fires only when
+<code>0x80a8()!=0</code> and <code>0x65ea()==0</code>. The hardware run sent the forged package,
+got pre-upload status <code>0x0000</code>, then final status <code>0x700e</code> from <code>0x63d4</code>
+(<code>0x8f2a</code> verifier failure), and a post-attempt <code>0xD4</code> probe still returned
+<code>0x1d02</code>. No BROM SLA bypass exists; the E0/E8 parser and verifier are a
+confirmed pre-SLA attack surface.</p>
 
 </section>
 <section class="doc" id="s08">
@@ -2501,12 +2574,14 @@ they do <strong>not</strong> provide a BROM SLA bypass, a way to ignore the SLA 
 signed object usable to pass the SLA challenge without the vendor key. The
 <code>da_efuse_blow</code> code is reachable only from an already-running preloader/DA and
 only blows fuses.</p>
-<p>The only remaining BROM-SLA lead is the <code>0xE0</code> policy-package path from the
-previous pass (<code>07-reinvestigation-addendum.md</code> and the <code>0xE0</code>/<code>0xE8</code> section of
-<code>04-findings-and-verdicts.md</code>): the package verifier's structural gap reached
-<code>SLA-not-required</code> in emulation, but the PSS signature verdict was manufactured
-by the harness's fake crypto engine. Settling it requires either a real-modexp
-hook in the Unicorn harness or a hardware <code>0xE0</code> upload test on the device.</p>
+<p>The <code>0xE0</code> policy-package lead from the previous pass
+(<code>07-reinvestigation-addendum.md</code> and the <code>0xE0</code>/<code>0xE8</code> section of
+<code>04-findings-and-verdicts.md</code>) has now been tested on hardware: the fresh-session
+wrapper allowed the forged package upload (<code>pre-upload 0x0000</code>), and the real
+<code>0x63d4</code> verifier rejected it with <code>0x700e</code> after the <code>0x8f2a</code> cryptographic
+check; the post-attempt <code>0xD4</code> probe still returned <code>0x1d02</code> (see <code>05</code>). The
+package parser and verifier are reachable pre-SLA, so the remaining lead is the
+pre-verify E0/E8 parser surface (not a fake-engine verdict). No BROM SLA bypass.</p>
 
 </section>
 <section class="doc" id="s09">
@@ -2874,16 +2949,18 @@ key block 1 hash-pinned to the fused hash.</p>
 <p>Wrapper <code>0xfd62(arg)</code> (<code>arg = 0</code> for <code>0xE0</code>, <code>1</code> for <code>0xE8</code>):</p>
 <ol>
 <li>Receives the blob into <code>0x100a00</code> (capacity from <code>0xf330</code>).</li>
-<li>Gate: if <code>0x80a8() != 0</code> then <code>0x65ea()</code> must be 0 else error <code>0x1d0d</code>.
+<li>Gate: <code>if (0x80a8() != 0 &amp;&amp; 0x65ea() == 0) return 0x1d0d;</code>; all other
+combinations proceed to the upload.
 <ul>
-<li><code>0x80a8</code>: reads bit 13 of the fuse word (<code>0x11c10060</code>), returns
-<code>bit13 + 1</code> via signed extraction — 1 when the bit is clear, 0 when set.</li>
+<li><code>0x80a8</code>: reads bit 13 of <code>0x11c10130</code> (not <code>0x11c10060</code>) and returns
+<code>bit13 + 1</code> via signed extraction — 0 when the bit is set, 1 when clear.</li>
 <li><code>0x65ea</code>: calls <code>0x5b12</code> and tests bit 8 (<code>0x100</code>) of <code>state+0x14</code>;
-returns 0 when bit 8 is set (a verified policy package), else 1.
-So on a locked device with no verified policy, <code>0xE0</code>/<code>0xE8</code> is refused
-with <code>0x1d0d</code> before <code>0x63d4</code> is entered. This matches section 07's
-correction; &quot;no SLA check&quot; in the older text only applied to <code>0x63d4</code>
-itself when called directly.</li>
+returns 0 when bit 8 is set (a verified policy package), else 1.</li>
+<li>On a fresh session the zeroed policy state makes <code>0x65ea()==1</code>, so
+<code>0xE0</code>/<code>0xE8</code> is <strong>allowed</strong> regardless of <code>0x80a8</code>. <code>0x1d0d</code> needs an
+existing verified-policy state (<code>0x65ea()==0</code>) together with
+<code>0x80a8()!=0</code>. The parser and verifier are therefore reachable pre-SLA;
+hardware confirmed <code>pre-upload 0x0000</code> on 2026-12-27 (<code>05</code>).</li>
 </ul>
 </li>
 <li>One-shot byte <code>[0x102e0f]</code> must be 0 else <code>0x1d0c</code>; set to 1; call
@@ -3146,19 +3223,19 @@ the package digest, so a forged policy still needs a vendor-signed chain.</p>
 <tr>
 <td>F. <code>0x103094</code> override word</td>
 <td>Set <code>state+0x14</code> bit 0 via unverified parse</td>
-<td>Only <code>0x63d4</code> sets it, after <code>0x61e6</code> parse; failure <code>memset</code>s <code>0x103080..0x1030af</code>; <code>0xE0</code>/<code>0xE8</code> wrapper refuses it pre-SLA (<code>0x1d0d</code>)</td>
-<td>Closed (re-test below) [STATIC][EMU]</td>
+<td>Only <code>0x63d4</code> sets it, after <code>0x61e6</code> parse; failure <code>memset</code>s <code>0x103080..0x1030af</code>. The <code>0xE0</code>/<code>0xE8</code> wrapper lets a fresh session upload the package (<code>0x65ea()==1</code>); <code>0x1d0d</code> requires <code>0x80a8()!=0</code> and <code>state+0x14</code> bit 8 set. Hardware confirmed upload then verifier <code>0x700e</code>, post-probe <code>0x1d02</code></td>
+<td>Closed (re-test below) [STATIC][EMU][HW]</td>
 </tr>
 <tr>
 <td>G. <code>0xE0</code> forged policy package (&quot;bypass&quot;)</td>
 <td>Self-signed subtype-7 policy with stock key block reached &quot;SLA-not-required&quot; in the old harness</td>
-<td><strong>Artifact.</strong> Re-test with real ctx and real engine fails: entry goes <code>0x63d4</code> -&gt; <code>0x61e6</code> -&gt; <code>0x8f2a</code> -&gt; <code>0x8768</code>, then the fake engine hook corrupted state and jumped to <code>0x3fe9c</code> (<code>PC=SENT</code>); <code>[0x102cf4]</code> stayed <code>0x55665566</code> (unverified). With the real engine the run spins in <code>0xc168</code> waiting for the hardware RSA ready bit. <code>0x5b54</code> returned 0 only because <code>0x61e6</code> had already written the pre-verify state and the crash skipped the failure <code>memset</code></td>
-<td>Not a bypass [EMU]</td>
+<td><strong>Artifact.</strong> Re-test with real ctx and real engine fails: entry goes <code>0x63d4</code> -&gt; <code>0x61e6</code> -&gt; <code>0x8f2a</code> -&gt; <code>0x8768</code>, then the fake engine hook corrupted state and jumped to <code>0x3fe9c</code> (<code>PC=SENT</code>); <code>[0x102cf4]</code> stayed <code>0x55665566</code> (unverified). With the real engine the emulation spins in <code>0xc168</code> waiting for the hardware RSA ready bit. Hardware <code>brom_e0_test.py e0</code> uploaded the forged package (<code>pre-upload 0x0000</code>) and got final <code>0x700e</code>: <code>0x8f2a</code> rejected it, failure state was wiped, and post-<code>0xD4</code> was still <code>0x1d02</code></td>
+<td>Not a bypass [EMU][HW]</td>
 </tr>
 <tr>
 <td>H. MMM selector 1 hash-only path</td>
 <td>Use <code>0xE0</code> selector 1 (flags 0) to skip signature</td>
-<td>Selector 1 is not whitelisted in <code>0x63d4</code>, but it still goes through <code>0x82c6</code> with descriptor <code>0x157c8</code> and the PSS verifier <code>0xb2cc</code>; also <code>0xE0</code>/<code>0xE8</code> is wrapper-gated pre-SLA and needs <code>state+0x14</code> bit8 (only set by a verified policy). Remains the main untested corner only in the sense that <code>0xb2cc</code> internals were not fully reversed; no route to supply a key without pinning was found</td>
+<td>Selector 1 is not whitelisted in <code>0x63d4</code>, but it still goes through <code>0x82c6</code> with descriptor <code>0x157c8</code> and the PSS verifier <code>0xb2cc</code>. The wrapper is not a pre-SLA barrier on a fresh session (<code>0x65ea()==1</code>), so this path is reachable pre-SLA; <code>0xb2cc</code> internals were not fully reversed, and no route to supply a key without pinning was found</td>
 <td>Open (low) [STATIC]</td>
 </tr>
 <tr>
@@ -3169,14 +3246,14 @@ the package digest, so a forged policy still needs a vendor-signed chain.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="s09-7-re-test-of-the-code-0xe0-code-path-this-round-emu">7. Re-test of the <code>0xE0</code> path (this round) [EMU]</h2>
+<h2 id="s09-7-re-test-of-the-code-0xe0-code-path-this-round-emu-hw">7. Re-test of the <code>0xE0</code> path (this round) [EMU] [HW]</h2>
 <p>Harness: <code>research/scripts/bootrom/verification/e0_reverify.py</code>, real ROM
 image, real boot context (<code>{0x106aac, 0x100, 0xfbd, 0x1005}</code> at <code>0x105c3c</code>),
 fuse hash <code>efuse.production.img[0x1c:0x3c]</code>, <code>0x11c10060 = 0x0a</code> (SLA enable),
 SLA-key hash forced to the SHA-256 descriptor (<code>0x81f0</code> patched to select
 <code>0x15828</code> because the hardware-hash engine is not emulated), policy blob
 <code>verification/legacy/fixtures/policy.bin</code> (stock key block + own key).</p>
-<p>Three cases were run:</p>
+<p>Three emulation cases were run:</p>
 <ol>
 <li><strong>real ctx + faked hardware engine</strong> (<code>0xc168</code> hook emulating the old
 <code>emu10.py</code>): <code>0x63d4</code> entered <code>0x61e6</code>, then <code>0x8f2a</code>/<code>0x8768</code>; the fake
@@ -3189,7 +3266,7 @@ instead of reaching <code>0x659e</code>; the stale state block read
 <li><strong>real ctx + real engine</strong>: execution blocks in <code>0xc168</code> polling the
 hardware crypto ready bit (<code>ldr r2,[r0,#0xe9c]; lsls r2,#0x1c; beq</code>), so
 the real RSA verdict cannot be produced in Unicorn without a hardware
-engine model; this is the only step not emulated.</li>
+engine model.</li>
 <li><strong>old wrong ctx seed (<code>ctx+4 = 0x109000</code>) + real engine</strong>: same hardware
 wait; confirms the old harness's result depended on the fake engine, not on
 the real code path.</li>
@@ -3198,6 +3275,18 @@ the real code path.</li>
 real value <code>0x100</code>), and the fake engine wrote <code>0x10210a00/0x10210e9c/0x10210ba0</code>
 directly instead of performing RSA. Both are corrected in
 <code>verification/e0_reverify.py</code>.</p>
+<p><strong>Hardware result (2026-12-27) [HW]:</strong> the owner ran <code>brom_e0_test.py e0</code> with
+the embedded 2608-byte forged subtype-7 package (sha256 <code>641862ce...30c57</code>).
+The baseline <code>0xD4</code> probe returned <code>0x1d02</code> (SLA required). The <code>0xE0</code> upload
+_returned pre-upload status <code>0x0000</code> — the wrapper accepted the package — then
+the upload checksum matched (<code>0x1ee9</code>), and the final status was <code>0x700e</code>.
+The post-attempt <code>0xD4</code> probe still returned <code>0x1d02</code>. <code>0x700e</code> is the
+<code>0x63d4</code> failure at <code>0x64ec</code> after <code>0x8f2a</code> returned an error (<code>&gt;= 0xff</code>):
+parsing passed, the real cryptographic verifier rejected the forged package,
+and the failure path cleared the policy state. No SLA bypass; the fresh-session
+wrapper is not the barrier (<code>0x65ea()==1</code>). The one-shot byte <code>0x102e0f</code> is
+consumed for that session (<code>05</code> has the full transcript). The E0/E8 parser and
+pre-verification sub-parsers remain a confirmed pre-SLA attack surface.</p>
 <h2 id="s09-8-what-still-would-be-needed-for-a-real-bypass-for-the-next-round">8. What still would be needed for a real bypass (for the next round)</h2>
 <ol>
 <li><strong>E3</strong>: obtain a vendor hub/HSM signature for a fresh 16-byte challenge, or
@@ -3206,18 +3295,22 @@ pre-checks and the 16-byte compare are the only surfaces.</li>
 <li><strong>E2</strong>: a fused OTP slot or a <code>sbc_pub_key_hash</code> collision/preimage — both
 are eFuse-enforced; BROM cannot write eFuses pre-SLA.</li>
 <li><strong>E0/policy</strong>: make <code>0x63d4</code> accept a package with <code>state+0x14</code> bit 0 set.
-The only remaining un-reversed function is the inner PSS/key verifier
-<code>0xb2cc</code> and the selector-1 hash-only branch inside <code>0x82c6</code>; both still
-consume the key block chosen by <code>0x5f42</code>/<code>0x65fc</code>. Reversing <code>0xb2cc</code> and
-the <code>0x8658</code> subtype-7 checks is the concrete next static step.</li>
+The hardware run settled the old emulation question: the forged package is
+parsed and reaches the real verifier, which rejects it with <code>0x700e</code>.
+Because the fresh-session wrapper allows the upload, the parser and
+pre-verification sub-parsers are reachable pre-SLA. The remaining static
+targets are the inner PSS/key verifier <code>0xb2cc</code>, the selector-1 hash-only
+branch inside <code>0x82c6</code>, and the subtype-7 checks in <code>0x8658</code>; all still
+consume the key block chosen by <code>0x5f42</code>/<code>0x65fc</code>.</li>
 <li><strong>Non-SLA routes</strong>: the <code>0xDA</code> SRAM window (section 07) and preloader/DA
 layers (section 03) remain the only places where the chain is weaker than
 BROM; hardware test for persistence is <code>brom_da_test.py</code>.</li>
 </ol>
-<p>No new hardware test is required for the above static next steps; a hardware
-test would only be needed to confirm the <code>0xDA</code>/RGU persistence lead or to
-check whether the <code>0xC168</code> engine rejects the forged policy on silicon (the
-real-engine verdict is the one un-emulated step).</p>
+<p>No new hardware test is required for the above static next steps. The
+<code>0xC168</code> hardware-engine question is answered: <code>brom_e0_test.py e0</code> returned
+<code>0x700e</code> on silicon with SLA still enforced (<code>0x1d02</code>). Hardware is only
+needed for the <code>0xDA</code>/RGU persistence lead or a future distro-specific malformed
+E0/E8 test.</p>
 <h2 id="s09-9-artifacts-for-this-section">9. Artifacts for this section</h2>
 <ul>
 <li><code>research/outputs/verification/disassembly/</code> — all disassembly listings
@@ -3230,6 +3323,8 @@ used for this section (<code>63d4</code>, <code>82c6</code>, <code>8768</code>, 
 <code>pss_data.bin</code>, <code>pss_sig.bin</code>).</li>
 <li><code>research/scripts/bootrom/verification/e0_reverify.py</code> — corrected
 real-context re-test harness.</li>
+<li><code>brom_e0_test.py</code> (repo root) — raw-BROM hardware test for <code>0xE0</code>/<code>0xE8</code>
+with the embedded forged policy and post-attempt <code>0xD4</code> SLA probe.</li>
 </ul>
 
 </section>

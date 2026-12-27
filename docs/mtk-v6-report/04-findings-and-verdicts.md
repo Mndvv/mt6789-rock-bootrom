@@ -57,7 +57,9 @@ here with what was done and the outcome. Method tags are the same as in
 - Re-test in `09`: the earlier "E0 policy package reaches SLA-not-required"
   emulation result was a harness artifact (wrong `ctx+4` seed and a faked
   hardware RSA engine at `0xc168`); with the real context the handler fails.
-  The `0xE0`/`0xE8` wrapper also refuses pre-SLA payloads with `0x1d0d`.
+  A fresh BROM session is **not** refused by the `0xE0`/`0xE8` wrapper: `0x65ea()`
+  returns 1 and the upload proceeds (hardware-confirmed; see `05`). The gate
+  returns `0x1d0d` only when `0x80a8()!=0` and `0x65ea()==0`.
 - **Emulation [EMU]:** eFuse bit3 -> `0x5b54` returns 1; seeded override ->
   returns 0; seeded override + bad header -> return `0x7012`, both words 0.
 - **Verdict:** not exploitable: the override cannot survive an unsigned or
@@ -75,9 +77,10 @@ here with what was done and the outcome. Method tags are the same as in
 
 ### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER BUGS = DoS AT MOST
 
-- `0x63d4` itself has no SLA check, but the wire wrapper `0xfd62` gates the
-  command on `0x80a8`/`0x65ea` (`0x1d0d` pre-SLA), so the parser is not
-  reachable from the host before SLA on a locked device (`09`).
+- `0x63d4` itself has no SLA check, and the wire wrapper `0xfd62` also lets a
+  fresh session through: `0x65ea()==1` allows the upload, so the parser and
+  verifier are reachable pre-SLA (hardware-confirmed, `05`). The wrapper
+  returns `0x1d0d` only when `0x80a8()!=0` and `0x65ea()==0` (`09`).
 - Trusted declared lengths; a crafted header is accepted by `0x10632` (no
   selector whitelist); `0x105ac` can return a chunk pointer at `0x101500`
   outside the received buffer (DoS-class at most).
