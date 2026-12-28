@@ -287,3 +287,10 @@ got pre-upload status `0x0000`, then final status `0x700e` from `0x63d4`
 (`0x8f2a` verifier failure), and a post-attempt `0xD4` probe still returned
 `0x1d02`. No BROM SLA bypass exists; the E0/E8 parser and verifier are a
 confirmed pre-SLA attack surface.
+
+Correction (2026-12-28): an emulation-only duplicate type-1 TLV package did
+bypass the E0 verifier in Unicorn (`04` L14, `09` section 10), but it is 3932
+bytes and the device rejected it before upload with `0x700f` because the E0
+receive window is capped at `0xB00` (2816) bytes. SLA remained enforced
+(`0xD4` -> `0x1d02`), and no hardware-viable shrink or staging path was found
+(`09` section 11). The verdict remains: no BROM SLA bypass on silicon.

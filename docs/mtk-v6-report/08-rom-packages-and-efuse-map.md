@@ -58,7 +58,8 @@ files; the body (`0x08..0x1df`, including the 32-byte `0x1c` value) is identical
 
 The 32-byte value at `0x1c` is confirmed as the `sbc_pub_key_hash` anchor
 (`09` section 1): it is byte-identical to `SHA-256` of the 0x20c-byte key block
-at `auth_sv5.auth+0x174` (and `+0x380`, the stock SLA key block), and the ROM
+at `auth_sv5.auth+0x1ac` (`subhdr+0x174`) and the second copy at `+0x3b8`
+(`subhdr+0x380`, the stock SLA key block), and the ROM
 compares key-block hashes against it via `0x7fe2` (copying eight words from
 `0x11c10090..0x11c100af`) and `0x5c2e`. It does **not** match `SHA-256` of any
 256-byte block in the production preloader and does not match any of the 180

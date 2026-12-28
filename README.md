@@ -27,12 +27,14 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 - **Weaker layers sit below BootROM:** preloader USBDL mode has DAA but no SLA; the production
   preloader disables USBDL while the factory preloader keeps it; DA2 reports `DA.SLA=DISABLED`
   and writes `logo_a` without image verification.
-- **BROM SLA bypass found in emulation (2026-12-27, hardware test pending):** a selector-5
-  subtype-7 policy package with duplicate type-1 TLV entries exploits a parser disagreement
-  (`0x61e6` hashes the last type-1 keyrec against the fuse; `0x8768` verifies fixed-offset
-  attacker keyrecs). With the genuine fuse hash it returns `0x63d4 = 0`, sets the sentinel and
-  `0x5b54()` returns 0 (SLA not required). See `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`
-  section 10 and `research/scripts/bootrom/verification/e0_sigchain_audit.py`.
+- **BROM SLA bypass found in emulation only (2026-12-27; hardware run 2026-12-28 blocked):**
+  a selector-5 subtype-7 policy package with duplicate type-1 TLV entries exploits a parser
+  disagreement (`0x61e6` hashes the last type-1 keyrec against the fuse; `0x8768` verifies
+  fixed-offset attacker keyrecs), returning `0x63d4 = 0`, the sentinel and `0x5b54() = 0` in
+  emulation. The 3932-byte package exceeds the `0xE0` upload cap (`0x101500 - 0x100a00 = 0xB00`,
+  2816 bytes) and the device rejected it with `0x700f` before upload; SLA stayed enforced
+  (`0xD4` -> `0x1d02`). See `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`
+  sections 10–11 and `research/scripts/bootrom/verification/e0_sigchain_audit.py`.
 - **Older primitives remain closed:** register access `0xDA`, `0xE0` overwrite, `0xE5` TLV
   parser, `security_ao` window, override word and fuse bits are patched or grant nothing
   pre-SLA in emulation; MT6789 shares basecode with MT6855 with no weaker sibling.
@@ -73,8 +75,10 @@ python brom_e0_test.py probe             # baseline 0xD4 only, no one-shot consu
 
 On the owner's MT6789 the legacy package was accepted for upload and rejected by the
 `0x63d4` verifier (`0x700e`); SLA remained enforced (`0xD4` still `0x1d02`). The `split`
-mode uploads the 3932-byte split package that passes the chain in emulation; its hardware
-result is still pending. Replug the phone before each E0 attempt (`0x102e0f` is one-shot).
+mode sends the 3932-byte split package that passes the chain in emulation, but the device
+rejected it before upload with `0x700f` on 2026-12-28 because the `0xE0` wrapper caps
+uploads at `0xB00` (2816) bytes (`0x101500 - 0x100a00`); SLA stayed enforced (`0xD4` still
+`0x1d02`). Replug the phone before each E0 attempt (`0x102e0f` is one-shot).
 
 ## ROM packages addendum (2026-12-27)
 
@@ -104,9 +108,15 @@ result was a harness artifact: wrong `ctx+4` seed and a faked hardware RSA
 engine at `0xc168`). The subsequent hardware run (`brom_e0_test.py e0`)
 confirmed that a fresh session allows the package upload (`pre-upload 0x0000`)
 and the real verifier rejects the forged package with `0x700e`; the
-post-attempt `0xD4` probe still returned `0x1d02`. Verdict unchanged: **no
-BROM SLA bypass found**, with the E0/E8 parser and verifier a confirmed
-pre-SLA attack surface.
+post-attempt `0xD4` probe still returned `0x1d02`. A selector-5 subtype-7
+duplicate type-1 TLV package (3932 bytes) bypasses the verification chain in
+Unicorn emulation (`0x63d4 = 0`, `0x5b54 = 0`), but the `0xE0` wrapper caps
+uploads at `0x101500 - 0x100a00 = 0xB00` and rejects it with `0x700f` before
+upload; the device returned `0x700f` with post-`0xD4` still `0x1d02`, and the
+footprint analysis found no way to shrink the package or extend the upload into
+the ASCII-only `0x101500` log buffer (`09` sections 10–11). Verdict unchanged:
+**no BROM SLA bypass on silicon**, with the E0/E8 parser and verifier a
+confirmed pre-SLA attack surface.
 
 ## Evidence levels
 

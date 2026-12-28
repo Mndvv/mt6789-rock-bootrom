@@ -6,13 +6,18 @@ here with what was done and the outcome. Method tags are the same as in
 
 ## Verdict summary
 
-- **BROM SLA bypass demonstrated in emulation (2026-12-27, hardware test
-  pending):** a selector-5 subtype-7 policy package with **duplicate type-1 TLV
-  entries** exploits a parser disagreement between `0x61e6` (last type-1 entry
-  is checked against the fuse hash) and `0x8768` (fixed-offset attacker keyrecs
-  are used for PSS verification). With the genuine eFuse hash it returns
-  `0x63d4 = 0`, sets the verify sentinel, and `0x5b54()` (SLA required) returns
-  0. See L14 and `09` section 10. This is not yet hardware-confirmed.
+- **BROM SLA bypass exists only in emulation (2026-12-27/28):** a selector-5
+  subtype-7 policy package with **duplicate type-1 TLV entries** exploits a
+  parser disagreement between `0x61e6` (last type-1 entry is checked against the
+  fuse hash) and `0x8768` (fixed-offset attacker keyrecs are used for PSS
+  verification). With the genuine eFuse hash it returns `0x63d4 = 0`, sets the
+  verify sentinel, and `0x5b54()` (SLA required) returns 0. The package is
+  3932 bytes (`0xf5c`), but the `0xE0` wrapper caps uploads at
+  `0x101500 - 0x100a00 = 0xB00` (2816) and rejects it with `0x700f` before
+  upload; the hardware run on 2026-12-28 returned `0x700f` twice with SLA still
+  enforced (`0xD4` -> `0x1d02`). No hardware-viable way was found to shrink the
+  package or extend the upload into the ASCII-only `0x101500` log buffer. See
+  L14 and `09` sections 10–11. **No BROM SLA bypass on silicon.**
 - **One real logic flaw exists in the BROM**: the `0xD6` gate skips SLA when no
   write was attempted in the session (`0xfa60`, checks at `0xfa74` / `0xfabe`).
   Confirmed in emulation and on the physical device. It is not a BROM bypass
@@ -79,20 +84,25 @@ here with what was done and the outcome. Method tags are the same as in
 - `[0x102ddc]` is set only after `0x8e7e` (RSA verify) succeeds.
 - `0xD5`/`0xDE`/`0xDF`/`0xD7` all check `[0x102ddc]`.
 
-### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER/VERIFIER DISAGREEMENT (BYPASS IN EMULATION, SEE L14)
+### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER/VERIFIER DISAGREEMENT (EMULATION ONLY, BLOCKED BY UPLOAD CAP, SEE L14)
 
 Earlier verdict was "parser bugs = DoS at most"; the 2026-12-27 chain audit
-superseded that with a real verification bypass via duplicate type-1 TLV
-entries (L14, `09` section 10). The notes below are still accurate for the
-legacy single-node forged package.
+superseded that with a verification bypass in emulation via duplicate type-1
+TLV entries (L14, `09` section 10). The 2026-12-28 hardware run showed the
+3932-byte package is rejected pre-upload with `0x700f` because the wrapper caps
+uploads at `0xB00` bytes; no hardware-viable shrink was found. The notes below
+are still accurate for the legacy single-node forged package.
 
 - `0x63d4` itself has no SLA check, and the wire wrapper `0xfd62` also lets a
   fresh session through: `0x65ea()==1` allows the upload, so the parser and
   verifier are reachable pre-SLA (hardware-confirmed, `05`). The wrapper
   returns `0x1d0d` only when `0x80a8()!=0` and `0x65ea()==0` (`09`).
 - Trusted declared lengths; a crafted header is accepted by `0x10632` (no
-  selector whitelist); `0x105ac` can return a chunk pointer at `0x101500`
-  outside the received buffer (DoS-class at most).
+  selector whitelist). Correction: the earlier claim that `0x105ac` returns a
+  chunk pointer at `0x101500` was an address-confusion error (`0x101500` is
+  the log ring buffer and the E0 upload limit, not a TLV output); the TLV
+  walker is bounded by `root.main_len`, so there is no 2 GB hash from
+  `0x101500` (see `09` section 11).
 - `0x8f2a` is the MMM verification dispatcher; selector 0/4/>=6 return errors
   (`0x8008`/`0x6018`); selectors 1/2/3 run `0x82c6` and selector 5 runs
   `0x8768`, all requiring a PSS/RSA signature with a key from `0x5f42` (hash
@@ -187,7 +197,7 @@ legacy single-node forged package.
   absent in the engineering build. Untested on hardware whether the locked
   device accepts a factory preloader or unsigned DA in that mode.
 
-### L14. Selector-5 subtype-7 TLV duplicate type-1 split — BROM SLA BYPASS [EMU]
+### L14. Selector-5 subtype-7 TLV duplicate type-1 split — EMULATION BYPASS, BLOCKED ON HARDWARE BY UPLOAD CAP [EMU][HW]
 
 - **Where:** TLV scan `0x12168` → `0x61e6` subtype-7 handler vs verifier
   `0x8768` (called by `0x8f2a` selector 5), reached pre-SLA through `0xE0`
@@ -206,14 +216,21 @@ legacy single-node forged package.
   sha256 `4cfff20a...d567fe`) → `r63d4=0x00000000`, `5b54=0x0`,
   sentinel `0x66556655`, state retained; control without trailing node →
   `r63d4=0x706c` (fuse hash mismatch), `5b54=0x1`, state wiped.
-- **Caveats:** emulation substitutes software SHA-256 for the hardware driver
-  `0x15944` and models the RSA engine in Python; `0x1033e4` (token compare
-  source) is zero in the emulator, so a non-zero device value would make
-  `0x63b2` return `0x7011` after the crypto checks pass. Hardware test:
-  `python brom_e0_test.py split --wait 400` on a fresh BROM session.
-- **Verdict:** BROM-side verification bypass proven in emulation; **hardware
-  confirmation pending**. If the device returns `0x0000` (and post-attempt
-  `0xD4` returns `0x0000`), SLA is bypassed without the vendor key.
+- **Hardware [HW]:** `python brom_e0_test.py split --wait 400` on two fresh
+  BROM sessions returned `pre-upload status: 0x700f`, no upload, and
+  post-attempt `0xD4` status `0x1d02` (SLA still enforced). `0x5f9c` rejects
+  the 3932-byte blob because the `0xE0` receive window is
+  `0x100a00..0x101500` (`0xB00` = 2816 bytes); the wrapper refuses `len > 0xB00`
+  before receiving data.
+- **Footprint [STATIC]:** the minimum split layout ends at `0xf5c`; the trailing
+  genuine nodeB's keyrec1 (`BLOB+0xa40..0xc4c`) needs `0x20c` bytes, but only
+  `0xc0` fit below `0x101500`; the remaining `0x14c` would have to come from
+  the BootROM log ring buffer `0x101500..0x101900` (ASCII-only) and no
+  alternative stock-keyrec copy is mapped in pre-SLA SRAM. See `09` sections
+  10–11.
+- **Verdict:** verifier-logic bypass proven in emulation only; **not reachable
+  on the owner's hardware with current primitives** because the package exceeds
+  the `0xB00` upload cap. No BROM SLA bypass on silicon.
 
 ## Open items (not verified)
 
@@ -232,7 +249,7 @@ legacy single-node forged package.
    checked by call graph, table not re-listed byte by byte).
 7. What enters preloader download mode on a locked device (preloader capture
    proves a working path exists via `BOOT-TO src=MEM://...`).
-8. Hardware confirmation of the L14 split package (`python brom_e0_test.py
-   split --wait 400`, fresh BROM session) and the real device value of
-   `0x1033e4` (token compare source). `0x7011` would mean crypto and fuse
-   checks passed with only the token mismatching.
+8. Device `0x1033e4` token-compare source value. The split package never
+   reached the verifier on hardware (rejected pre-upload with `0x700f` because
+   3932 bytes > `0xB00` upload cap), so its `0x7011` path is untested on
+   silicon.

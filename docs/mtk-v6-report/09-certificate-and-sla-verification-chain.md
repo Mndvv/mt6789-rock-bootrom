@@ -8,14 +8,18 @@ three statements in sections 02/03/04/07, and records the re-test of the
 and peripherals at `0x11000000`/`0x11c10000`.
 
 **Verdict:** the verification chain is layered in a way that closes every
-bypass tried so far. No BROM SLA bypass exists. The `0xE0` policy package can
-set the word that makes `0x5b54` ("SLA required?") return 0, but the package
-must still pass `0x8f2a` -> `0x82c6`/`0x8768` with a key block that matches
-either the fused key hash or a fused OTP key slot, and the signature is
-checked by the hardware RSA engine. The previous round's
+bypass tried so far. No hardware-viable BROM SLA bypass exists. The `0xE0`
+policy package can set the word that makes `0x5b54` ("SLA required?") return 0,
+but the package must still pass `0x8f2a` -> `0x82c6`/`0x8768` with a key block
+that matches either the fused key hash or a fused OTP key slot, and the
+signature is checked by the hardware RSA engine. The previous round's
 "E0 reaches SLA-not-required" result was an emulation artifact (wrong context
 seed plus a faked hardware engine); re-tested with the real context the handler
-fails and the state block is cleared.
+fails and the state block is cleared. A later duplicate type-1 TLV package does
+bypass `0x8f2a` in emulation (section 10), but it is 3932 bytes and the device's
+`0xE0` wrapper caps uploads at `0xB00` (2816), rejecting it with `0x700f`
+before upload; no way to shrink or stage the missing keyrec bytes was found
+(section 11).
 
 ## 1. Artifacts and the eFuse anchor [FILE][STATIC]
 
@@ -26,13 +30,15 @@ captured on the wire and identical to the retail ROM copy.
 |---|---|
 | `0x000` | root TLV chunk 0 (`MMM\x01`; for E2 the selector byte at `+0x1b` must be `2`) |
 | `0x08`..`0xac` | key material / certificate body of the outer package |
-| `0x174` | **key block 1**: `0x20c`-byte keyblock, header `03 00 00 00 00 01 00 00 ...` (the E2 subheader's TLV id-5 block) |
-| `0x380` | **key block 2**: second copy of the same `0x20c`-byte key block at the end of the E2 subheader; this is the modulus block E3 signs against |
+| `0x38` | E2 subheader (TLV id 5) start; all `subhdr+...` offsets below are relative to this byte |
+| `0x1ac` | **key block 1** (`subhdr+0x174`): `0x20c`-byte keyblock, header `03 00 00 00 00 01 00 00 ...` (the E2 subheader's TLV id-5 block) |
+| `0x3b8` | **key block 2** (`subhdr+0x380`): second copy of the same `0x20c`-byte key block at the end of the E2 subheader; this is the modulus block E3 signs against |
 | `0x4c4` | the 2048-bit RSA modulus visible from the wire (matches key block 2's modulus field) |
 
 Two facts tie this to hardware fuses:
 
-1. `SHA-256(key block 1)` (the full `0x20c`-byte block at `auth_sv5.auth+0x174`)
+1. `SHA-256(key block 1)` (the full `0x20c`-byte block at `auth_sv5.auth+0x1ac`,
+   i.e. `subhdr+0x174`)
    equals
    `d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691`,
    which is byte-identical to `efuse.production.img[0x1c:0x3c]` and
@@ -150,16 +156,22 @@ Wrapper `0xfdee`:
 1. `0x105ac(blob, 0, &out)` parses root chunk 0; `0x10632(root)` validates
    structural bounds (magic `MMM`, sizes, tail; errors `0x8008/0x8009/0x800a`).
 2. Requires `[root+0x1b] == 2` (selector 2) else `0x7066`.
-3. `0x105ac(blob, 5, &subhdr)` fetches TLV id 5; `0x10716` validates it
-   (length >= `0x38`, magic/selector checks; bit 0 of `subhdr+0x28`, key
-   selector index in 1..10).
+3. `0x105ac(blob, 5, &subhdr)` fetches TLV id 5 (`subhdr` is `auth+0x38`).
+   `0x10716(root, subhdr)` checks root/subhdr are non-null and then reads
+   `byte[subhdr+0x28]`: if bit 0 is **clear** it returns 0 immediately; if
+   bit 0 is set it requires `[subhdr+0x2c]` nonzero and `[subhdr+0x30]` in
+   `1..0xa` with `[subhdr+0x2c] <= [subhdr+0x30]` (`0x8108`/`0x8109`). The
+   stock auth block (`subhdr+0x28 = 0xc2626000`, bit 0 clear) takes the early
+   return.
 4. `0x66ce([root+0x20])` size check.
 5. `0x8f26` initialises the wrapper; `0x65fc(subhdr, &wrapper.keyptr)` pins the
    key block (section 4); `0x8f2a(ctx, keybuf, wrapper, 0)` runs the MMM
    verifier (section 5).
-6. Success requires `[0x102cf4] == 0x66556655`; then stores `[0x102c70] = subhdr`,
-   `[0x102c74] = blob`, `[0x102c78] = size`, `[0x100040+0x8de] = 1`.
-   On failure clears `0x102c6c..` and returns the error.
+6. Success requires `[0x102cf4] == 0x66556655`; then stores
+   `[0x102c70] = subhdr`, `[0x102c74] = root/base (0x101900)`,
+   `[0x102c78] = size`, `[0x100040+0x8de] = 1` (`0x6798`–`0x67ac`).
+   On failure clears `0x102c70..0x102c78` and returns the error
+   (`0x67b0`–`0x67ec`, `[0x100040+0x8de] = 0xff`).
 
 The stock `auth_sv5.auth` passes all of this with selector 2, subtype 2, and
 key block 1 hash-pinned to the fused hash.
@@ -180,8 +192,10 @@ Wrapper `0xfd62(arg)` (`arg = 0` for `0xE0`, `1` for `0xE8`):
      existing verified-policy state (`0x65ea()==0`) together with
      `0x80a8()!=0`. The parser and verifier are therefore reachable pre-SLA;
      hardware confirmed `pre-upload 0x0000` on 2026-12-27 (`05`).
-3. One-shot byte `[0x102e0f]` must be 0 else `0x1d0c`; set to 1; call
-   `0x5f9c`, ack, then `0x63d4(0x100a00, 1)`. On failure wipe `0x100a00` with
+3. One-shot byte `[0x102e0f]` must be 0 else `0x1d0c`; set to 1. `0x5f9c(len)`
+   enforces the receive cap `0x101500 - 0x100a00 = 0xB00` (2816 bytes) and
+   returns `0x700f` for `len == 0` or `len > 0xB00` before ack/upload; after a
+   valid ack it calls `0x63d4(0x100a00, 1)`. On failure wipe `0x100a00` with
    `0x44`. `0xE8` returns the status word from `[0x102dd8]`.
 
 `0x63d4(blob, flag)`:
@@ -297,9 +311,9 @@ also setting `0xa5a5a5a5`. Both branches require a hash match.
    `0x5cb8(subhdr+0x174, 0)` and requires `0xa5a5a5a5`.
 4. Returns `keyptr = subhdr+0x174`.
 
-This is why the E2 key substitution fails: the block at `+0x174` is either in
-a fused OTP slot or must hash to the fused `sbc_pub_key_hash`, which the stock
-`auth_sv5.auth` block does (section 1).
+This is why the E2 key substitution fails: the block at `subhdr+0x174`
+(`auth+0x1ac`) is either in a fused OTP slot or must hash to the fused
+`sbc_pub_key_hash`, which the stock `auth_sv5.auth` block does (section 1).
 
 ## 5. MMM verifier `0x8f2a` and confirmers `0x82c6` / `0x8768` [STATIC]
 
@@ -491,16 +505,19 @@ E0/E8 test.
 - `research/derived/e0_split_policy.bin` — committed 3932-byte split package
   (sha256 `4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`).
 
-## 10. TLV duplicate type-1 split package — BROM SLA bypass proven in emulation [EMU]
+## 10. TLV duplicate type-1 split package — emulated bypass blocked by hardware upload cap [EMU][HW]
 
 **Root cause: parser disagreement between the TLV scanner `0x61e6` and the
 verifier `0x8768` for selector-5 subtype-7 packages.**
 
 - `0x12168` scans TLV entries starting at `P+4` (`P = total - tail_len`; `P`
-  must be 4-aligned and `blob[P]` ∈ {5, 7}). Each entry has a 16-byte header:
-  magic `0xe291f358` at `+0`, zero at `+4`, `u16` size at `+8`, `type << 16` at
-  `+0xc`. The scan records up to 4 entries and succeeds only when the sum of
-  entry sizes reaches `root.total` exactly.
+  must be 4-aligned; `0x61e6` separately requires `blob[P]` ∈ {5, 7}). Each
+  entry has a 16-byte header: magic `0xe291f358` at `+0`, zero at `+4`, `u16`
+  size at `+8`, `type << 16` at `+0xc`. The scan records up to 4 entries,
+  walking until the running offset is `>= root.total`; success needs at least
+  one entry and does **not** require the offset to land on `total` exactly.
+  A fifth magic node before `total` leaves the offset unchanged and loops
+  forever (hang, not a bypass).
 - In `0x61e6` (subtype 7), a loop over the recorded entries assigns
   `r6` = last type-1 entry, `r7` = last type-3 entry, `r5` = last type-4 entry
   (duplicates overwrite). It then calls `0x6176(r6, block4[0x30])` (nodeB size
@@ -551,22 +568,86 @@ compare passes. The control fails in `5cb8` (`0x706c`, fuse hash mismatch) on
 the attacker keyrec1, showing the two parsers disagree on which node is the
 key anchor.
 
-**Caveats (what is emulated, not yet hardware-proven):**
+**Hardware result (2026-12-28) [HW]:** `python brom_e0_test.py split --wait 400`
+returned `pre-upload status: 0x700f` on two fresh BROM sessions, with no upload
+or checksum line and post-attempt `0xD4` still `0x1d02` (SLA enforced). The
+wrapper `0xfd62` calls `0x5f9c(len)` before ack/upload: `0x5f9c` computes
+`0x101500 - 0x100a00 = 0xB00` (2816) and returns `0x700f` when `len == 0` or
+`len > 0xB00` (disassembly `0x5f9c`–`0x5fa8`; `0x5faa` loads `0x700f`). The
+split package is `0xf5c` = 3932 bytes, so the device rejects it before `0x63d4`
+ever sees it. The emulation bypass is therefore an emulation-only demonstration
+of the verifier logic, not a reachable hardware bypass.
 
-- The real device uses the hardware SHA-256 driver (`0x15944`) for `0x5bee`
-  when eFuse bits 13/15 are clear; the emulation substitutes software SHA-256
-  (`force_sha=True`). The earlier hardware run proved the genuine stock keyrec
-  passes the real hardware fuse-hash check on the owner's device (the legacy
-  2608-byte package reached `0x700e` only after `5cb8`).
-- The RSA bignum engine is modeled in Python (exact `pow(sig, 65537, n)`),
-  reversing buffers the way `0xa624` does; standard PSS verifies through
-  `0xb2cc`.
-- `0x1033e4` (token compare source) reads zero in the emulator. Its value on
-  the device is unknown; if it is non-zero, `0x63b2` returns `0x7011` after the
-  crypto checks pass.
+**Why the package cannot be shrunk into the `0xB00` upload cap [STATIC]:**
 
-**Hardware test:** `python brom_e0_test.py split --wait 400` on a fresh BROM
-session (replug needed because `0x102e0f` is one-shot and the legacy run
-consumed it). `0x0000` final status plus post-attempt `0xD4` status `0x0000`
-would confirm the bypass on silicon; `0x7011` would mean the crypto chain and
-fuse hash passed and only the token compare failed.
+- The fixed verifier offsets and node sizes force the minimum layout
+  `P = 0x6c`, attacker nodeB at `P+4` (`0x52c`), nodeA at `P+0x530` (`0x350`),
+  nodeC at `P+0x880` (`0x144`), and the trailing genuine nodeB clone at
+  `P+0x9c4` (`0x52c`), ending at `0xf5c`. There are no spare bytes in nodes
+  A/B/C for the genuine keyrec.
+- The trailing clone's keyrec1 is `BLOB+0xa40..BLOB+0xc4c` (`0x20c` bytes).
+  Only the first `0xc0` bytes fit before the upload cap at `0x101500`; the
+  remaining `0x14c` bytes would have to come from SRAM that the device does not
+  receive. That address range is the BootROM log ring buffer
+  `0x101500..0x101900` (state at `0x102dbc`; append `0xeb78` clamps to `0x400`,
+  clear `0xed7e`, and the formatters write only ASCII text), which cannot hold
+  the binary keyrec.
+- No second usable copy of the stock keyrec exists in pre-SLA SRAM: E2's
+  buffer at `0x101900` holds the auth copy (`auth+0x1ac`) but is preceded by
+  zero bytes with no magic TLV node header; E5's buffer at `0x102200` is wiped
+  on failure or contains a vendor-signed blob on success. The preloader copy is
+  not mapped.
+- Consequently no hardware-viable package for this parser disagreement was
+  found; the split package remains the 3932-byte emulation proof.
+
+**Emulation caveats:** the emulator substitutes software SHA-256 for the
+hardware driver (`0x15944`), models the RSA engine in Python, and has
+`0x1033e4 = 0` (token compare source). The earlier `e0` hardware run proved
+the genuine stock keyrec passes the real hardware fuse-hash check on the
+device (the legacy 2608-byte package reached `0x700e` only after `5cb8`). The
+split package's fuse-hash/token-compare path was never reached on hardware
+because the wrapper rejected it at `0x700f`; `0x1033e4` on the device remains
+unknown.
+
+## 11. Pre-SLA SRAM, receive-buffer, and log-buffer audit (2026-12-28) [STATIC]
+
+**Purpose:** after hardware rejected the split package at the upload cap, the
+pre-SLA command set was re-swept for any path that could place controlled bytes
+over the sensitive SRAM (`0x102c6c..0x102c9c`, `0x102cf4`,
+`0x102dd4..0x102e12`, `0x103080`) or supply the missing trailing keyrec.
+
+**Receive/write sites and caps (`bl 0xf3ce` bulk receive):**
+
+| Command | Handler / receive site | Destination | Cap | Result |
+|---|---|---|---|---|
+| `0xE0`/`0xE8` | `0xfd62` -> `0xfdb0` | `0x100a00` | `0x5f9c`: `0x101500 - 0x100a00 = 0xB00` | zero or `> 0xB00` returns `0x700f` before upload |
+| `0xE2` | `0xfdee` -> `0xfe28` | `0x101900` | `0x66ce`: `0x102200 - 0x101900 = 0x900` | non-zero > `0x900` rejected; failure wipes with `0x44` |
+| `0xE3` | `0xff84` -> `0x10064` | stack buffer | `0x80`/`0x100` checked | length forced for signature compare |
+| `0xE5` | `0x100ae` -> `0x100e8` | `0x102200` | `0x6f7e`: `0x102640 - 0x102200 = 0x440` | failure wipes with `0x44`; success stores verified blob ptr/size at `0x102ce4`/`0x102ce8`, sets `[0x105bd0+8] |= 3` |
+| `0xD7` | `0xfca0` -> `0xfce4` | host DA address after policy check | policy-checked | SLA-gated, not a pre-SLA SRAM write |
+| `0xDA` | `0xf99a` (`0xf330` word reads) | `0x100004..0x100030` or `0x100030..0x100040` | 3-word burst | sets write-seen `[0x102e0e] = 1` on bit 0; bypasses `0xD4` policy but neither window reaches sensitive SRAM or `0x101500+` |
+
+No pre-SLA receive buffer overlaps the sensitive SRAM ranges listed above. The
+only writer of `[0x102c70]` is E2 success `0x66e6`; its three ROM readers are
+the `0xD6` gate (`0xfa8e`, `0xfaf6`), `0xD7` (`0xfcf2`), and `0xE3` (`0xffb8`).
+For the stock auth block `subhdr+0x28 = 0xc2626000` has bit 0 clear, so the
+`0x10716` check returns early and the bit-1 checks in `0x5b54`/`0xD6` do not
+open a bypass.
+
+**Log buffer `0x101500..0x101900`:** `0x400`-byte ring buffer with its state at
+`0x102dbc` (`append 0xeb78` copies at `[state+4]` and clamps to `0x400`;
+`clear 0xed7e` zeroes the buffered bytes; formatters `0xebfa`/`0xebc8` and string
+helpers `0xedba`/`0xeddc` emit ASCII text only). It is therefore not a place to
+stage the binary stock keyrec needed by the trailing nodeB clone, and the E0
+upload cap ends exactly at its start (`0x101500`).
+
+**Closed paths from this audit:**
+
+- E2 chunk5 bit gate (`0x10716`) and signed TLV region: selector-2 auth PSS
+  covers `blob[0:main_len]` including TLV5, so `subhdr+0x28` cannot be changed
+  without breaking the vendor signature; the only selector-2 MMM blob in the
+  inputs is `auth_sv5.auth`.
+- E0/E8, E2, E3, E5 and `0xDA` pre-SLA windows: none reaches sensitive SRAM
+  or supplies a second stock keyrec.
+- Log-buffer staging/footprint extension: ASCII-only and capped by `0xB00`.
+- No hardware-viable BROM SLA bypass was found in this pass.

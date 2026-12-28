@@ -112,27 +112,43 @@ Interpretation `[HW]`:
 Not verified: no malformed-package E0/E8 parser fuzzing has been run on
 hardware; only this forged policy blob was tested.
 
-## Hardware result 4 (pending) — `brom_e0_test.py split`
+## Hardware result 4 (2026-12-28) — `brom_e0_test.py split`
 
-The legacy `0xE0` hardware run above consumed the one-shot byte `0x102e0f`;
-a fresh BROM session (replug) is required. The split-package bypass from `09`
-section 10 is embedded in `brom_e0_test.py` as mode `split`
+The owner ran the split-package test from `09` section 10 twice on fresh BROM
+sessions. The split package is embedded in `brom_e0_test.py` as mode `split`
 (3932 bytes, sha256
 `4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`; same blob in
-`research/derived/e0_split_policy.bin`).
+`research/derived/e0_split_policy.bin`):
 
-```cmd
-python brom_e0_test.py split --wait 400
+```text
+baseline SLA probe: 0xD4 write32 0x100a00 <- 0x41414141 ...
+  status: 0x1d02 (SLA required / write denied)
+
+sending 0xE0 with 3932-byte policy package...
+  pre-upload status: 0x700f
+
+post-attempt SLA probe: 0xD4 write32 0x100a00 <- 0x41414141 ...
+  status: 0x1d02 (SLA required / write denied)
+
+RESULT: 0xE0 refused before blob upload (0x700f)
 ```
 
-Expected interpretation (emulation predicts the crypto chain, fuse hash and
-token compare all pass):
+Both runs produced the same result. Interpretation `[HW][STATIC]`:
 
-| Final status | Meaning |
-|---|---|
-| `0x0000` | Packaged accepted; post-attempt `0xD4` status should also be `0x0000` (SLA no longer required -> bypass confirmed on silicon) |
-| `0x7011` | Fuse hash and all three PSS signatures passed; failed only the `0x63b2` token compare (`nodeC+0x10` vs `[0x1033e4]`); reveals device `0x1033e4` is non-zero |
-| `0x700e` | `0x8f2a`/PSS reject at `0x64ec` (signature or pin mismatch) |
-| `0x706c` | `0x5cb8` fuse-hash check failed (trailing genuine nodeB not hashed) |
+- `0xfd62` calls `0x5f9c(len)` before acknowledging and receiving the payload.
+  `0x5f9c` computes `0x101500 - 0x100a00 = 0xB00` (2816), rejects `len == 0`
+  and `len > 0xB00`, and returns `0x700f` (`0x5f9c`–`0x5faa`). The split
+  package is `0xf5c` = 3932 bytes > `0xB00`, so the wrapper refused it before
+  any bytes were uploaded. No upload or checksum line appeared.
+- Both baseline and post-attempt `0xD4` probes returned `0x1d02`, so SLA stayed
+  enforced and the rejected wrapper path did not alter policy state. The
+  one-shot byte `0x102e0f` is consumed by any `0xE0` attempt, including this
+  reject; replug before another E0/E8 test.
+- This closes the split-package hardware test without reaching the emulated
+  `0x63d4` bypass. The 3932-byte package cannot fit the device's `0xB00` upload
+  window; the footprint analysis in `09` section 10 finds no way to shrink it
+  or to supply the missing `0x14c` keyrec bytes from adjacent SRAM.
 
-Not yet run on hardware (as of 2026-12-27): output still to be collected.
+Not verified: no malformed-package E0/E8 parser fuzzing has been run on
+hardware, and the split package's fuse-hash/token-compare behavior on silicon
+was never reached (the earlier `e0` run reached `0x700e`).

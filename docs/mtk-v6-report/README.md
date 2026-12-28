@@ -29,12 +29,15 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
    compiled out while the factory preloader still has it, and the DA2 in this
    capture reports `DA.SLA=DISABLED` and writes `logo_a` without any image
    authentication (`logo-verified.bin` / `logo.sig` do not exist).
-5. A BootROM SLA verification bypass was found in **emulation** on 2026-12-27
-   (hardware test pending): a selector-5 subtype-7 policy package with duplicate
-   type-1 TLV entries exploits a parser disagreement between `0x61e6` (last
-   type-1 keyrec is hashed against the fuse) and `0x8768` (fixed-offset
-   attacker keyrecs are verified). With the genuine fuse hash, `0x63d4` returns
-   0 and `0x5b54()` (SLA required) returns 0; see `09` section 10 and `04` L14.
+5. A BootROM SLA verification bypass was found in **emulation** on 2026-12-27:
+   a selector-5 subtype-7 policy package with duplicate type-1 TLV entries
+   exploits a parser disagreement between `0x61e6` (last type-1 keyrec is hashed
+   against the fuse) and `0x8768` (fixed-offset attacker keyrecs are verified).
+   With the genuine fuse hash, `0x63d4` returns 0 and `0x5b54()` (SLA required)
+   returns 0. The 3932-byte package exceeds the `0xE0` upload cap (`0xB00` =
+   2816 bytes): the device rejected it with `0x700f` before upload on 2026-12-28
+   and SLA stayed enforced (`0xD4` -> `0x1d02`). No hardware-viable bypass was
+   found; see `09` sections 10–11 and `04` L14.
 6. The older exploit primitives (register access `0xDA`, `0xE0` overwrite path,
    `0xE5` TLV parser, `security_ao` window, override word, fuse bits) are
    patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
@@ -49,11 +52,11 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
 | `02-bootrom-structure.md` | MT6789 BootROM image, memory map, SRAM state, dispatch table, handlers, memory policy, eFuses |
 | `03-secure-boot-chain.md` | BROM -> preloader -> DA1 -> DA2 chain, SLA/DAA crypto details, production vs factory preloader, what each layer checks |
 | `04-findings-and-verdicts.md` | Every flaw lead tested (D6 gate, override word, E5/E0/E8 parsers, security_ao window, 0xFA/LD block), results and verdicts, open items |
-| `05-hardware-validation.md` | `brom_d6_test.py` usage, the two hardware runs on the owner's device, and the 2026-12-27 `0xE0` forged-policy hardware run (`brom_e0_test.py`) |
+| `05-hardware-validation.md` | `brom_d6_test.py` usage, the two hardware runs on the owner's device, the 2026-12-27 `0xE0` forged-policy hardware run (`brom_e0_test.py`), and the 2026-12-28 split-package run (`0x700f` upload-cap reject) |
 | `06-references.md` | Every external source, dump provenance, and the scratch emulation scripts used |
 | `07-reinvestigation-addendum.md` | Additive re-investigation (2026-12-22): corrections, the `0xDA` pre-SLA SRAM window lead, and the `brom_da_test.py` hardware test |
 | `08-rom-packages-and-efuse-map.md` | Retail production and factory ROM packages (2026-12-27): `efuse.img` format, fuse field map from the production preloader, package vs capture comparison, SLA verdict |
-| `09-certificate-and-sla-verification-chain.md` | Compiled certificate/SLA verification chain (2026-12-27): artifact/key-block layout, fused `sbc_pub_key_hash` anchor, `0xE2`/`0xE0`/`0xE3` flows, `0x8f2a` selector table, `0x82c6`/`0x8768`, SLA gate logic, every prior bypass attempt and verdict, corrected `0xE0` re-test |
+| `09-certificate-and-sla-verification-chain.md` | Compiled certificate/SLA verification chain (2026-12-27, updated 2026-12-28): artifact/key-block layout, fused `sbc_pub_key_hash` anchor, `0xE2`/`0xE0`/`0xE3` flows, `0x8f2a` selector table, `0x82c6`/`0x8768`, SLA gate logic, every prior bypass attempt and verdict, emulated split bypass + hardware upload-cap block, pre-SLA SRAM/log-buffer audit |
 
 ## Artifact manifest
 
@@ -103,6 +106,9 @@ tag `MTK_DOWNLOAD_AGENT` at offset 0, DA1 at offset 188 (`0xbc`), DA2 at offset
 - `python3 -m py_compile brom_d6_test.py brom_e0_test.py` (passes).
 - Owner hardware run of `brom_e0_test.py e0 --wait 400`: `pre-upload 0x0000`,
   checksum `0x1ee9`, final `0x700e`, post-`0xD4` `0x1d02` (recorded in `05`).
+- Owner hardware runs of `brom_e0_test.py split --wait 400` (twice):
+  `pre-upload status: 0x700f`, no upload, post-`0xD4` `0x1d02`; the 3932-byte
+  package exceeds the `0xB00` upload cap (recorded in `05`).
 
 ## Assumptions and limits
 
@@ -142,14 +148,17 @@ the forged MMM policy package. The fresh-session wrapper allowed the upload
 post-attempt `0xD4` probe still returned `0x1d02` (SLA enforced). This corrects
 the earlier `0xE0`/`0xE8` gate claim in `07`/`09`: fresh sessions are allowed
 through `0x65ea()==1`; the parser and verifier are a confirmed pre-SLA attack
-surface, but no BROM SLA bypass exists.
+surface, but no hardware-viable BROM SLA bypass exists.
 
 Later on 2026-12-27 the selector-5 subtype-7 verification chain was mapped and
 emulated end to end (`research/scripts/bootrom/verification/e0_sigchain_audit.py`).
-That produced a real verification bypass in emulation via duplicate type-1 TLV
+That produced a verification bypass in emulation via duplicate type-1 TLV
 entries (parser disagreement `0x61e6` vs `0x8768`): package
 `research/derived/e0_split_policy.bin` (3932 bytes, sha256
 `4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`) returns
 `r63d4=0x00000000`, `5b54=0`, sentinel `0x66556655` with the genuine fuse hash.
-The hardware test is embedded as `brom_e0_test.py split`; its result is pending
-(see `05` "Hardware result 4").
+The hardware test (`brom_e0_test.py split`) ran on 2026-12-28 and returned
+`pre-upload status: 0x700f` twice: the package is larger than the `0xE0` upload
+cap (`0xB00` = 2816 bytes) so it was refused before upload, with post-attempt
+`0xD4` still `0x1d02`. No hardware-viable shrink was found (see `05`
+"Hardware result 4" and `09` sections 10–11).

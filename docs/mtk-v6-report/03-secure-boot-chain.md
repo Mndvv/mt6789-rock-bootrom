@@ -98,8 +98,8 @@ this device.
 1. `0xE2` auth blob: 2256 bytes (`0x8D0`), identical to the uploaded
    `auth_sv5.auth` (`MMM\x01 ... FILE_INFO` structure, sha256
    `f75f4387...1f6c34`). At offset `0x4C4` it holds the 2048-bit RSA modulus.
-   The key block at `+0x174` is hash-pinned to the fused `sbc_pub_key_hash`
-   (`efuse.img[0x1c:0x3c]`), and the E2 handler parses selector 2, TLV id 5,
+   The key block at `+0x1ac` (`subhdr+0x174`) is hash-pinned to the fused
+   `sbc_pub_key_hash` (`efuse.img[0x1c:0x3c]`), and the E2 handler parses selector 2, TLV id 5,
    and verifies the certificate chain with `0x8f2a`/`0x8768` (see `09`).
    BROM returns `0xDA30` then status 0.
 2. `0xE3`: BROM returns status 0, length 16, then the challenge

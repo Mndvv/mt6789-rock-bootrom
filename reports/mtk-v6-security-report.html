@@ -93,12 +93,15 @@ bypass: the only jump target is the already-verified preloader.</li>
 compiled out while the factory preloader still has it, and the DA2 in this
 capture reports <code>DA.SLA=DISABLED</code> and writes <code>logo_a</code> without any image
 authentication (<code>logo-verified.bin</code> / <code>logo.sig</code> do not exist).</li>
-<li>A BootROM SLA verification bypass was found in <strong>emulation</strong> on 2026-12-27
-(hardware test pending): a selector-5 subtype-7 policy package with duplicate
-type-1 TLV entries exploits a parser disagreement between <code>0x61e6</code> (last
-type-1 keyrec is hashed against the fuse) and <code>0x8768</code> (fixed-offset
-attacker keyrecs are verified). With the genuine fuse hash, <code>0x63d4</code> returns
-0 and <code>0x5b54()</code> (SLA required) returns 0; see <code>09</code> section 10 and <code>04</code> L14.</li>
+<li>A BootROM SLA verification bypass was found in <strong>emulation</strong> on 2026-12-27:
+a selector-5 subtype-7 policy package with duplicate type-1 TLV entries
+exploits a parser disagreement between <code>0x61e6</code> (last type-1 keyrec is hashed
+against the fuse) and <code>0x8768</code> (fixed-offset attacker keyrecs are verified).
+With the genuine fuse hash, <code>0x63d4</code> returns 0 and <code>0x5b54()</code> (SLA required)
+returns 0. The 3932-byte package exceeds the <code>0xE0</code> upload cap (<code>0xB00</code> =
+2816 bytes): the device rejected it with <code>0x700f</code> before upload on 2026-12-28
+and SLA stayed enforced (<code>0xD4</code> -&gt; <code>0x1d02</code>). No hardware-viable bypass was
+found; see <code>09</code> sections 10–11 and <code>04</code> L14.</li>
 <li>The older exploit primitives (register access <code>0xDA</code>, <code>0xE0</code> overwrite path,
 <code>0xE5</code> TLV parser, <code>security_ao</code> window, override word, fuse bits) are
 patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
@@ -132,7 +135,7 @@ sibling.</li>
 </tr>
 <tr>
 <td><code>05-hardware-validation.md</code></td>
-<td><code>brom_d6_test.py</code> usage, the two hardware runs on the owner's device, and the 2026-12-27 <code>0xE0</code> forged-policy hardware run (<code>brom_e0_test.py</code>)</td>
+<td><code>brom_d6_test.py</code> usage, the two hardware runs on the owner's device, the 2026-12-27 <code>0xE0</code> forged-policy hardware run (<code>brom_e0_test.py</code>), and the 2026-12-28 split-package run (<code>0x700f</code> upload-cap reject)</td>
 </tr>
 <tr>
 <td><code>06-references.md</code></td>
@@ -148,7 +151,7 @@ sibling.</li>
 </tr>
 <tr>
 <td><code>09-certificate-and-sla-verification-chain.md</code></td>
-<td>Compiled certificate/SLA verification chain (2026-12-27): artifact/key-block layout, fused <code>sbc_pub_key_hash</code> anchor, <code>0xE2</code>/<code>0xE0</code>/<code>0xE3</code> flows, <code>0x8f2a</code> selector table, <code>0x82c6</code>/<code>0x8768</code>, SLA gate logic, every prior bypass attempt and verdict, corrected <code>0xE0</code> re-test</td>
+<td>Compiled certificate/SLA verification chain (2026-12-27, updated 2026-12-28): artifact/key-block layout, fused <code>sbc_pub_key_hash</code> anchor, <code>0xE2</code>/<code>0xE0</code>/<code>0xE3</code> flows, <code>0x8f2a</code> selector table, <code>0x82c6</code>/<code>0x8768</code>, SLA gate logic, every prior bypass attempt and verdict, emulated split bypass + hardware upload-cap block, pre-SLA SRAM/log-buffer audit</td>
 </tr>
 </tbody>
 </table>
@@ -284,6 +287,9 @@ tag <code>MTK_DOWNLOAD_AGENT</code> at offset 0, DA1 at offset 188 (<code>0xbc</
 <li><code>python3 -m py_compile brom_d6_test.py brom_e0_test.py</code> (passes).</li>
 <li>Owner hardware run of <code>brom_e0_test.py e0 --wait 400</code>: <code>pre-upload 0x0000</code>,
 checksum <code>0x1ee9</code>, final <code>0x700e</code>, post-<code>0xD4</code> <code>0x1d02</code> (recorded in <code>05</code>).</li>
+<li>Owner hardware runs of <code>brom_e0_test.py split --wait 400</code> (twice):
+<code>pre-upload status: 0x700f</code>, no upload, post-<code>0xD4</code> <code>0x1d02</code>; the 3932-byte
+package exceeds the <code>0xB00</code> upload cap (recorded in <code>05</code>).</li>
 </ul>
 <h2 id="readme-assumptions-and-limits">Assumptions and limits</h2>
 <ul>
@@ -319,16 +325,19 @@ the forged MMM policy package. The fresh-session wrapper allowed the upload
 post-attempt <code>0xD4</code> probe still returned <code>0x1d02</code> (SLA enforced). This corrects
 the earlier <code>0xE0</code>/<code>0xE8</code> gate claim in <code>07</code>/<code>09</code>: fresh sessions are allowed
 through <code>0x65ea()==1</code>; the parser and verifier are a confirmed pre-SLA attack
-surface, but no BROM SLA bypass exists.</p>
+surface, but no hardware-viable BROM SLA bypass exists.</p>
 <p>Later on 2026-12-27 the selector-5 subtype-7 verification chain was mapped and
 emulated end to end (<code>research/scripts/bootrom/verification/e0_sigchain_audit.py</code>).
-That produced a real verification bypass in emulation via duplicate type-1 TLV
+That produced a verification bypass in emulation via duplicate type-1 TLV
 entries (parser disagreement <code>0x61e6</code> vs <code>0x8768</code>): package
 <code>research/derived/e0_split_policy.bin</code> (3932 bytes, sha256
 <code>4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe</code>) returns
 <code>r63d4=0x00000000</code>, <code>5b54=0</code>, sentinel <code>0x66556655</code> with the genuine fuse hash.
-The hardware test is embedded as <code>brom_e0_test.py split</code>; its result is pending
-(see <code>05</code> &quot;Hardware result 4&quot;).</p>
+The hardware test (<code>brom_e0_test.py split</code>) ran on 2026-12-28 and returned
+<code>pre-upload status: 0x700f</code> twice: the package is larger than the <code>0xE0</code> upload
+cap (<code>0xB00</code> = 2816 bytes) so it was refused before upload, with post-attempt
+<code>0xD4</code> still <code>0x1d02</code>. No hardware-viable shrink was found (see <code>05</code>
+&quot;Hardware result 4&quot; and <code>09</code> sections 10–11).</p>
 
 </section>
 <nav class="toc" id="toc"><h2 class="toc-title">Contents</h2><ol>
@@ -392,7 +401,7 @@ The hardware test is embedded as <code>brom_e0_test.py split</code>; its result 
 <li><a href="#s05-interpretation">Interpretation</a></li>
 <li><a href="#s05-what-this-does-not-show">What this does not show</a></li>
 <li><a href="#s05-hardware-result-3-code-0xe0-code-forged-policy-code-brom-e0-test-py-e0-code">Hardware result 3 — 0xE0 forged policy (brom_e0_test.py e0)</a></li>
-<li><a href="#s05-hardware-result-4-pending-code-brom-e0-test-py-split-code">Hardware result 4 (pending) — brom_e0_test.py split</a></li>
+<li><a href="#s05-hardware-result-4-2026-12-28-code-brom-e0-test-py-split-code">Hardware result 4 (2026-12-28) — brom_e0_test.py split</a></li>
 </ul>
 </li>
 <li><a href="#s06">06 — References, provenance and tooling</a>
@@ -434,7 +443,8 @@ The hardware test is embedded as <code>brom_e0_test.py split</code>; its result 
 <li><a href="#s09-7-re-test-of-the-code-0xe0-code-path-this-round-emu-hw">7. Re-test of the 0xE0 path (this round) [EMU] [HW]</a></li>
 <li><a href="#s09-8-what-still-would-be-needed-for-a-real-bypass-for-the-next-round">8. What still would be needed for a real bypass (for the next round)</a></li>
 <li><a href="#s09-9-artifacts-for-this-section">9. Artifacts for this section</a></li>
-<li><a href="#s09-10-tlv-duplicate-type-1-split-package-brom-sla-bypass-proven-in-emulation-emu">10. TLV duplicate type-1 split package — BROM SLA bypass proven in emulation [EMU]</a></li>
+<li><a href="#s09-10-tlv-duplicate-type-1-split-package-emulated-bypass-blocked-by-hardware-upload-cap-emu-hw">10. TLV duplicate type-1 split package — emulated bypass blocked by hardware upload cap [EMU][HW]</a></li>
+<li><a href="#s09-11-pre-sla-sram-receive-buffer-and-log-buffer-audit-2026-12-28-static">11. Pre-SLA SRAM, receive-buffer, and log-buffer audit (2026-12-28) [STATIC]</a></li>
 </ul>
 </li>
 </ol></nav>
@@ -858,12 +868,24 @@ from the mapped base.</p>
 <td><code>0xE5</code> state byte</td>
 </tr>
 <tr>
-<td><code>0x102200..0x102640</code></td>
-<td><code>0xE5</code> receive buffer, capacity <code>0x440</code></td>
+<td><code>0x101500..0x101900</code></td>
+<td><code>0x400</code>-byte BootROM log ring buffer (state at <code>0x102dbc</code>; append <code>0xeb78</code> clamps at <code>0x400</code>, clear <code>0xed7e</code>, formatters emit ASCII text); also the upper bound of the <code>0xE0</code>/<code>0xE8</code> receive buffer <code>0x100a00..0x101500</code> (<code>0xB00</code> bytes)</td>
 </tr>
 <tr>
-<td><code>0x100a00</code></td>
-<td>scratch buffer used by the download commands; wiped with <code>0x44</code> on the <code>0xE0</code>/<code>0xE8</code> failure path</td>
+<td><code>0x101900..0x102200</code></td>
+<td><code>0xE2</code> auth receive buffer, capacity <code>0x900</code> (<code>0x66ce</code>)</td>
+</tr>
+<tr>
+<td><code>0x102200..0x102640</code></td>
+<td><code>0xE5</code> receive buffer, capacity <code>0x440</code>; wiped with <code>0x44</code> on failure</td>
+</tr>
+<tr>
+<td><code>0x102ce4..0x102ce8</code></td>
+<td>E5 success stores the verified blob pointer/size; failure clears them and bit 1 of <code>[0x105bd0+8]</code></td>
+</tr>
+<tr>
+<td><code>0x100a00..0x101500</code></td>
+<td><code>0xE0</code>/<code>0xE8</code> policy receive buffer, capacity <code>0xB00</code> (<code>0x5f9c</code> returns <code>0x700f</code> for zero or <code>&gt; 0xB00</code>); wiped with <code>0x44</code> on the verifier failure path</td>
 </tr>
 <tr>
 <td><code>0x103024</code></td>
@@ -908,10 +930,6 @@ from the mapped base.</p>
 <tr>
 <td><code>0x106bc4</code></td>
 <td>slot descriptor table (64 + 0x94 type-1 slot)</td>
-</tr>
-<tr>
-<td><code>0x101500</code></td>
-<td>chunk pointer returned by the E0/E8 MMM parser (<code>0x105ac</code>)</td>
 </tr>
 <tr>
 <td><code>0x11002008</code></td>
@@ -1271,10 +1289,11 @@ pre-SLA surface. Details below.</li>
 verified-policy state sets <code>state+0x14</code> bit 8 (<code>0x65ea()==0</code>). The parser
 trusts declared lengths and is reachable pre-SLA, confirmed on hardware
 (<code>pre-upload 0x0000</code>, then verifier status <code>0x700e</code>, post-probe <code>0x1d02</code>).</li>
-<li>A crafted header is accepted; <code>0x105ac</code> returns a chunk pointer at <code>0x101500</code>
-outside the <code>0xB00</code>-byte received buffer, and <code>0x8f2a</code> will hash up to ~2 GB
-from it. Expected outcome is a Data Abort / reset (DoS inside BROM mode), not
-a controlled write. Not present in either capture. <code>0xE2</code> bounds its size.</li>
+<li>Correction to an earlier claim: <code>0x101500</code> is the BootROM log ring buffer and
+the E0 upload limit, not a TLV output pointer from <code>0x105ac</code>. The TLV walker
+is bounded by <code>root.main_len</code>, so the earlier &quot;crafted header returns a
+chunk pointer at <code>0x101500</code> and hashes ~2 GB&quot; path does not exist in this
+ROM. <code>0xE2</code> bounds its size with <code>0x66ce</code> (<code>0x900</code>).</li>
 <li>Older dumps (MT6853, CoolDUp <code>mt6853.dat</code>) show the same <code>E0/E8</code> failure path
 wiping <code>0x100a00</code> with <code>0x44</code> -&gt; this is shared basecode, not a V6 regression.</li>
 <li>Verify modes: 0 and 4 return error <code>0x6017</code>; modes 1, 2, 3, 5 hash + RSA
@@ -1324,13 +1343,16 @@ path (<code>0x82c6</code>/<code>0x8768</code>), and selector 0/4/&gt;=6 return e
 <li><code>0xE0</code>/<code>0xE8</code>, <code>0xE2</code>, <code>0xE3</code> enter through <code>0xfd62(arg)</code>, <code>0xfdee</code>, and
 <code>0xff84</code> respectively (all called from the dispatcher at <code>0x10422</code>/<code>0x1047e</code>/
 <code>0x10488</code>).</li>
-<li><strong>TLV duplicate type-1 split bypass (2026-12-27, [EMU], hardware pending):</strong>
+<li><strong>TLV duplicate type-1 split bypass (2026-12-27, [EMU] only; hardware blocked
+by upload cap 2026-12-28):</strong>
 the SEL5 subtype-7 TLV scan <code>0x12168</code>/<code>0x61e6</code> keeps the last type-1 entry
 and checks its keyrec1 against the eFuse SHA-256 hash (<code>0x5cb8</code>), while the
 verifier <code>0x8768</code> ignores the TLV table and uses fixed offsets from the
 subtype pointer <code>P</code> (<code>P+4</code> nodeB, <code>P+0x530</code> nodeA, <code>P+0x880</code> nodeC). Placing
 attacker nodes at the fixed offsets and a trailing genuine nodeB clone at
-<code>P+0x9c4</code> satisfies both. See <code>04</code> L14 and <code>09</code> section 10.</li>
+<code>P+0x9c4</code> satisfies both in emulation. The package is 3932 bytes (<code>0xf5c</code>),
+but the <code>0xE0</code> wrapper caps uploads at <code>0xB00</code> (2816) and rejects it with
+<code>0x700f</code>; see <code>04</code> L14 and <code>09</code> sections 10–11.</li>
 </ul>
 
 </section>
@@ -1435,8 +1457,8 @@ commands, but neither <code>ALLINONE</code> nor <code>FLASH-POLICY</code> is eve
 <p><code>0xE2</code> auth blob: 2256 bytes (<code>0x8D0</code>), identical to the uploaded
 <code>auth_sv5.auth</code> (<code>MMM\x01 ... FILE_INFO</code> structure, sha256
 <code>f75f4387...1f6c34</code>). At offset <code>0x4C4</code> it holds the 2048-bit RSA modulus.
-The key block at <code>+0x174</code> is hash-pinned to the fused <code>sbc_pub_key_hash</code>
-(<code>efuse.img[0x1c:0x3c]</code>), and the E2 handler parses selector 2, TLV id 5,
+The key block at <code>+0x1ac</code> (<code>subhdr+0x174</code>) is hash-pinned to the fused
+<code>sbc_pub_key_hash</code> (<code>efuse.img[0x1c:0x3c]</code>), and the E2 handler parses selector 2, TLV id 5,
 and verifies the certificate chain with <code>0x8f2a</code>/<code>0x8768</code> (see <code>09</code>).
 BROM returns <code>0xDA30</code> then status 0.</p>
 </li>
@@ -1543,13 +1565,18 @@ here with what was done and the outcome. Method tags are the same as in
 <code>README.md</code> (CAPTURE / FILE / STATIC / EMU / HW / WEB).</p>
 <h2 id="s04-verdict-summary">Verdict summary</h2>
 <ul>
-<li><strong>BROM SLA bypass demonstrated in emulation (2026-12-27, hardware test
-pending):</strong> a selector-5 subtype-7 policy package with <strong>duplicate type-1 TLV
-entries</strong> exploits a parser disagreement between <code>0x61e6</code> (last type-1 entry
-is checked against the fuse hash) and <code>0x8768</code> (fixed-offset attacker keyrecs
-are used for PSS verification). With the genuine eFuse hash it returns
-<code>0x63d4 = 0</code>, sets the verify sentinel, and <code>0x5b54()</code> (SLA required) returns
-0. See L14 and <code>09</code> section 10. This is not yet hardware-confirmed.</li>
+<li><strong>BROM SLA bypass exists only in emulation (2026-12-27/28):</strong> a selector-5
+subtype-7 policy package with <strong>duplicate type-1 TLV entries</strong> exploits a
+parser disagreement between <code>0x61e6</code> (last type-1 entry is checked against the
+fuse hash) and <code>0x8768</code> (fixed-offset attacker keyrecs are used for PSS
+verification). With the genuine eFuse hash it returns <code>0x63d4 = 0</code>, sets the
+verify sentinel, and <code>0x5b54()</code> (SLA required) returns 0. The package is
+3932 bytes (<code>0xf5c</code>), but the <code>0xE0</code> wrapper caps uploads at
+<code>0x101500 - 0x100a00 = 0xB00</code> (2816) and rejects it with <code>0x700f</code> before
+upload; the hardware run on 2026-12-28 returned <code>0x700f</code> twice with SLA still
+enforced (<code>0xD4</code> -&gt; <code>0x1d02</code>). No hardware-viable way was found to shrink the
+package or extend the upload into the ASCII-only <code>0x101500</code> log buffer. See
+L14 and <code>09</code> sections 10–11. <strong>No BROM SLA bypass on silicon.</strong></li>
 <li><strong>One real logic flaw exists in the BROM</strong>: the <code>0xD6</code> gate skips SLA when no
 write was attempted in the session (<code>0xfa60</code>, checks at <code>0xfa74</code> / <code>0xfabe</code>).
 Confirmed in emulation and on the physical device. It is not a BROM bypass
@@ -1613,19 +1640,24 @@ signature under the vendor modulus (<code>09</code>).</li>
 <li><code>[0x102ddc]</code> is set only after <code>0x8e7e</code> (RSA verify) succeeds.</li>
 <li><code>0xD5</code>/<code>0xDE</code>/<code>0xDF</code>/<code>0xD7</code> all check <code>[0x102ddc]</code>.</li>
 </ul>
-<h3 id="s04-l4-mmm-verify-path-code-0xe0-code-code-0xe8-code-parser-verifier-disagreement-bypass-in-emulation-see-l14">L4. MMM verify path (<code>0xE0</code>/<code>0xE8</code>) — PARSER/VERIFIER DISAGREEMENT (BYPASS IN EMULATION, SEE L14)</h3>
+<h3 id="s04-l4-mmm-verify-path-code-0xe0-code-code-0xe8-code-parser-verifier-disagreement-emulation-only-blocked-by-upload-cap-see-l14">L4. MMM verify path (<code>0xE0</code>/<code>0xE8</code>) — PARSER/VERIFIER DISAGREEMENT (EMULATION ONLY, BLOCKED BY UPLOAD CAP, SEE L14)</h3>
 <p>Earlier verdict was &quot;parser bugs = DoS at most&quot;; the 2026-12-27 chain audit
-superseded that with a real verification bypass via duplicate type-1 TLV
-entries (L14, <code>09</code> section 10). The notes below are still accurate for the
-legacy single-node forged package.</p>
+superseded that with a verification bypass in emulation via duplicate type-1
+TLV entries (L14, <code>09</code> section 10). The 2026-12-28 hardware run showed the
+3932-byte package is rejected pre-upload with <code>0x700f</code> because the wrapper caps
+uploads at <code>0xB00</code> bytes; no hardware-viable shrink was found. The notes below
+are still accurate for the legacy single-node forged package.</p>
 <ul>
 <li><code>0x63d4</code> itself has no SLA check, and the wire wrapper <code>0xfd62</code> also lets a
 fresh session through: <code>0x65ea()==1</code> allows the upload, so the parser and
 verifier are reachable pre-SLA (hardware-confirmed, <code>05</code>). The wrapper
 returns <code>0x1d0d</code> only when <code>0x80a8()!=0</code> and <code>0x65ea()==0</code> (<code>09</code>).</li>
 <li>Trusted declared lengths; a crafted header is accepted by <code>0x10632</code> (no
-selector whitelist); <code>0x105ac</code> can return a chunk pointer at <code>0x101500</code>
-outside the received buffer (DoS-class at most).</li>
+selector whitelist). Correction: the earlier claim that <code>0x105ac</code> returns a
+chunk pointer at <code>0x101500</code> was an address-confusion error (<code>0x101500</code> is
+the log ring buffer and the E0 upload limit, not a TLV output); the TLV
+walker is bounded by <code>root.main_len</code>, so there is no 2 GB hash from
+<code>0x101500</code> (see <code>09</code> section 11).</li>
 <li><code>0x8f2a</code> is the MMM verification dispatcher; selector 0/4/&gt;=6 return errors
 (<code>0x8008</code>/<code>0x6018</code>); selectors 1/2/3 run <code>0x82c6</code> and selector 5 runs
 <code>0x8768</code>, all requiring a PSS/RSA signature with a key from <code>0x5f42</code> (hash
@@ -1720,7 +1752,7 @@ boot proceeds to OS.</li>
 absent in the engineering build. Untested on hardware whether the locked
 device accepts a factory preloader or unsigned DA in that mode.</li>
 </ul>
-<h3 id="s04-l14-selector-5-subtype-7-tlv-duplicate-type-1-split-brom-sla-bypass-emu">L14. Selector-5 subtype-7 TLV duplicate type-1 split — BROM SLA BYPASS [EMU]</h3>
+<h3 id="s04-l14-selector-5-subtype-7-tlv-duplicate-type-1-split-emulation-bypass-blocked-on-hardware-by-upload-cap-emu-hw">L14. Selector-5 subtype-7 TLV duplicate type-1 split — EMULATION BYPASS, BLOCKED ON HARDWARE BY UPLOAD CAP [EMU][HW]</h3>
 <ul>
 <li><strong>Where:</strong> TLV scan <code>0x12168</code> → <code>0x61e6</code> subtype-7 handler vs verifier
 <code>0x8768</code> (called by <code>0x8f2a</code> selector 5), reached pre-SLA through <code>0xE0</code>
@@ -1739,14 +1771,21 @@ the fixed offsets with attacker PSS signatures.</li>
 sha256 <code>4cfff20a...d567fe</code>) → <code>r63d4=0x00000000</code>, <code>5b54=0x0</code>,
 sentinel <code>0x66556655</code>, state retained; control without trailing node →
 <code>r63d4=0x706c</code> (fuse hash mismatch), <code>5b54=0x1</code>, state wiped.</li>
-<li><strong>Caveats:</strong> emulation substitutes software SHA-256 for the hardware driver
-<code>0x15944</code> and models the RSA engine in Python; <code>0x1033e4</code> (token compare
-source) is zero in the emulator, so a non-zero device value would make
-<code>0x63b2</code> return <code>0x7011</code> after the crypto checks pass. Hardware test:
-<code>python brom_e0_test.py split --wait 400</code> on a fresh BROM session.</li>
-<li><strong>Verdict:</strong> BROM-side verification bypass proven in emulation; <strong>hardware
-confirmation pending</strong>. If the device returns <code>0x0000</code> (and post-attempt
-<code>0xD4</code> returns <code>0x0000</code>), SLA is bypassed without the vendor key.</li>
+<li><strong>Hardware [HW]:</strong> <code>python brom_e0_test.py split --wait 400</code> on two fresh
+BROM sessions returned <code>pre-upload status: 0x700f</code>, no upload, and
+post-attempt <code>0xD4</code> status <code>0x1d02</code> (SLA still enforced). <code>0x5f9c</code> rejects
+the 3932-byte blob because the <code>0xE0</code> receive window is
+<code>0x100a00..0x101500</code> (<code>0xB00</code> = 2816 bytes); the wrapper refuses <code>len &gt; 0xB00</code>
+before receiving data.</li>
+<li><strong>Footprint [STATIC]:</strong> the minimum split layout ends at <code>0xf5c</code>; the trailing
+genuine nodeB's keyrec1 (<code>BLOB+0xa40..0xc4c</code>) needs <code>0x20c</code> bytes, but only
+<code>0xc0</code> fit below <code>0x101500</code>; the remaining <code>0x14c</code> would have to come from
+the BootROM log ring buffer <code>0x101500..0x101900</code> (ASCII-only) and no
+alternative stock-keyrec copy is mapped in pre-SLA SRAM. See <code>09</code> sections
+10–11.</li>
+<li><strong>Verdict:</strong> verifier-logic bypass proven in emulation only; <strong>not reachable
+on the owner's hardware with current primitives</strong> because the package exceeds
+the <code>0xB00</code> upload cap. No BROM SLA bypass on silicon.</li>
 </ul>
 <h2 id="s04-open-items-not-verified">Open items (not verified)</h2>
 <ol>
@@ -1765,9 +1804,10 @@ memory safety of the factory AT+/CDC ACM paths.</li>
 checked by call graph, table not re-listed byte by byte).</li>
 <li>What enters preloader download mode on a locked device (preloader capture
 proves a working path exists via <code>BOOT-TO src=MEM://...</code>).</li>
-<li>Hardware confirmation of the L14 split package (<code>python brom_e0_test.py split --wait 400</code>, fresh BROM session) and the real device value of
-<code>0x1033e4</code> (token compare source). <code>0x7011</code> would mean crypto and fuse
-checks passed with only the token mismatching.</li>
+<li>Device <code>0x1033e4</code> token-compare source value. The split package never
+reached the verifier on hardware (rejected pre-upload with <code>0x700f</code> because
+3932 bytes &gt; <code>0xB00</code> upload cap), so its <code>0x7011</code> path is untested on
+silicon.</li>
 </ol>
 
 </section>
@@ -1907,44 +1947,42 @@ a replug.</li>
 </ul>
 <p>Not verified: no malformed-package E0/E8 parser fuzzing has been run on
 hardware; only this forged policy blob was tested.</p>
-<h2 id="s05-hardware-result-4-pending-code-brom-e0-test-py-split-code">Hardware result 4 (pending) — <code>brom_e0_test.py split</code></h2>
-<p>The legacy <code>0xE0</code> hardware run above consumed the one-shot byte <code>0x102e0f</code>;
-a fresh BROM session (replug) is required. The split-package bypass from <code>09</code>
-section 10 is embedded in <code>brom_e0_test.py</code> as mode <code>split</code>
+<h2 id="s05-hardware-result-4-2026-12-28-code-brom-e0-test-py-split-code">Hardware result 4 (2026-12-28) — <code>brom_e0_test.py split</code></h2>
+<p>The owner ran the split-package test from <code>09</code> section 10 twice on fresh BROM
+sessions. The split package is embedded in <code>brom_e0_test.py</code> as mode <code>split</code>
 (3932 bytes, sha256
 <code>4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe</code>; same blob in
-<code>research/derived/e0_split_policy.bin</code>).</p>
-<pre><code class="language-cmd">python brom_e0_test.py split --wait 400
+<code>research/derived/e0_split_policy.bin</code>):</p>
+<pre><code class="language-text">baseline SLA probe: 0xD4 write32 0x100a00 &lt;- 0x41414141 ...
+  status: 0x1d02 (SLA required / write denied)
+
+sending 0xE0 with 3932-byte policy package...
+  pre-upload status: 0x700f
+
+post-attempt SLA probe: 0xD4 write32 0x100a00 &lt;- 0x41414141 ...
+  status: 0x1d02 (SLA required / write denied)
+
+RESULT: 0xE0 refused before blob upload (0x700f)
 </code></pre>
-<p>Expected interpretation (emulation predicts the crypto chain, fuse hash and
-token compare all pass):</p>
-<table>
-<thead>
-<tr>
-<th>Final status</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>0x0000</code></td>
-<td>Packaged accepted; post-attempt <code>0xD4</code> status should also be <code>0x0000</code> (SLA no longer required -&gt; bypass confirmed on silicon)</td>
-</tr>
-<tr>
-<td><code>0x7011</code></td>
-<td>Fuse hash and all three PSS signatures passed; failed only the <code>0x63b2</code> token compare (<code>nodeC+0x10</code> vs <code>[0x1033e4]</code>); reveals device <code>0x1033e4</code> is non-zero</td>
-</tr>
-<tr>
-<td><code>0x700e</code></td>
-<td><code>0x8f2a</code>/PSS reject at <code>0x64ec</code> (signature or pin mismatch)</td>
-</tr>
-<tr>
-<td><code>0x706c</code></td>
-<td><code>0x5cb8</code> fuse-hash check failed (trailing genuine nodeB not hashed)</td>
-</tr>
-</tbody>
-</table>
-<p>Not yet run on hardware (as of 2026-12-27): output still to be collected.</p>
+<p>Both runs produced the same result. Interpretation <code>[HW][STATIC]</code>:</p>
+<ul>
+<li><code>0xfd62</code> calls <code>0x5f9c(len)</code> before acknowledging and receiving the payload.
+<code>0x5f9c</code> computes <code>0x101500 - 0x100a00 = 0xB00</code> (2816), rejects <code>len == 0</code>
+and <code>len &gt; 0xB00</code>, and returns <code>0x700f</code> (<code>0x5f9c</code>–<code>0x5faa</code>). The split
+package is <code>0xf5c</code> = 3932 bytes &gt; <code>0xB00</code>, so the wrapper refused it before
+any bytes were uploaded. No upload or checksum line appeared.</li>
+<li>Both baseline and post-attempt <code>0xD4</code> probes returned <code>0x1d02</code>, so SLA stayed
+enforced and the rejected wrapper path did not alter policy state. The
+one-shot byte <code>0x102e0f</code> is consumed by any <code>0xE0</code> attempt, including this
+reject; replug before another E0/E8 test.</li>
+<li>This closes the split-package hardware test without reaching the emulated
+<code>0x63d4</code> bypass. The 3932-byte package cannot fit the device's <code>0xB00</code> upload
+window; the footprint analysis in <code>09</code> section 10 finds no way to shrink it
+or to supply the missing <code>0x14c</code> keyrec bytes from adjacent SRAM.</li>
+</ul>
+<p>Not verified: no malformed-package E0/E8 parser fuzzing has been run on
+hardware, and the split package's fuse-hash/token-compare behavior on silicon
+was never reached (the earlier <code>e0</code> run reached <code>0x700e</code>).</p>
 
 </section>
 <section class="doc" id="s06">
@@ -2502,6 +2540,12 @@ got pre-upload status <code>0x0000</code>, then final status <code>0x700e</code>
 (<code>0x8f2a</code> verifier failure), and a post-attempt <code>0xD4</code> probe still returned
 <code>0x1d02</code>. No BROM SLA bypass exists; the E0/E8 parser and verifier are a
 confirmed pre-SLA attack surface.</p>
+<p>Correction (2026-12-28): an emulation-only duplicate type-1 TLV package did
+bypass the E0 verifier in Unicorn (<code>04</code> L14, <code>09</code> section 10), but it is 3932
+bytes and the device rejected it before upload with <code>0x700f</code> because the E0
+receive window is capped at <code>0xB00</code> (2816) bytes. SLA remained enforced
+(<code>0xD4</code> -&gt; <code>0x1d02</code>), and no hardware-viable shrink or staging path was found
+(<code>09</code> section 11). The verdict remains: no BROM SLA bypass on silicon.</p>
 
 </section>
 <section class="doc" id="s08">
@@ -2616,7 +2660,8 @@ Only bytes <code>0x00..0x07</code> (magic) and the footer hash differ between th
 files; the body (<code>0x08..0x1df</code>, including the 32-byte <code>0x1c</code> value) is identical.</p>
 <p>The 32-byte value at <code>0x1c</code> is confirmed as the <code>sbc_pub_key_hash</code> anchor
 (<code>09</code> section 1): it is byte-identical to <code>SHA-256</code> of the 0x20c-byte key block
-at <code>auth_sv5.auth+0x174</code> (and <code>+0x380</code>, the stock SLA key block), and the ROM
+at <code>auth_sv5.auth+0x1ac</code> (<code>subhdr+0x174</code>) and the second copy at <code>+0x3b8</code>
+(<code>subhdr+0x380</code>, the stock SLA key block), and the ROM
 compares key-block hashes against it via <code>0x7fe2</code> (copying eight words from
 <code>0x11c10090..0x11c100af</code>) and <code>0x5c2e</code>. It does <strong>not</strong> match <code>SHA-256</code> of any
 256-byte block in the production preloader and does not match any of the 180
@@ -2694,14 +2739,18 @@ three statements in sections 02/03/04/07, and records the re-test of the
 (sha256 <code>fa847757...f27b687</code>) mapped at <code>0x0</code> (Thumb), with SRAM at <code>0x100000</code>
 and peripherals at <code>0x11000000</code>/<code>0x11c10000</code>.</p>
 <p><strong>Verdict:</strong> the verification chain is layered in a way that closes every
-bypass tried so far. No BROM SLA bypass exists. The <code>0xE0</code> policy package can
-set the word that makes <code>0x5b54</code> (&quot;SLA required?&quot;) return 0, but the package
-must still pass <code>0x8f2a</code> -&gt; <code>0x82c6</code>/<code>0x8768</code> with a key block that matches
-either the fused key hash or a fused OTP key slot, and the signature is
-checked by the hardware RSA engine. The previous round's
+bypass tried so far. No hardware-viable BROM SLA bypass exists. The <code>0xE0</code>
+policy package can set the word that makes <code>0x5b54</code> (&quot;SLA required?&quot;) return 0,
+but the package must still pass <code>0x8f2a</code> -&gt; <code>0x82c6</code>/<code>0x8768</code> with a key block
+that matches either the fused key hash or a fused OTP key slot, and the
+signature is checked by the hardware RSA engine. The previous round's
 &quot;E0 reaches SLA-not-required&quot; result was an emulation artifact (wrong context
 seed plus a faked hardware engine); re-tested with the real context the handler
-fails and the state block is cleared.</p>
+fails and the state block is cleared. A later duplicate type-1 TLV package does
+bypass <code>0x8f2a</code> in emulation (section 10), but it is 3932 bytes and the device's
+<code>0xE0</code> wrapper caps uploads at <code>0xB00</code> (2816), rejecting it with <code>0x700f</code>
+before upload; no way to shrink or stage the missing keyrec bytes was found
+(section 11).</p>
 <h2 id="s09-1-artifacts-and-the-efuse-anchor-file-static">1. Artifacts and the eFuse anchor [FILE][STATIC]</h2>
 <p><code>auth_sv5.auth</code> (2256 B = <code>0x8d0</code>, sha256 <code>f75f4387...1f6c34</code>) is the E2 payload
 captured on the wire and identical to the retail ROM copy.</p>
@@ -2722,12 +2771,16 @@ captured on the wire and identical to the retail ROM copy.</p>
 <td>key material / certificate body of the outer package</td>
 </tr>
 <tr>
-<td><code>0x174</code></td>
-<td><strong>key block 1</strong>: <code>0x20c</code>-byte keyblock, header <code>03 00 00 00 00 01 00 00 ...</code> (the E2 subheader's TLV id-5 block)</td>
+<td><code>0x38</code></td>
+<td>E2 subheader (TLV id 5) start; all <code>subhdr+...</code> offsets below are relative to this byte</td>
 </tr>
 <tr>
-<td><code>0x380</code></td>
-<td><strong>key block 2</strong>: second copy of the same <code>0x20c</code>-byte key block at the end of the E2 subheader; this is the modulus block E3 signs against</td>
+<td><code>0x1ac</code></td>
+<td><strong>key block 1</strong> (<code>subhdr+0x174</code>): <code>0x20c</code>-byte keyblock, header <code>03 00 00 00 00 01 00 00 ...</code> (the E2 subheader's TLV id-5 block)</td>
+</tr>
+<tr>
+<td><code>0x3b8</code></td>
+<td><strong>key block 2</strong> (<code>subhdr+0x380</code>): second copy of the same <code>0x20c</code>-byte key block at the end of the E2 subheader; this is the modulus block E3 signs against</td>
 </tr>
 <tr>
 <td><code>0x4c4</code></td>
@@ -2737,7 +2790,8 @@ captured on the wire and identical to the retail ROM copy.</p>
 </table>
 <p>Two facts tie this to hardware fuses:</p>
 <ol>
-<li><code>SHA-256(key block 1)</code> (the full <code>0x20c</code>-byte block at <code>auth_sv5.auth+0x174</code>)
+<li><code>SHA-256(key block 1)</code> (the full <code>0x20c</code>-byte block at <code>auth_sv5.auth+0x1ac</code>,
+i.e. <code>subhdr+0x174</code>)
 equals
 <code>d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691</code>,
 which is byte-identical to <code>efuse.production.img[0x1c:0x3c]</code> and
@@ -3033,16 +3087,22 @@ so nothing survives a failed parse in the real single-threaded command loop.</p>
 <li><code>0x105ac(blob, 0, &amp;out)</code> parses root chunk 0; <code>0x10632(root)</code> validates
 structural bounds (magic <code>MMM</code>, sizes, tail; errors <code>0x8008/0x8009/0x800a</code>).</li>
 <li>Requires <code>[root+0x1b] == 2</code> (selector 2) else <code>0x7066</code>.</li>
-<li><code>0x105ac(blob, 5, &amp;subhdr)</code> fetches TLV id 5; <code>0x10716</code> validates it
-(length &gt;= <code>0x38</code>, magic/selector checks; bit 0 of <code>subhdr+0x28</code>, key
-selector index in 1..10).</li>
+<li><code>0x105ac(blob, 5, &amp;subhdr)</code> fetches TLV id 5 (<code>subhdr</code> is <code>auth+0x38</code>).
+<code>0x10716(root, subhdr)</code> checks root/subhdr are non-null and then reads
+<code>byte[subhdr+0x28]</code>: if bit 0 is <strong>clear</strong> it returns 0 immediately; if
+bit 0 is set it requires <code>[subhdr+0x2c]</code> nonzero and <code>[subhdr+0x30]</code> in
+<code>1..0xa</code> with <code>[subhdr+0x2c] &lt;= [subhdr+0x30]</code> (<code>0x8108</code>/<code>0x8109</code>). The
+stock auth block (<code>subhdr+0x28 = 0xc2626000</code>, bit 0 clear) takes the early
+return.</li>
 <li><code>0x66ce([root+0x20])</code> size check.</li>
 <li><code>0x8f26</code> initialises the wrapper; <code>0x65fc(subhdr, &amp;wrapper.keyptr)</code> pins the
 key block (section 4); <code>0x8f2a(ctx, keybuf, wrapper, 0)</code> runs the MMM
 verifier (section 5).</li>
-<li>Success requires <code>[0x102cf4] == 0x66556655</code>; then stores <code>[0x102c70] = subhdr</code>,
-<code>[0x102c74] = blob</code>, <code>[0x102c78] = size</code>, <code>[0x100040+0x8de] = 1</code>.
-On failure clears <code>0x102c6c..</code> and returns the error.</li>
+<li>Success requires <code>[0x102cf4] == 0x66556655</code>; then stores
+<code>[0x102c70] = subhdr</code>, <code>[0x102c74] = root/base (0x101900)</code>,
+<code>[0x102c78] = size</code>, <code>[0x100040+0x8de] = 1</code> (<code>0x6798</code>–<code>0x67ac</code>).
+On failure clears <code>0x102c70..0x102c78</code> and returns the error
+(<code>0x67b0</code>–<code>0x67ec</code>, <code>[0x100040+0x8de] = 0xff</code>).</li>
 </ol>
 <p>The stock <code>auth_sv5.auth</code> passes all of this with selector 2, subtype 2, and
 key block 1 hash-pinned to the fused hash.</p>
@@ -3064,8 +3124,10 @@ existing verified-policy state (<code>0x65ea()==0</code>) together with
 hardware confirmed <code>pre-upload 0x0000</code> on 2026-12-27 (<code>05</code>).</li>
 </ul>
 </li>
-<li>One-shot byte <code>[0x102e0f]</code> must be 0 else <code>0x1d0c</code>; set to 1; call
-<code>0x5f9c</code>, ack, then <code>0x63d4(0x100a00, 1)</code>. On failure wipe <code>0x100a00</code> with
+<li>One-shot byte <code>[0x102e0f]</code> must be 0 else <code>0x1d0c</code>; set to 1. <code>0x5f9c(len)</code>
+enforces the receive cap <code>0x101500 - 0x100a00 = 0xB00</code> (2816 bytes) and
+returns <code>0x700f</code> for <code>len == 0</code> or <code>len &gt; 0xB00</code> before ack/upload; after a
+valid ack it calls <code>0x63d4(0x100a00, 1)</code>. On failure wipe <code>0x100a00</code> with
 <code>0x44</code>. <code>0xE8</code> returns the status word from <code>[0x102dd8]</code>.</li>
 </ol>
 <p><code>0x63d4(blob, flag)</code>:</p>
@@ -3180,9 +3242,9 @@ via <code>0x7424</code>; any mismatch -&gt; error <code>0x706e</code>.</li>
 <code>0x5cb8(subhdr+0x174, 0)</code> and requires <code>0xa5a5a5a5</code>.</li>
 <li>Returns <code>keyptr = subhdr+0x174</code>.</li>
 </ol>
-<p>This is why the E2 key substitution fails: the block at <code>+0x174</code> is either in
-a fused OTP slot or must hash to the fused <code>sbc_pub_key_hash</code>, which the stock
-<code>auth_sv5.auth</code> block does (section 1).</p>
+<p>This is why the E2 key substitution fails: the block at <code>subhdr+0x174</code>
+(<code>auth+0x1ac</code>) is either in a fused OTP slot or must hash to the fused
+<code>sbc_pub_key_hash</code>, which the stock <code>auth_sv5.auth</code> block does (section 1).</p>
 <h2 id="s09-5-mmm-verifier-code-0x8f2a-code-and-confirmers-code-0x82c6-code-code-0x8768-code-static">5. MMM verifier <code>0x8f2a</code> and confirmers <code>0x82c6</code> / <code>0x8768</code> [STATIC]</h2>
 <p><code>0x8f2a(ctx, keybuf, wrapper, arg)</code>: builds a <code>0x4c</code>-byte descriptor from the
 root header <code>r8</code> (selector <code>r7 = [root+0x1b]</code>, total <code>[root+0x20]</code>, tail length
@@ -3463,15 +3525,18 @@ split-package proof; <code>--check-blob FILE</code>, <code>--write-split FILE</c
 <li><code>research/derived/e0_split_policy.bin</code> — committed 3932-byte split package
 (sha256 <code>4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe</code>).</li>
 </ul>
-<h2 id="s09-10-tlv-duplicate-type-1-split-package-brom-sla-bypass-proven-in-emulation-emu">10. TLV duplicate type-1 split package — BROM SLA bypass proven in emulation [EMU]</h2>
+<h2 id="s09-10-tlv-duplicate-type-1-split-package-emulated-bypass-blocked-by-hardware-upload-cap-emu-hw">10. TLV duplicate type-1 split package — emulated bypass blocked by hardware upload cap [EMU][HW]</h2>
 <p><strong>Root cause: parser disagreement between the TLV scanner <code>0x61e6</code> and the
 verifier <code>0x8768</code> for selector-5 subtype-7 packages.</strong></p>
 <ul>
 <li><code>0x12168</code> scans TLV entries starting at <code>P+4</code> (<code>P = total - tail_len</code>; <code>P</code>
-must be 4-aligned and <code>blob[P]</code> ∈ {5, 7}). Each entry has a 16-byte header:
-magic <code>0xe291f358</code> at <code>+0</code>, zero at <code>+4</code>, <code>u16</code> size at <code>+8</code>, <code>type &lt;&lt; 16</code> at
-<code>+0xc</code>. The scan records up to 4 entries and succeeds only when the sum of
-entry sizes reaches <code>root.total</code> exactly.</li>
+must be 4-aligned; <code>0x61e6</code> separately requires <code>blob[P]</code> ∈ {5, 7}). Each
+entry has a 16-byte header: magic <code>0xe291f358</code> at <code>+0</code>, zero at <code>+4</code>, <code>u16</code>
+size at <code>+8</code>, <code>type &lt;&lt; 16</code> at <code>+0xc</code>. The scan records up to 4 entries,
+walking until the running offset is <code>&gt;= root.total</code>; success needs at least
+one entry and does <strong>not</strong> require the offset to land on <code>total</code> exactly.
+A fifth magic node before <code>total</code> leaves the offset unchanged and loops
+forever (hang, not a bypass).</li>
 <li>In <code>0x61e6</code> (subtype 7), a loop over the recorded entries assigns
 <code>r6</code> = last type-1 entry, <code>r7</code> = last type-3 entry, <code>r5</code> = last type-4 entry
 (duplicates overwrite). It then calls <code>0x6176(r6, block4[0x30])</code> (nodeB size
@@ -3544,25 +3609,129 @@ attacker key; three <code>b2cc &lt;- 872e</code> PSS passes; <code>63b2 &lt;- 65
 compare passes. The control fails in <code>5cb8</code> (<code>0x706c</code>, fuse hash mismatch) on
 the attacker keyrec1, showing the two parsers disagree on which node is the
 key anchor.</p>
-<p><strong>Caveats (what is emulated, not yet hardware-proven):</strong></p>
+<p><strong>Hardware result (2026-12-28) [HW]:</strong> <code>python brom_e0_test.py split --wait 400</code>
+returned <code>pre-upload status: 0x700f</code> on two fresh BROM sessions, with no upload
+or checksum line and post-attempt <code>0xD4</code> still <code>0x1d02</code> (SLA enforced). The
+wrapper <code>0xfd62</code> calls <code>0x5f9c(len)</code> before ack/upload: <code>0x5f9c</code> computes
+<code>0x101500 - 0x100a00 = 0xB00</code> (2816) and returns <code>0x700f</code> when <code>len == 0</code> or
+<code>len &gt; 0xB00</code> (disassembly <code>0x5f9c</code>–<code>0x5fa8</code>; <code>0x5faa</code> loads <code>0x700f</code>). The
+split package is <code>0xf5c</code> = 3932 bytes, so the device rejects it before <code>0x63d4</code>
+ever sees it. The emulation bypass is therefore an emulation-only demonstration
+of the verifier logic, not a reachable hardware bypass.</p>
+<p><strong>Why the package cannot be shrunk into the <code>0xB00</code> upload cap [STATIC]:</strong></p>
 <ul>
-<li>The real device uses the hardware SHA-256 driver (<code>0x15944</code>) for <code>0x5bee</code>
-when eFuse bits 13/15 are clear; the emulation substitutes software SHA-256
-(<code>force_sha=True</code>). The earlier hardware run proved the genuine stock keyrec
-passes the real hardware fuse-hash check on the owner's device (the legacy
-2608-byte package reached <code>0x700e</code> only after <code>5cb8</code>).</li>
-<li>The RSA bignum engine is modeled in Python (exact <code>pow(sig, 65537, n)</code>),
-reversing buffers the way <code>0xa624</code> does; standard PSS verifies through
-<code>0xb2cc</code>.</li>
-<li><code>0x1033e4</code> (token compare source) reads zero in the emulator. Its value on
-the device is unknown; if it is non-zero, <code>0x63b2</code> returns <code>0x7011</code> after the
-crypto checks pass.</li>
+<li>The fixed verifier offsets and node sizes force the minimum layout
+<code>P = 0x6c</code>, attacker nodeB at <code>P+4</code> (<code>0x52c</code>), nodeA at <code>P+0x530</code> (<code>0x350</code>),
+nodeC at <code>P+0x880</code> (<code>0x144</code>), and the trailing genuine nodeB clone at
+<code>P+0x9c4</code> (<code>0x52c</code>), ending at <code>0xf5c</code>. There are no spare bytes in nodes
+A/B/C for the genuine keyrec.</li>
+<li>The trailing clone's keyrec1 is <code>BLOB+0xa40..BLOB+0xc4c</code> (<code>0x20c</code> bytes).
+Only the first <code>0xc0</code> bytes fit before the upload cap at <code>0x101500</code>; the
+remaining <code>0x14c</code> bytes would have to come from SRAM that the device does not
+receive. That address range is the BootROM log ring buffer
+<code>0x101500..0x101900</code> (state at <code>0x102dbc</code>; append <code>0xeb78</code> clamps to <code>0x400</code>,
+clear <code>0xed7e</code>, and the formatters write only ASCII text), which cannot hold
+the binary keyrec.</li>
+<li>No second usable copy of the stock keyrec exists in pre-SLA SRAM: E2's
+buffer at <code>0x101900</code> holds the auth copy (<code>auth+0x1ac</code>) but is preceded by
+zero bytes with no magic TLV node header; E5's buffer at <code>0x102200</code> is wiped
+on failure or contains a vendor-signed blob on success. The preloader copy is
+not mapped.</li>
+<li>Consequently no hardware-viable package for this parser disagreement was
+found; the split package remains the 3932-byte emulation proof.</li>
 </ul>
-<p><strong>Hardware test:</strong> <code>python brom_e0_test.py split --wait 400</code> on a fresh BROM
-session (replug needed because <code>0x102e0f</code> is one-shot and the legacy run
-consumed it). <code>0x0000</code> final status plus post-attempt <code>0xD4</code> status <code>0x0000</code>
-would confirm the bypass on silicon; <code>0x7011</code> would mean the crypto chain and
-fuse hash passed and only the token compare failed.</p>
+<p><strong>Emulation caveats:</strong> the emulator substitutes software SHA-256 for the
+hardware driver (<code>0x15944</code>), models the RSA engine in Python, and has
+<code>0x1033e4 = 0</code> (token compare source). The earlier <code>e0</code> hardware run proved
+the genuine stock keyrec passes the real hardware fuse-hash check on the
+device (the legacy 2608-byte package reached <code>0x700e</code> only after <code>5cb8</code>). The
+split package's fuse-hash/token-compare path was never reached on hardware
+because the wrapper rejected it at <code>0x700f</code>; <code>0x1033e4</code> on the device remains
+unknown.</p>
+<h2 id="s09-11-pre-sla-sram-receive-buffer-and-log-buffer-audit-2026-12-28-static">11. Pre-SLA SRAM, receive-buffer, and log-buffer audit (2026-12-28) [STATIC]</h2>
+<p><strong>Purpose:</strong> after hardware rejected the split package at the upload cap, the
+pre-SLA command set was re-swept for any path that could place controlled bytes
+over the sensitive SRAM (<code>0x102c6c..0x102c9c</code>, <code>0x102cf4</code>,
+<code>0x102dd4..0x102e12</code>, <code>0x103080</code>) or supply the missing trailing keyrec.</p>
+<p><strong>Receive/write sites and caps (<code>bl 0xf3ce</code> bulk receive):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Handler / receive site</th>
+<th>Destination</th>
+<th>Cap</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xE0</code>/<code>0xE8</code></td>
+<td><code>0xfd62</code> -&gt; <code>0xfdb0</code></td>
+<td><code>0x100a00</code></td>
+<td><code>0x5f9c</code>: <code>0x101500 - 0x100a00 = 0xB00</code></td>
+<td>zero or <code>&gt; 0xB00</code> returns <code>0x700f</code> before upload</td>
+</tr>
+<tr>
+<td><code>0xE2</code></td>
+<td><code>0xfdee</code> -&gt; <code>0xfe28</code></td>
+<td><code>0x101900</code></td>
+<td><code>0x66ce</code>: <code>0x102200 - 0x101900 = 0x900</code></td>
+<td>non-zero &gt; <code>0x900</code> rejected; failure wipes with <code>0x44</code></td>
+</tr>
+<tr>
+<td><code>0xE3</code></td>
+<td><code>0xff84</code> -&gt; <code>0x10064</code></td>
+<td>stack buffer</td>
+<td><code>0x80</code>/<code>0x100</code> checked</td>
+<td>length forced for signature compare</td>
+</tr>
+<tr>
+<td><code>0xE5</code></td>
+<td><code>0x100ae</code> -&gt; <code>0x100e8</code></td>
+<td><code>0x102200</code></td>
+<td><code>0x6f7e</code>: <code>0x102640 - 0x102200 = 0x440</code></td>
+<td>failure wipes with <code>0x44</code>; success stores verified blob ptr/size at <code>0x102ce4</code>/<code>0x102ce8</code>, sets `[0x105bd0+8]</td>
+</tr>
+<tr>
+<td><code>0xD7</code></td>
+<td><code>0xfca0</code> -&gt; <code>0xfce4</code></td>
+<td>host DA address after policy check</td>
+<td>policy-checked</td>
+<td>SLA-gated, not a pre-SLA SRAM write</td>
+</tr>
+<tr>
+<td><code>0xDA</code></td>
+<td><code>0xf99a</code> (<code>0xf330</code> word reads)</td>
+<td><code>0x100004..0x100030</code> or <code>0x100030..0x100040</code></td>
+<td>3-word burst</td>
+<td>sets write-seen <code>[0x102e0e] = 1</code> on bit 0; bypasses <code>0xD4</code> policy but neither window reaches sensitive SRAM or <code>0x101500+</code></td>
+</tr>
+</tbody>
+</table>
+<p>No pre-SLA receive buffer overlaps the sensitive SRAM ranges listed above. The
+only writer of <code>[0x102c70]</code> is E2 success <code>0x66e6</code>; its three ROM readers are
+the <code>0xD6</code> gate (<code>0xfa8e</code>, <code>0xfaf6</code>), <code>0xD7</code> (<code>0xfcf2</code>), and <code>0xE3</code> (<code>0xffb8</code>).
+For the stock auth block <code>subhdr+0x28 = 0xc2626000</code> has bit 0 clear, so the
+<code>0x10716</code> check returns early and the bit-1 checks in <code>0x5b54</code>/<code>0xD6</code> do not
+open a bypass.</p>
+<p><strong>Log buffer <code>0x101500..0x101900</code>:</strong> <code>0x400</code>-byte ring buffer with its state at
+<code>0x102dbc</code> (<code>append 0xeb78</code> copies at <code>[state+4]</code> and clamps to <code>0x400</code>;
+<code>clear 0xed7e</code> zeroes the buffered bytes; formatters <code>0xebfa</code>/<code>0xebc8</code> and string
+helpers <code>0xedba</code>/<code>0xeddc</code> emit ASCII text only). It is therefore not a place to
+stage the binary stock keyrec needed by the trailing nodeB clone, and the E0
+upload cap ends exactly at its start (<code>0x101500</code>).</p>
+<p><strong>Closed paths from this audit:</strong></p>
+<ul>
+<li>E2 chunk5 bit gate (<code>0x10716</code>) and signed TLV region: selector-2 auth PSS
+covers <code>blob[0:main_len]</code> including TLV5, so <code>subhdr+0x28</code> cannot be changed
+without breaking the vendor signature; the only selector-2 MMM blob in the
+inputs is <code>auth_sv5.auth</code>.</li>
+<li>E0/E8, E2, E3, E5 and <code>0xDA</code> pre-SLA windows: none reaches sensitive SRAM
+or supplies a second stock keyrec.</li>
+<li>Log-buffer staging/footprint extension: ASCII-only and capped by <code>0xB00</code>.</li>
+<li>No hardware-viable BROM SLA bypass was found in this pass.</li>
+</ul>
 
 </section>
 </body>

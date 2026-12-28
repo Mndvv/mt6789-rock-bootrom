@@ -38,8 +38,11 @@ from the mapped base.
 | `0x102e10` | `0xE2` state byte |
 | `0x102e11` | `0xE3` state byte |
 | `0x102e12` | `0xE5` state byte |
-| `0x102200..0x102640` | `0xE5` receive buffer, capacity `0x440` |
-| `0x100a00` | scratch buffer used by the download commands; wiped with `0x44` on the `0xE0`/`0xE8` failure path |
+| `0x101500..0x101900` | `0x400`-byte BootROM log ring buffer (state at `0x102dbc`; append `0xeb78` clamps at `0x400`, clear `0xed7e`, formatters emit ASCII text); also the upper bound of the `0xE0`/`0xE8` receive buffer `0x100a00..0x101500` (`0xB00` bytes) |
+| `0x101900..0x102200` | `0xE2` auth receive buffer, capacity `0x900` (`0x66ce`) |
+| `0x102200..0x102640` | `0xE5` receive buffer, capacity `0x440`; wiped with `0x44` on failure |
+| `0x102ce4..0x102ce8` | E5 success stores the verified blob pointer/size; failure clears them and bit 1 of `[0x105bd0+8]` |
+| `0x100a00..0x101500` | `0xE0`/`0xE8` policy receive buffer, capacity `0xB00` (`0x5f9c` returns `0x700f` for zero or `> 0xB00`); wiped with `0x44` on the verifier failure path |
 | `0x103024` | line-coding/state struct; writes land in `0x103030..0x103036` (verified in emulation: 7 bytes changed) |
 | `0x103080..0x1030af` | authentication state block (fields in `09`); **every** failure path of `0x63d4` `memset`s it to zero; `0x5b12` ignores it unless `state+0xc != 0` |
 | `0x103094` | `state+0x14`: SLA override word (bit 0 -> `0x5b54` returns 0; bit 8 checked by `0x65ea`) |
@@ -51,7 +54,6 @@ from the mapped base.
 | `0x1033d4`, `0x1033e4` | session tokens returned by `0xE1`/`0xE7`/`0xE6` (RC_INIT class) |
 | `0x103404..0x1034f8` | another zeroed state block (memset on certain paths) |
 | `0x106bc4` | slot descriptor table (64 + 0x94 type-1 slot) |
-| `0x101500` | chunk pointer returned by the E0/E8 MMM parser (`0x105ac`) |
 | `0x11002008` | UART1 enable register (written by `0xDB`/`0xDC`) |
 
 ## 3. Boot flow control and dispatcher [STATIC]
@@ -266,10 +268,11 @@ cross-dump diff).
   verified-policy state sets `state+0x14` bit 8 (`0x65ea()==0`). The parser
   trusts declared lengths and is reachable pre-SLA, confirmed on hardware
   (`pre-upload 0x0000`, then verifier status `0x700e`, post-probe `0x1d02`).
-- A crafted header is accepted; `0x105ac` returns a chunk pointer at `0x101500`
-  outside the `0xB00`-byte received buffer, and `0x8f2a` will hash up to ~2 GB
-  from it. Expected outcome is a Data Abort / reset (DoS inside BROM mode), not
-  a controlled write. Not present in either capture. `0xE2` bounds its size.
+- Correction to an earlier claim: `0x101500` is the BootROM log ring buffer and
+  the E0 upload limit, not a TLV output pointer from `0x105ac`. The TLV walker
+  is bounded by `root.main_len`, so the earlier "crafted header returns a
+  chunk pointer at `0x101500` and hashes ~2 GB" path does not exist in this
+  ROM. `0xE2` bounds its size with `0x66ce` (`0x900`).
 - Older dumps (MT6853, CoolDUp `mt6853.dat`) show the same `E0/E8` failure path
   wiping `0x100a00` with `0x44` -> this is shared basecode, not a V6 regression.
 - Verify modes: 0 and 4 return error `0x6017`; modes 1, 2, 3, 5 hash + RSA
@@ -322,10 +325,13 @@ Corrections to earlier sections of this document:
 - `0xE0`/`0xE8`, `0xE2`, `0xE3` enter through `0xfd62(arg)`, `0xfdee`, and
   `0xff84` respectively (all called from the dispatcher at `0x10422`/`0x1047e`/
   `0x10488`).
-- **TLV duplicate type-1 split bypass (2026-12-27, [EMU], hardware pending):**
+- **TLV duplicate type-1 split bypass (2026-12-27, [EMU] only; hardware blocked
+  by upload cap 2026-12-28):**
   the SEL5 subtype-7 TLV scan `0x12168`/`0x61e6` keeps the last type-1 entry
   and checks its keyrec1 against the eFuse SHA-256 hash (`0x5cb8`), while the
   verifier `0x8768` ignores the TLV table and uses fixed offsets from the
   subtype pointer `P` (`P+4` nodeB, `P+0x530` nodeA, `P+0x880` nodeC). Placing
   attacker nodes at the fixed offsets and a trailing genuine nodeB clone at
-  `P+0x9c4` satisfies both. See `04` L14 and `09` section 10.
+  `P+0x9c4` satisfies both in emulation. The package is 3932 bytes (`0xf5c`),
+  but the `0xE0` wrapper caps uploads at `0xB00` (2816) and rejects it with
+  `0x700f`; see `04` L14 and `09` sections 10–11.
