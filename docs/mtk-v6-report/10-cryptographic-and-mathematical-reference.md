@@ -526,9 +526,15 @@ return r2                          # 1 = SLA required, 0 = not required
     `0x63d4/0x61e6/0x12168/0x6176/0x5fea/0x5cb8`; only `entry*-size=0` hang
     at `0x121c0` (DoS), no OOB writes, no new accepted package.
 14. **E2/E5/chunk verifier:** `0x11a9e`/`0x117bc`/`0x11598` are boot-flow,
-    not host command; E5 text/binary parser checks showed no write primitive
-    (only known OOB read at `0x102640`, status `0x705b`); E5 fuse pin branch
-    is same K1 hash pin.
+    not host command. 2026-12-29 parser memory-safety audit
+    (`e2_e5_parser_audit.py`, 397 E2 + 425 E5 cases): no writes outside
+    baseline session/global state, no unexpected accept, `0x5b54()==1`
+    throughout. Only read-only OOB/DoS: E2 walker `0x10566` 4-byte read at
+    `0x102200` (status `0x8001`); E5 walker 4-byte read at `0x102640` (status
+    `0x7057`); E5 SHA-256 `0xb5c4` hashes declared `total-tail` bytes from
+    `0x102200` (reads SRAM through `0x1030c0` at `total=0x1000`, faults at
+    unmapped `0x110000` for huge `total`). Hash feeds key-pinned verifier; E5
+    fuse pin branch is same K1 hash pin. No bypass primitive.
 15. **ROM key private-key search:** not in `mtkclient/sla_keys.py` (162 ints),
     web grep, firmware; no shared factors/small factors/MR primes; no leaked
     signature over controllable main (E3 signature is K2 over challenge only;
@@ -540,11 +546,14 @@ return r2                          # 1 = SLA required, 0 = not required
 
 ## 9. Genuinely untested / residual surface
 
-- Comprehensive memory-safety fuzz of **E2 TLV id-5 parser** (`0x66e6` and
-  sub-parsers) and **E5 text/binary parsers** (`0x7186`, `0x10534`, `0x6f7e`,
-  TLV scanners) beyond the noted OOB read; only E0/E8 subtype-7 sub-parser
-  fuzz (527 cases) was done. These paths still end in key-pinned verifiers, so
-  a bypass would need a state/control-flow corruption primitive.
+- **E2/E5 parser fuzz performed 2026-12-29** (`e2_e5_parser_audit.py`, 822
+  deterministic cases; `09` section 15, `04` L3/L5): no OOB writes outside
+  baseline state, no unexpected accepts, `0x5b54()==1` throughout. Only
+  read-only OOB reads / DoS faults (E2 `0x102200` walker read, E5 `0x102640`
+  walker read, E5 SHA-256 over declared `total-tail` reaching adjacent SRAM
+  or unmapped `0x110000`). These paths end in key-pinned verifiers; no
+  state/control-flow corruption primitive found. Exhaustive/formal fuzz and
+  hardware fault injection remain untested, but the parser lead is closed.
 - Non-BROM layers: production preloader/DA1/DA2, secure boot, RGU/fault
   injection, hardware glitching. Not researched here; factory preloader USBDL
   is out of scope by owner decision.
@@ -564,6 +573,9 @@ return r2                          # 1 = SLA required, 0 = not required
     (full 0xfe standard RSA match, root34/PSS variants, selector gate).
   - `e0_61bc_block30_audit.py` + `.../e0_61bc_block30_audit_2026-12-29.out`
     (`0x61bc` ROM-slot keyrec compare path, 2608-byte package).
+  - `e2_e5_parser_audit.py` +
+    `.../e2_e5_parser_audit_2026-12-29.out` (E2 `0x66e6` 397 cases + E5
+    `0x7186` 425 cases, ranged write watch, OOB read detection).
   - `layout_audit_subtype57.py` (≤0xB00 placement proof),
     `selector2_path_audit.py`, `e0_subparser_fuzz.py` (+ outputs).
 - Inputs: `research/inputs/auth_sv5.auth`,

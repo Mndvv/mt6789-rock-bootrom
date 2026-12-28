@@ -78,11 +78,16 @@ here with what was done and the outcome. Method tags are the same as in
 
 - `0xE3` requires the E2-verified subheader pointer `[0x102c70]` (stock word
   `+0x28 = 0xc2626000` forces length `0x100`), length `0x80` or `0x100`,
-  buffer `0x100` — no overflow. Only the 16-byte challenge is compared (no
+  buffer `0x100` - no overflow. Only the 16-byte challenge is compared (no
   PKCS#1 v1.5 padding check), but the RSA verify core still needs a valid
   signature under the vendor modulus (`09`).
 - `[0x102ddc]` is set only after `0x8e7e` (RSA verify) succeeds.
 - `0xD5`/`0xDE`/`0xDF`/`0xD7` all check `[0x102ddc]`.
+- **2026-12-29 E2 parser audit (`e2_e5_parser_audit.py`, 397 cases):** no
+  write outside the baseline session fields, no unexpected accept, `0x5b54()`
+  stayed 1 in every case. Only finding: crafted `main_len=0xa00` gives a
+  4-byte OOB read at `0x102200` from the TLV walker `0x10566` (status
+  `0x8001`). Read-only, no state corruption.
 
 ### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER/VERIFIER DISAGREEMENT (EMULATION ONLY, BLOCKED BY UPLOAD CAP, SEE L14)
 
@@ -114,13 +119,23 @@ are still accurate for the legacy single-node forged package.
 - Shared behaviour: older MT6853 dump has the same E0/E8 failure path wiping
   `0x100a00` with `0x44`.
 
-### L5. `0xE5` TLV text parser — NO WRITE PRIMITIVE
+### L5. `0xE5` TLV text parser - NO WRITE PRIMITIVE
 
 - Handler `0x100ae` -> parser `0x7186` -> TLV scanner `0x10534`.
 - Receive buffer `0x102200..0x102640` (0x440); per-element value length cap
   `0x400`.
-- Only edge: 4-byte out-of-bounds **read** at `0x102640` for a top-level TLV
-  with value length 0 and declared total > 0x440 (status `0x705b`).
+- **2026-12-29 deterministic audit (`e2_e5_parser_audit.py`, 425 cases):** no
+  write outside the baseline E5 global/session fields, no unexpected accept,
+  `0x5b54()` stayed 1. Two read-only edge patterns:
+  1. 4-byte OOB **read** at `0x102640` by the TLV walker `0x10566` when a
+     crafted chain ends exactly at the buffer boundary with a mutated TLV id
+     (status `0x7057`); the known length-0 edge returns `0x705b`.
+  2. The SHA-256 core `0xb5c4` hashes `total - tail` bytes from `0x102200`
+     without tying declared `total` to the `0x440` receive cap. `total=0x1000`
+     reads adjacent SRAM through `0x1030c0` (status `0x705b`); `total=0x100000`
+     / `0x80000000` fault at unmapped `0x110000` (`pc=0xb5c4`).
+  Both are read-only: the hash feeds the key-pinned E5 verifier and the walker
+  only rejects. No write or control-flow corruption primitive.
 
 ### L6. Info leaks via `0xE1`/`0xE6`/`0xE7`/`0xE5` — NO SECURITY EFFECT
 
@@ -337,9 +352,11 @@ Follow-up to the reframing: any route that loads/executes DA1 (or sets the
   sentinel `0x66556655`; previously `0x7015` because `0x8204(0)` returned
   hardware descriptor `0x15944` (`auth` root34 bits16-19=0).
 - **Verdict:** no pre-SLA BROM path uploads/jumps DA1 or clears the SLA gate
-  without passing E3 (or a verified E0 policy). Remaining work is the
-  selector-2/E5/chunk verifier fuzz (now emulable) and the below-BROM layers
-  (production preloader: no USBDL).
+  without passing E3 (or a verified E0 policy). E2/E5 parser memory-safety
+  audit closed 2026-12-29 (`e2_e5_parser_audit.py`: 397 E2 + 425 E5 cases,
+  no write/control-flow primitive, only OOB reads/DoS faults). Remaining work
+  is below the BROM (production preloader: no USBDL), factory preloader paths
+  excluded by owner, and hardware fault injection.
 
 ### L18. NEW LEAD (2026-12-28, [STATIC][EMU]): E0 selector-2 "ROM key slot" path (`block4+0x40=0x81` + `0x157e8`)
 
@@ -484,6 +501,12 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
    reached the verifier on hardware (rejected pre-upload with `0x700f` because
    3932 bytes > `0xB00` upload cap), so its `0x7011` path is untested on
    silicon.
-9. ~~Whether the `0xDA` SRAM window persists across a real warm reset~~ —
+9. ~~Whether the `0xDA` SRAM window persists across a real warm reset~~ -
    **closed 2026-12-28**: `da_persist --style full` fired the reset and the
    canary/mask/magic read zero afterwards (`05` result 6).
+10. ~~Memory-safety fuzz of E2 (0x66e6) and E5 (0x7186/0x10534) parsers~~ -
+    **closed 2026-12-29**: `e2_e5_parser_audit.py` 397 E2 + 425 E5 cases
+    (`research/outputs/verification/e2_e5_parser_audit_2026-12-29.out`): no
+    writes outside baseline state, no new accepted package, `0x5b54()==1`
+    throughout; only read-only OOB reads and DoS faults (details L3/L5).
+    Residual: exhaustive/formal fuzz and hardware glitching not tested.

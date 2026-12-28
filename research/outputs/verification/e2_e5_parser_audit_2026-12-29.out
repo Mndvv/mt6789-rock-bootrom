@@ -1,0 +1,39 @@
+e2 baseline: r=0x0 err=None incomplete=None 5b54=1 writes=10
+... e2 50 cases, 0 anomalies, 2.2s
+... e2 100 cases, 0 anomalies, 6.2s
+... e2 150 cases, 0 anomalies, 7.8s
+... e2 200 cases, 0 anomalies, 15.4s
+... e2 250 cases, 0 anomalies, 23.6s
+... e2 300 cases, 0 anomalies, 34.0s
+... e2 350 cases, 0 anomalies, 44.8s
+DONE mode=e2 cases=397 anomalies=0 faults=0 incomplete=0 unexpected_accepts=0 5b54_zero=0 bad_writes=0 oob_read_cases=1 54.4s
+  OOBREAD e2-oobread-maina00 r=0x8001 err=None [('0x102200', 4, '0x10566')]
+e5 baseline: r=0x705b err=None incomplete=None 5b54=1 writes=11
+... e5 50 cases, 0 anomalies, 0.4s
+ANOM e5-total=0x100000              len=1088 r=0x105c4c err=FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) inc=None 5b54=None hits=[]
+ANOM e5-total=0x80000000            len=1088 r=0x105c4c err=FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) inc=None 5b54=None hits=[]
+... e5 100 cases, 2 anomalies, 0.7s
+... e5 150 cases, 2 anomalies, 1.1s
+... e5 200 cases, 2 anomalies, 1.5s
+... e5 250 cases, 2 anomalies, 1.8s
+... e5 300 cases, 2 anomalies, 2.2s
+... e5 350 cases, 2 anomalies, 2.5s
+... e5 400 cases, 2 anomalies, 2.9s
+ANOM e5-hdrflip#18@22               len=1088 r=0x105c4c err=FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) inc=None 5b54=None hits=[]
+DONE mode=e5 cases=425 anomalies=3 faults=3 incomplete=0 unexpected_accepts=0 5b54_zero=0 bad_writes=0 oob_read_cases=13 3.1s
+  OOBREAD e5-total=0x1000 r=0x705b err=None [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  OOBREAD e5-total=0x100000 r=0x105c4c err=FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  OOBREAD e5-total=0x80000000 r=0x105c4c err=FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  OOBREAD e5-total1000-main294 r=0x705b err=None [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  OOBREAD e5-total1000-main295 r=0x705b err=None [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  OOBREAD e5-total1000-main340 r=0x705b err=None [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  OOBREAD e5-total1000-main440 r=0x705b err=None [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  OOBREAD e5-total1000-main441 r=0x705b err=None [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  OOBREAD e5-oobread-tlv3-main500 r=0x7057 err=None [('0x102640', 4, '0x10566')]
+  OOBREAD e5-oobread-tlv11-main500 r=0x7057 err=None [('0x102640', 4, '0x10566')]
+  OOBREAD e5-oobread-tlv3-main100000 r=0x7057 err=None [('0x102640', 4, '0x10566')]
+  OOBREAD e5-oobread-tlv11-main100000 r=0x7057 err=None [('0x102640', 4, '0x10566')]
+  OOBREAD e5-hdrflip#18@22 r=0x105c4c err=FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) [('0x102640', 1, '0xb5c4'), ('0x102641', 1, '0xb5cc'), ('0x102642', 1, '0xb5d4'), ('0x102643', 1, '0xb5dc')]
+  FAULT e5-total=0x100000 FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) 0x105c4c
+  FAULT e5-total=0x80000000 FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) 0x105c4c
+  FAULT e5-hdrflip#18@22 FAULT pc=0xb5c4 Invalid memory read (UC_ERR_READ_UNMAPPED) 0x105c4c

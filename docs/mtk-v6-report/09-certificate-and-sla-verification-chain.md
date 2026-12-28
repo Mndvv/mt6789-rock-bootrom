@@ -420,7 +420,7 @@ the package digest, so a forged policy still needs a vendor-signed chain.
 | E. `0x102c70`-adjacent flag override | Make `0x5b54` return 0 via `byte[[0x102c70]+0x28] & 1` | Pointer written only after E2 verification; stock bytes have bit 0 clear; pre-SLA writes to the block are denied (`0x1d02`) and `0x102c70` is never host-writable | Closed [STATIC][EMU] |
 | F. `0x103094` override word | Set `state+0x14` bit 0 via unverified parse | Only `0x63d4` sets it, after `0x61e6` parse; failure `memset`s `0x103080..0x1030af`. The `0xE0`/`0xE8` wrapper lets a fresh session upload the package (`0x65ea()==1`); `0x1d0d` requires `0x80a8()!=0` and `state+0x14` bit 8 set. Hardware confirmed upload then verifier `0x700e`, post-probe `0x1d02` | Closed (re-test below) [STATIC][EMU][HW] |
 | G. `0xE0` forged policy package ("bypass") | Self-signed subtype-7 policy with stock key block reached "SLA-not-required" in the old harness | **Artifact.** Re-test with real ctx and real engine fails: entry goes `0x63d4` -> `0x61e6` -> `0x8f2a` -> `0x8768`, then the fake engine hook corrupted state and jumped to `0x3fe9c` (`PC=SENT`); `[0x102cf4]` stayed `0x55665566` (unverified). With the real engine the emulation spins in `0xc168` waiting for the hardware RSA ready bit. Hardware `brom_e0_test.py e0` uploaded the forged package (`pre-upload 0x0000`) and got final `0x700e`: `0x8f2a` rejected it, failure state was wiped, and post-`0xD4` was still `0x1d02` | Not a bypass [EMU][HW] |
-| H. MMM selector 1 hash-only path | Use `0xE0` selector 1 (flags 0) to skip signature | Selector 1 is not whitelisted in `0x63d4`, but it still goes through `0x82c6` with descriptor `0x157c8` and the PSS verifier `0xb2cc`. The wrapper is not a pre-SLA barrier on a fresh session (`0x65ea()==1`), so this path is reachable pre-SLA; `0xb2cc` internals were not fully reversed, and no route to supply a key without pinning was found | Open (low) [STATIC] |
+| H. MMM selector 1 hash-only path | Use `0xE0` selector 1 (flags 0) to skip signature | `0x10750` rejects selectors 1/3 with `0x7014` at `0x63d4` before `0x5f42`/`0x82c6` (section 14) | Closed [STATIC][EMU] |
 | I. Fuse/OTP slot magic | `[slot+0x2c] == 0x42444141` check in `0x65fc` | Slots live in fuse controller `0x11c10000` window; host writes denied pre-SLA | Closed [STATIC] |
 
 ## 7. Re-test of the `0xE0` path (this round) [EMU] [HW]
@@ -480,10 +480,11 @@ pre-verification sub-parsers remain a confirmed pre-SLA attack surface.
    The hardware run settled the old emulation question: the forged package is
    parsed and reaches the real verifier, which rejects it with `0x700e`.
    Because the fresh-session wrapper allows the upload, the parser and
-   pre-verification sub-parsers are reachable pre-SLA. The remaining static
-   targets are the inner PSS/key verifier `0xb2cc`, the selector-1 hash-only
-   branch inside `0x82c6`, and the subtype-7 checks in `0x8658`; all still
-   consume the key block chosen by `0x5f42`/`0x65fc`.
+   pre-verification sub-parsers are reachable pre-SLA. Selector 1/3 and the
+   ROM-key-slot branch are closed (section 14); the E0/E8 sub-parsers and the
+   E2/E5 parsers were fuzzed without finding a write/control-flow primitive
+   (section 15). Remaining requirement is a signature under a pinned key
+   (K1/OTP or universal ROM key).
 4. **Non-SLA routes**: the `0xDA` SRAM window (section 07) and preloader/DA
    layers (section 03) remain the only places where the chain is weaker than
    BROM; hardware test for persistence is `brom_da_test.py`.
@@ -884,3 +885,42 @@ weak key, padding shortcut, or parser-confusion route remains; lead closed.
   `e0_61bc_block30_audit.py`; outputs
   `research/outputs/verification/sel2_romkey_audit_2026-12-29.out`,
   `e0_61bc_block30_audit_2026-12-29.out`.
+
+## 15. E2/E5 parser memory-safety audit (2026-12-29) [EMU][STATIC]
+
+**Verdict:** no write or control-flow corruption primitive in the pre-SLA E2
+and E5 parsers. The 2026-12-29 deterministic audit (`e2_e5_parser_audit.py`)
+ran 397 E2 cases and 425 E5 cases through the real ROM with the faithful
+context (`e0_reverify.new_uc(real_ctx=True, f60=0x800a, fuse_hash=<genuine>,
+force_sha=True)`, Python modexp hooks for `0xd804`/`0xd626`, `engine_ok` at
+`0xc168`): zero writes outside the baseline state/session fields, zero
+unexpected accepts, zero incomplete runs, and `0x5b54()` returned 1 in every
+case. Baseline regressions are exact: E2 stock auth returns `0` with the 10
+known session/flag writes; E5 K1 package returns `0x705b` with the 11 known
+E5/global writes.
+
+- **Watch coverage (narrow ranged write hooks only):** `0x100000..0x103fff`
+  (E2/E5 receive buffers, session struct, `0x103080` SLA policy block, E1/E3
+  tokens, low BROM flags), `0x104258..0x10425f` (0x63d4 magic pair),
+  `0x105bd0..0x105c4b` (E5 globals + crypto ctx `0x105c3c`),
+  `0x106bc4..0x106cff` (slot descriptors), ROM `0x0..0x3ffff`, eFuse
+  `0x11c10000..0x11c10fff`. RSA/PSS/SHA scratch
+  `0x104000..0x105bcf`/`0x105c4c..0x106bc3` is not watched: E2's real PSS
+  verify writes there in baseline (1022 writes), and a write hook on Unicorn
+  2.1.4's SHA workspace `0x105c74..0x105cc2` perturbs the result (E5 baseline
+  `0x705b` -> `0x705a`, E2 `0x0` -> `0x7009`).
+- **E2 read-only edges:** crafted `main_len=0xa00` makes TLV walker `0x10566`
+  do a 4-byte read at `0x102200` (first byte past the `0x900` buffer); status
+  `0x8001`, no write. Root/TLV/subheader/key-block/signature field mutations,
+  truncations and random flips all reject cleanly.
+- **E5 read-only edges:** (a) chain ending at the `0x440` buffer boundary with
+  missing TLV3/TLV11 gives a 4-byte walker read at `0x102640` (status `0x7057`)
+  - the earlier length-0 edge returns `0x705b`; (b) SHA-256 core `0xb5c4`
+  hashes `total - tail` bytes starting at `0x102200` with declared `total`
+  not tied to received length. `total=0x1000` reads through adjacent SRAM to
+  `0x1030c0` and still rejects `0x705b`; `total=0x100000`/`0x80000000`
+  (and the equivalent header flip at root offset `0x22`) fault at unmapped
+  `0x110000` (`pc=0xb5c4`). The SHA result only feeds the key-pinned E5
+  verifier, so this is DoS/read-only, not a bypass.
+- **Artifacts:** `research/scripts/bootrom/verification/e2_e5_parser_audit.py`,
+  output `research/outputs/verification/e2_e5_parser_audit_2026-12-29.out`.

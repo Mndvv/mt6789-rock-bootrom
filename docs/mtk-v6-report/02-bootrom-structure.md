@@ -283,10 +283,17 @@ cross-dump diff).
   total_size, buf)` at `0x64e2` before the verify result is checked, so a
   failed unauthenticated parse still writes an entry into the table at
   `0x102c10`.
-- Sub-parsers `0x5c2e`, `0x6fe8`, `0x12168` (pre-verify E0/E8) were **not**
-  fuzzed (open item). Hardware confirmed the E0 path is reachable pre-SLA
-  (`pre-upload 0x0000`, verifier `0x700e`, post-probe `0x1d02`), so this is a
-  real pre-SLA surface.
+- Sub-parsers `0x5c2e`, `0x6fe8`, `0x12168` (pre-verify E0/E8) were fuzzed
+  in the 2026-12-28/29 campaigns: E0/E8 subtype-7 (527 cases, `04` L15) found
+  only the `size=0` hang at `0x121c0`; E2 `0x66e6` and E5 `0x7186`/`0x10534`
+  (397 + 425 cases) found no write primitive, no new accepted package and
+  `0x5b54()==1` throughout. Only read-only OOB reads/DoS: E2 read at
+  `0x102200` (TLV walker `0x10566`), E5 walker read at `0x102640`, and E5
+  SHA-256 `0xb5c4` hashing `total-tail` bytes from `0x102200` past the
+  `0x440` receive cap (faults at unmapped `0x110000` when `total` is huge).
+  Detail: `04` L3/L5 and `09` section 15. Hardware confirmed the E0 path is
+  reachable pre-SLA (`pre-upload 0x0000`, verifier `0x700e`, post-probe
+  `0x1d02`).
 
 ## 10. Older-generation comparison (13 BROM dumps) [FILE]/[EMU]
 

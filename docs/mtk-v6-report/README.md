@@ -59,7 +59,7 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
 | `06-references.md` | Every external source, dump provenance, and the scratch emulation scripts used |
 | `07-reinvestigation-addendum.md` | Additive re-investigation (2026-12-22): corrections, the `0xDA` pre-SLA SRAM window lead, and the `brom_da_test.py` hardware test |
 | `08-rom-packages-and-efuse-map.md` | Retail production and factory ROM packages (2026-12-27): `efuse.img` format, fuse field map from the production preloader, package vs capture comparison, SLA verdict |
-| `09-certificate-and-sla-verification-chain.md` | Compiled certificate/SLA verification chain (2026-12-27, updated 2026-12-28): artifact/key-block layout, fused `sbc_pub_key_hash` anchor, `0xE2`/`0xE0`/`0xE3` flows, `0x8f2a` selector table, `0x82c6`/`0x8768`, SLA gate logic, every prior bypass attempt and verdict, emulated split bypass + hardware upload-cap block, pre-SLA SRAM/log-buffer audit, keyrec free-region / subtype-5/7 placement audit / selector-2 closure (`layout_audit_subtype57.py`, `selector2_path_audit.py`) |
+| `09-certificate-and-sla-verification-chain.md` | Compiled certificate/SLA verification chain (2026-12-27, updated 2026-12-29): artifact/key-block layout, fused `sbc_pub_key_hash` anchor, `0xE2`/`0xE0`/`0xE3` flows, `0x8f2a` selector table, `0x82c6`/`0x8768`, SLA gate logic, every prior bypass attempt and verdict, emulated split bypass + hardware upload-cap block, pre-SLA SRAM/log-buffer audit, keyrec free-region / subtype-5/7 placement audit / selector-2 closure (`layout_audit_subtype57.py`, `selector2_path_audit.py`), ROM-key-slot closure, and E2/E5 parser memory-safety audit (`e2_e5_parser_audit.py`) |
 | `10-cryptographic-and-mathematical-reference.md` | Self-contained crypto/math reference (2026-12-29): all RSA/SHA-256/PSS/MGF1/bignum encodings and formulas (slot limb math, Montgomery n0', keyrec vs slot formats), K1/K2 and ROM-slot key catalog, every verification flow and gate, error-code map, path→key→pin→primitive→verdict correlation matrix, and the complete "closed leads / do not retry" list for future work |
 
 ## Artifact manifest
@@ -165,4 +165,21 @@ The hardware test (`brom_e0_test.py split`) ran on 2026-12-28 and returned
 `pre-upload status: 0x700f` twice: the package is larger than the `0xE0` upload
 cap (`0xB00` = 2816 bytes) so it was refused before upload, with post-attempt
 `0xD4` still `0x1d02`. No hardware-viable shrink was found (see `05`
-"Hardware result 4" and `09` sections 10–11).
+"Hardware result 4" and `09` sections 10-11).
+
+## Addendum (2026-12-29)
+
+- Added `10-cryptographic-and-mathematical-reference.md` (self-contained
+  crypto/math reference, key catalog, verification flows, closed-lead list)
+  and corrected the K1/K2 distinction in `08`/`09`.
+- Closed the remaining parser lead: `research/scripts/bootrom/verification/e2_e5_parser_audit.py`
+  ran 397 E2 (`0x66e6`) + 425 E5 (`0x7186`) deterministic mutations with
+  narrow ranged write hooks (`0x100000..0x103fff`, `0x105bd0..0x105c4b`,
+  `0x106bc4..0x106cff`, ROM, eFuse). Baseline exact: E2 `r=0` (10 writes),
+  E5 `r=0x705b` (11 writes). Result: zero out-of-baseline writes, zero
+  unexpected accepts, zero incomplete runs, `0x5b54()==1` throughout; only
+  read-only OOB reads / DoS faults (E2 walker read at `0x102200`; E5 walker
+  read at `0x102640`; E5 SHA-256 over declared `total-tail` reading SRAM or
+  unmapped `0x110000`). Output:
+  `research/outputs/verification/e2_e5_parser_audit_2026-12-29.out`;
+  details `09` section 15 and `04` L3/L5/L17. No BROM SLA bypass on silicon.
