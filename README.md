@@ -128,18 +128,21 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
 
 ## Open items
 
-- Hardware `0xD4` write probe of `0x1001a080` / `0x1001a098` / `0x1001a0f0`
-  (accepted pre-SLA); `security_ao` persistence across a `--style full` warm
-  reset and its next-boot readers (`0x120c0`, `0x408c`) are untested —
-  hardware test added: `python brom_all_test.py test ao_persist --style full --wait 400`.
-- eFuse configuration dump (open item 2): `python brom_all_test.py test fuse_map --wait 400`.
+- ~~Hardware `0xD4` write probe of `0x1001a080` / `0x1001a098` / `0x1001a0f0`~~ —
+  D4 writes accepted, D1 read-back OK; **`security_ao` persistence across
+  `--style full` closed** 2026-12-28 (`ao_persist`: canaries cleared both runs;
+  `05` result 9).
+- ~~eFuse configuration dump~~ — `fuse_map` 2026-12-28 (`05` result 8):
+  `0x11c10060=0x4e`, `0x11c10120=0x1000`, `0x11c10130=0x8440`,
+  `0x11c10810=1`, `0x11c10090..0xaf` = `d1d93cd4...efc6c691` = SHA-256(auth
+  keyblock1) MATCH; `0x801a=0` (fuse-hash path active), `0x80be=1`.
 - BROM-vs-ROTPK auth validation. (E3 challenge freshness: sampled 6 fresh
   sessions 2026-12-28 — all distinct, no repeat of the capture; `e3_nonce`
   stays in the suite as a regression check.)
 - Factory-preloader acceptance on a locked device.
 - `0xE0`/`0xE8` sub-parser fuzzing (the path is reachable pre-SLA: the
   hardware E0 run returned pre-upload `0x0000`, then verifier error `0x700e`,
-  with post-attempt `0xD4` still `0x1d02`).
+  with post-attempt `0xD4` still `0x1d02`). Emulation campaign in progress.
 
 ## Addendum (2026-12-28, warm-reset result)
 
@@ -162,6 +165,18 @@ accepted the length-valid RSA input; `0x701f` is the RSA-core fail path);
 post-`D4` stayed `0x1d02` every run. Log:
 `research/outputs/hardware/e3_nonce_samples_2026-12-28.log`; docs `05` result 7,
 `04` L16, `09` 13.
+
+`fuse_map` (2 runs, identical) + `ao_persist --style full` (2 runs, identical)
+on 2026-12-28 (`05` results 8-9, log
+`research/outputs/hardware/fuse_map_ao_persist_2026-12-28.log`):
+- eFuse: `0x11c10060=0x4e` (SLA bit3=1; bits 1,2,6; alt-hash bit7=0),
+  `0x11c10120=0x1000` (bit2=0), `0x11c10130=0x8440` (bits 6,10,15; bit14=0),
+  `0x11c10810=1`, `0x11c10090..0xaf` = `d1d93cd4...efc6c691` = SHA-256(auth
+  keyblock1). `0x801a=0` -> fuse-hash path `0x5c2e` active; `0x6fe8` unreachable.
+  `0x80be=1` -> `0x120c0=1` already by fuse (L3CF/e1d4 skip path).
+- `security_ao` canaries at `0x1001a084`/`0x1001a098` are writable and
+  D1-readable in-session but cleared by the full RGU warm reset -> AO
+  persistence lead closed; no pre-SLA state write survives into the next boot.
 
 ## Limits
 

@@ -780,5 +780,23 @@ distinct and none matched the capture (`acc0eaf2...`, `d78b73bd...`,
 control returned `0x7020` — RSA core `0x8e7e` accepted the length-valid input
 and the 16-byte compare at `0x6980` failed (`0x701f` would be the RSA-core
 failure); post-`D4` stayed `0x1d02` in all runs. Nonce replay is closed by
-this evidence; the remaining BROM surface is the E0/E8 sub-parser fuzz and the
-`security_ao` persistence question (AO block reads at next boot).
+this evidence.
+
+The `security_ao` persistence question is also **closed on silicon**
+(2026-12-28, `05` result 9): D4 writes to `0x1001a084`/`0x1001a098` are
+accepted and D1-readable in-session, but both read zero after the `--style
+full` warm reset. Combined with the `0xDA` closure, no pre-SLA state write
+survives into the next boot on this unit.
+
+eFuse ground truth from `0xD1` (`05` result 8): `0x11c10060=0x4e` (SLA bit3=1;
+bits 1/2/6 set; alt-hash bit7=0, bit13/14/15/17=0), `0x11c10120=0x1000`
+(bit2=0), `0x11c10130=0x8440` (bits 6/10/15; bit4/14=0 -> `0x80be=1` so
+`0x120c0=1` and `0xe1d4` always skips patching; `0x7fce` bit10=1),
+`0x11c10810=1` (version floor 1), `0x11c10140=0xb2f48271`,
+`0x11c10144=0x3e69d77b`, and `sbc_pub_key_hash` `0x11c10090..0xaf` =
+`d1d93cd4...efc6c691` = SHA-256(`auth_sv5.auth[0x1ac:0x3b8]`). `0x801a=0`, so
+`0x5cb8` uses `0x5c2e` (fuse hash) and `0x6fe8` is unreachable on this unit.
+
+Remaining BROM surface: the pre-SLA E0/E8 sub-parser fuzz
+(`0x12168`/`0x61e6`/`0x5c2e`/`0x6fe8`) and the static audit of `0xb2cc` /
+`0x8658`.

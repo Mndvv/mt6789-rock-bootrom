@@ -252,7 +252,17 @@ are still accurate for the legacy single-node forged package.
   hardware result 6): with `--style full` the phone did reset (link dropped,
   fresh handshake, `hwcode=0x1208`), and the whole `0x100004..0x100040` window
   read zero afterwards. The `0xDA` window is same-session only.
-- No E0/E8/E2 hardware result reopened a BROM SLA bypass lead.
+- `security_ao` persistence across the same full warm reset is **closed on
+  silicon** (2026-12-28 hardware result 9): D4 writes to `0x1001a084` and
+  `0x1001a098` are accepted and D1-readable in-session, but both read zero in
+  the fresh session after `--style full`.
+- eFuse ground truth read via `0xD1` (2026-12-28 hardware result 8):
+  `0x11c10060=0x4e` (SLA bit3=1, bits 1/2/6 set, alt-hash bit7=0),
+  `0x11c10120=0x1000` (bit2=0), `0x11c10130=0x8440` (bits 6/10/15 set,
+  bit14=0 -> L3CF skip active by fuse), `0x11c10810=1`, and
+  `sbc_pub_key_hash` = SHA-256(keyblock1) `d1d93cd4...efc6c691` (match). The
+  fuse-hash path `0x5c2e` is the active pin; `0x6fe8` is unreachable (0x801a=0).
+- No E0/E8/E2/E3 hardware result reopened a BROM SLA bypass lead.
 
 ### L16. E3 challenge-nonce sampling / replay — SAMPLED (6/6 fresh, no repeat)
 
@@ -284,17 +294,13 @@ are still accurate for the legacy single-node forged package.
 ## Open items (not verified)
 
 1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` /
-   `0x1001a0f0` accepted pre-SLA (`0x0001`) on 2026-12-28; value read-back not
-   performed. Now also relevant for persistence: `security_ao` is a separate
-   AO block (0x1001a000 range); its state across a `--style full` warm reset has
-   not been sampled (`0x1001a098` L3CF is read at next boot by `0x120c0` in
-   `0xe7ee`/`0xe1d4`; `0x1001a080` LD magic by `0x408c`/`0x40b2`/`0x40bc` in
-     `0x3bd8`/`0x3d5a`). Emulation 2026-12-28: L3CF only reshapes DRAM deny
-     ranges (`0x102d74/94/a4`) whose union is unchanged, so no new write window.
-     Hardware tests added (`05`): `ao_persist` (`--style full` canary reset) and
-     `fuse_map` (`0xD1` eFuse read for open item 2).
-  2. Actual `0xf65e`/`0xf622` values (eFuse bits 1/10 of `0x11c10130`, object at
-     `0x102c70`). `fuse_map` reads the eFuse words directly via `0xD1`.
+   `0x1001a0f0` accepted pre-SLA (`0x0001`); D1 read-back works; **persistence
+   across `--style full` closed** (2026-12-28 result 9: AO canaries cleared).
+2. Actual `0xf65e`/`0xf622` values (eFuse bits 1/10 of `0x11c10130`, object at
+   `0x102c70`). Fuse words now read via `0xD1` (result 8):
+   `0x11c10130=0x8440` (bits 6,10,15; bit10 `0x7fce`=1), `0x11c10120=0x1000`,
+   `0x11c10060=0x4e`, `0x11c10810=1`; the D8-time object at `0x102c70` is 0
+   before E2, so bits 5/6/7 come from the `0x7fce`/OTP branch.
 3. Fuzz the E0/E8 sub-parsers `0x5c2e`, `0x6fe8`, `0x12168`, and the `0x61e6`
    mode-2 offsets.
 4. Whether BROM validates `auth_sv5.auth` against a fused ROTPK. (E3 challenge

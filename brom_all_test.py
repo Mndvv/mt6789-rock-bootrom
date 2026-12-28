@@ -1246,6 +1246,10 @@ def _bits(word, mask):
     return [b for b in range(32) if (word >> b) & 1 and ((mask >> b) & 1)]
 
 
+def _set_bits(word):
+    return ",".join(str(b) for b in range(32) if (word >> b) & 1) or "-"
+
+
 def test_fuse_map(args, link, brom):
     ok = True
     vals = {}
@@ -1259,7 +1263,7 @@ def test_fuse_map(args, link, brom):
             continue
         v = r["words"][0]
         vals[addr] = v
-        print("  %-42s 0x%08x" % (label, v))
+        print("  %-42s 0x%08x  (set bits: %s)" % (label, v, _set_bits(v)))
     r = brom.read32(0x11C10090, 8)
     if r.get("error") or r.get("status") != 0 or len(r.get("words", [])) != 8:
         print("  sbc_pub_key_hash 0x11c10090..0xaf      -> %s (%s)" % (
@@ -1267,8 +1271,9 @@ def test_fuse_map(args, link, brom):
         ok = False
     else:
         words = r["words"]
-        hx = "".join("%08x" % w for w in words)
-        print("  sbc_pub_key_hash 0x11c10090..0xaf      %s" % hx)
+        print("  sbc_pub_key_hash raw words             %s" % " ".join("%08x" % w for w in words))
+        hx = "".join(w.to_bytes(4, "little").hex() for w in words)
+        print("  sbc_pub_key_hash (memory byte order)   %s" % hx)
         print("  expected (SHA-256 of auth keyblock1)   %s  %s" % (
             FUSE_HASH_EXPECTED, "MATCH" if hx == FUSE_HASH_EXPECTED else "MISMATCH"))
     if 0x11C10060 in vals:
@@ -1278,11 +1283,14 @@ def test_fuse_map(args, link, brom):
                   (w >> 3) & 1, (w >> 7) & 1, (w >> 13) & 1, (w >> 14) & 1,
                   (w >> 15) & 1, (w >> 17) & 1))
     if 0x11C10120 in vals:
-        print("  decode 0x11c10120: alt-hash(bit2)=%d" % ((vals[0x11C10120] >> 2) & 1))
+        w = vals[0x11C10120]
+        print("  decode 0x11c10120: alt-hash(bit2)=%d sbc(bit8)=%d daa(bit9)=%d bit12=%d" % (
+            (w >> 2) & 1, (w >> 8) & 1, (w >> 9) & 1, (w >> 12) & 1))
     if 0x11C10130 in vals:
         w = vals[0x11C10130]
-        print("  decode 0x11c10130: hashsel(bit4)=%d L3CF-switch(bit14)=%d" % (
-            (w >> 4) & 1, (w >> 14) & 1))
+        print("  decode 0x11c10130: hashsel(bit4)=%d bit6=%d bit10(0x7fce)=%d "
+              "L3CF-switch(bit14)=%d bit15=%d" % (
+                  (w >> 4) & 1, (w >> 6) & 1, (w >> 10) & 1, (w >> 14) & 1, (w >> 15) & 1))
     if 0x11C10810 in vals:
         pc = bin(vals[0x11C10810]).count("1")
         print("  decode 0x11c10810: popcount=%d (version floor for 0x60a8)" % pc)

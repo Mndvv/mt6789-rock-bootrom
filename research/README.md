@@ -99,6 +99,8 @@ Full-style warm-reset `da_persist` rerun (reset fired, canary cleared):
 E3 nonce sampling (6 fresh sessions, all distinct):
 `outputs/hardware/e3_nonce_samples_2026-12-28.log` (per-run lines in
 `../e3_nonces.log` when `e3_nonce` is run).
+eFuse dump (`fuse_map`) + `security_ao` persistence (`ao_persist`):
+`outputs/hardware/fuse_map_ao_persist_2026-12-28.log`.
 Findings and interpretations are in `../docs/mtk-v6-report/05-hardware-validation.md`
 ("Hardware result 5" and "Hardware result 6") and `09` section 13. The suite
 now also includes `e3_nonce` (E3 challenge sampler / captured-signature replay

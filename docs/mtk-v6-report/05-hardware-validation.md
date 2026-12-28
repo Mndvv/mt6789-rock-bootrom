@@ -312,3 +312,68 @@ Run on the phone:
 python brom_all_test.py test fuse_map --wait 400
 python brom_all_test.py test ao_persist --style full --wait 400
 ```
+
+## Hardware result 8 (2026-12-28) — eFuse configuration via 0xD1 (`fuse_map`)
+
+Log: `research/outputs/hardware/fuse_map_ao_persist_2026-12-28.log`. Two identical
+read-only runs (`hwcode=0x1208`, `5ff5affa`):
+
+| Word | Value | Decode |
+|---|---|---|
+| `0x11c10000` | `0x80000001` | bits 0,31; `0x7ffa` slot sel = word&3 = 1 |
+| `0x11c10060` | `0x0000004e` | bits 1,2,3,6 set: `0x7f9c`(SBC)=1, `0x7fa6`(DAA)=1, `0x7fb0`(SLA)=1, `0x7fba`(bit6)=1; bit7 alt-hash=0, bit8=0, bit13=0, bit14=0, bit15=0, bit17=0 |
+| `0x11c10120` | `0x00001000` | bit12 set; bit2 alt-hash=0, bit4=0, bit5=0, bit8=0, bit9=0, bit11=0 |
+| `0x11c10130` | `0x00008440` | bits 6,10,15 set (`0x7fce`=bit10=1); bit2=0, bit4=0, bit14=0 |
+| `0x11c10140` | `0xb2f48271` | E3 seed word 0 (constant) |
+| `0x11c10144` | `0x3e69d77b` | E3 seed word 1 (constant) |
+| `0x11c10810` | `0x00000001` | popcount 1 -> version floor 1 for `0x60a8` |
+| `0x11c10090..0xaf` | raw words `d43cd9d1 d9242d5f 3c37f57b e968543b 945e2653 e2e58af7 50652d2a 91c6c6ef` | memory byte order (word LE) = `d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691` = SHA-256(`auth_sv5.auth[0x1ac:0x3b8]`) **MATCH** |
+
+Interpretation `[HW]`:
+
+- `sbc_pub_key_hash` matches stock keyblock 1 exactly. The first `fuse_map`
+  run printed `MISMATCH` only because the test formatted the returned 32-bit
+  words big-endian; the ROM copies the same words as memory bytes
+  (`0x7fe2` -> `0x5c2e`), and the byte-order comparison matches. Test output
+  fixed to print memory byte order.
+- The fuse-hash pin path is the active one: `0x801a` = `0x800e`(bit2 of
+  `0x11c10120`=0) or bit7 of `0x11c10060`=0 -> **0**, so `0x5cb8` always uses
+  `0x5c2e` (SHA-256 vs fused hash) and the alternate table `0x6fe8` is
+  unreachable on this unit even with E5 state.
+- `0x80be` (bit14 of `0x11c10130`) = 0 -> `0x80be()` returns 1, so `0x120c0()`
+  is already 1 on this fuse set; `0xe1d4` always takes the skip-patch branch
+  and `0x120e0` returns `0x300000`. The L3CF magic in `security_ao` cannot
+  change this further (fuse-fixed).
+- `0x7fce` (bit10 of `0x11c10130`) = 1: this is the fuse bit used in the
+  `0xf622`/`0xf65e` D8 predicate chain (D8=0xE7 bit6/5); the OTP-slot checks
+  (`0x11b94`) still gate the other branch.
+- Hash descriptor select `0x80ca` = 0 (bit13 of `0x11c10060` = bit4 of
+  `0x11c10130` = 0): default `0x15828` software SHA-256 descriptor.
+- E3 seed eFuse words are `0xb2f48271` / `0x3e69d77b` (constant; the fresh
+  nonces in `05` result 7 therefore come from the hardware block/other seed
+  terms, not these words).
+
+## Hardware result 9 (2026-12-28) — `security_ao` does not persist across the full warm reset (`ao_persist`)
+
+Two identical `--style full` runs (`hwcode=0x1208`):
+
+```text
+baseline D1: 0x1001a084=0x00000000, 0x1001a098=0x00000000
+D4: 0x1001a084 <- 0xa5a55a5a -> 0x0001 (accepted)
+D4: 0x1001a098 <- 0x5a5aa5a5 -> 0x0001 (accepted)
+in-session D1 read-back: 0x1001a084=0xa5a55a5a, 0x1001a098=0x5a5aa5a5 (OK)
+warm reset (full RGU): link dropped -> fresh session 5ff5affa, hwcode=0x1208
+after reset: 0x1001a084=0x00000000, 0x1001a098=0x00000000
+RESULT: PASS - reset fired; security_ao canaries cleared by warm reset
+```
+
+Interpretation `[HW]`:
+
+- The `security_ao` window `0x1001a080..0x1001a10f` is readable via `0xD1`
+  (`0x1001a084`, `0x1001a098` returned `0x0000` status + data) and writable via
+  `0xD4` pre-SLA (status `0x0001`), but its contents are cleared by the full
+  RGU warm reset. Pre-SLA AO writes cannot be pre-staged for the next boot's
+  readers (`0x120c0` L3CF, `0x408c`/`0x40b2` LD magic).
+- Combined with `0xDA` (result 6) and the E3 nonce samples (result 7), every
+  cross-boot state-staging idea on this unit is closed. The AO persistence lead
+  (`04` L15) is retired.

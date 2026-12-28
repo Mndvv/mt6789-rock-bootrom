@@ -1,0 +1,37 @@
+Hardware runs 2026-12-28, MT6789 hwcode=0x1208, handshake 5ff5affa.
+
+python brom_all_test.py test fuse_map --wait 400     (run twice, identical output)
+  handshake ok: 5ff5affa   hwcode=0x1208 status=0x0000
+  0x11c10000 (misc ctrl)                     0x80000001
+  0x11c10060 (SLA/SBC/DAA bits)              0x0000004e
+  0x11c10120 (alt-table bit2)                0x00001000
+  0x11c10130 (bit4 hash desc, bit14 L3CF)    0x00008440
+  0x11c10140 (E3 seed word 0)                0xb2f48271
+  0x11c10144 (E3 seed word 1)                0x3e69d77b
+  0x11c10810 (version floor popcount)        0x00000001
+  sbc_pub_key_hash 0x11c10090..0xaf (D1 words): d43cd9d1 d9242d5f 3c37f57b e968543b
+                                                945e2653 e2e58af7 50652d2a 91c6c6ef
+  -> memory byte order (word LE): d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691
+     = SHA-256(auth_sv5.auth[0x1ac:0x3b8]) MATCH  (first run printed MISMATCH due to
+     word-endian display; fixed in test to print byte order)
+  decode 0x11c10060 = 0x4e: bits 1,2,3,6 set -> 0x7f9c=1, 0x7fa6=1, 0x7fb0(SLA)=1, 0x7fba=1;
+     bit7 alt-hash=0, bit8=0, bit13=0, bit14=0, bit15=0, bit17=0
+  decode 0x11c10120 = 0x1000: bit12 set; bit2=0, bit4=0, bit5=0, bit8=0, bit9=0, bit11=0
+  decode 0x11c10130 = 0x8440: bits 6,10,15 set; bit2=0, bit4=0, bit14=0
+  -> 0x800e (bit2 of 0x11c10120)=0, 0x801a (bit7 of 0x11c10060)=0: fuse-hash compare 0x5c2e
+     is the active pin path, 0x6fe8 alternate hash table unreachable
+  -> 0x80be (bit14 of 0x11c10130)=0 -> 0x120c0()=1 already (L3CF/e1d4 skip path active by fuse)
+  -> 0x7fce (bit10 of 0x11c10130)=1; 0x7fd8 (bit8)=0; 0x80f6 (bit11)=0
+  -> 0x11c10810=1 -> popcount 1 -> version floor 1 for 0x60a8
+
+python brom_all_test.py test ao_persist --style full --wait 400   (run twice, identical)
+  fresh session: handshake ok 5ff5affa, hwcode=0x1208
+  baseline D1: 0x1001a084=0x00000000, 0x1001a098=0x00000000
+  D4: 0x1001a084 <- 0xa5a55a5a -> 0x0001 (accepted)
+  D4: 0x1001a098 <- 0x5a5aa5a5 -> 0x0001 (accepted)
+  in-session D1 read-back: 0x1001a084=0xa5a55a5a, 0x1001a098=0x5a5aa5a5 (OK)
+  warm reset: D4 0x10007008<-0x1971, 0x10007000<-0x22000014, 0x10007014<-0x1209 -> 0x0001;
+    post-write probe: link gone -> reset fired
+  fresh session: handshake ok 5ff5affa, hwcode=0x1208
+  after reset: 0x1001a084=0x00000000, 0x1001a098=0x00000000
+  RESULT: PASS - reset fired; security_ao canaries cleared by warm reset
