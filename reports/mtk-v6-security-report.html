@@ -106,7 +106,10 @@ found; see <code>09</code> sections 10–12 and <code>04</code> L14.</li>
 <code>0xE5</code> TLV parser, <code>security_ao</code> window, override word, fuse bits) are
 patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
 MT6789 shares basecode with MT6855 (63 % identical bytes), with no weaker
-sibling.</li>
+sibling. The 2026-12-28 all-in-one hardware suite (<code>brom_all_test.py</code>, 14
+tests) confirmed the E0/E8/E2 rejection boundaries and pre-SLA write policy
+on silicon; no new BROM SLA bypass lead appeared, and <code>0xDA</code> persistence
+across a true warm reset remains open because the RGU reset did not fire.</li>
 </ol>
 <h2 id="readme-report-map">Report map</h2>
 <table>
@@ -135,7 +138,7 @@ sibling.</li>
 </tr>
 <tr>
 <td><code>05-hardware-validation.md</code></td>
-<td><code>brom_d6_test.py</code> usage, the two hardware runs on the owner's device, the 2026-12-27 <code>0xE0</code> forged-policy hardware run (<code>brom_e0_test.py</code>), and the 2026-12-28 split-package run (<code>0x700f</code> upload-cap reject)</td>
+<td><code>brom_d6_test.py</code> usage, the two hardware runs on the owner's device, the 2026-12-27 <code>0xE0</code> forged-policy hardware run (<code>brom_e0_test.py</code>), the 2026-12-28 split-package run (<code>0x700f</code> upload-cap reject), and the 2026-12-28 all-in-one suite (<code>brom_all_test.py</code>, 14 tests + <code>0xDA</code> reset caveat)</td>
 </tr>
 <tr>
 <td><code>06-references.md</code></td>
@@ -402,6 +405,7 @@ cap (<code>0xB00</code> = 2816 bytes) so it was refused before upload, with post
 <li><a href="#s05-what-this-does-not-show">What this does not show</a></li>
 <li><a href="#s05-hardware-result-3-code-0xe0-code-forged-policy-code-brom-e0-test-py-e0-code">Hardware result 3 — 0xE0 forged policy (brom_e0_test.py e0)</a></li>
 <li><a href="#s05-hardware-result-4-2026-12-28-code-brom-e0-test-py-split-code">Hardware result 4 (2026-12-28) — brom_e0_test.py split</a></li>
+<li><a href="#s05-hardware-result-5-2026-12-28-all-in-one-suite-code-brom-all-test-py-suite-code">Hardware result 5 (2026-12-28) — all-in-one suite (brom_all_test.py suite)</a></li>
 </ul>
 </li>
 <li><a href="#s06">06 — References, provenance and tooling</a>
@@ -446,6 +450,7 @@ cap (<code>0xB00</code> = 2816 bytes) so it was refused before upload, with post
 <li><a href="#s09-10-tlv-duplicate-type-1-split-package-emulated-bypass-blocked-by-hardware-upload-cap-emu-hw">10. TLV duplicate type-1 split package — emulated bypass blocked by hardware upload cap [EMU][HW]</a></li>
 <li><a href="#s09-11-pre-sla-sram-receive-buffer-and-log-buffer-audit-2026-12-28-static">11. Pre-SLA SRAM, receive-buffer, and log-buffer audit (2026-12-28) [STATIC]</a></li>
 <li><a href="#s09-12-keyrec-free-region-subtype-5-7-placement-cap-and-selector-2-closure-2026-12-28-emu-static">12. Keyrec free region, subtype-5/7 placement cap, and selector-2 closure (2026-12-28) [EMU][STATIC]</a></li>
+<li><a href="#s09-13-hardware-confirmation-of-e0-e8-boundaries-2026-12-28">13. Hardware confirmation of E0/E8 boundaries (2026-12-28)</a></li>
 </ul>
 </li>
 </ol></nav>
@@ -1695,8 +1700,12 @@ disclosure, no policy change.</li>
 (emulated: <code>0x100a00</code>, <code>0x11c10000</code>, <code>0x200000</code>, <code>0x1001a110</code> all denied;
 <code>0x1001a080</code>/<code>0x1001a098</code>/<code>0x1001a0f0</code> allowed).</li>
 </ul>
-<h3 id="s04-l8-code-security-ao-code-window-code-0x1001a080-0x1001a10f-code-read-writable-pre-sla-no-escalation">L8. <code>security_ao</code> window (<code>0x1001a080..0x1001a10f</code>) — READ-WRITABLE PRE-SLA, NO ESCALATION</h3>
+<h3 id="s04-l8-code-security-ao-code-window-code-0x1001a080-0x1001a10f-code-read-writable-pre-sla-no-escalation-emu-hw">L8. <code>security_ao</code> window (<code>0x1001a080..0x1001a10f</code>) — READ-WRITABLE PRE-SLA, NO ESCALATION [EMU][HW]</h3>
 <ul>
+<li>Hardware confirmation (2026-12-28, <code>brom_all_test.py info</code>): <code>0xD4</code> write32
+to <code>0x1001a080</code>, <code>0x1001a098</code> and <code>0x1001a0f0</code> returned <code>0x0001</code> (accepted)
+pre-SLA, while <code>0x1001a07c</code>, <code>0x100a00</code>, <code>0x102ddc</code> and <code>0x102e0e</code> returned
+<code>0x1d02</code> (<code>0x102e0e</code> <code>0x1d01</code>). Value read-back was not performed.</li>
 <li><code>0x1001a080</code> LD magic: only delays or hangs boot (<code>0xdcd4(0xffff0000)</code> -&gt;
 <code>blx 0x14410</code> self-loop). Needs RAM <code>0x102d24..0x102d4c</code> to match five
 constants; that range is in the <code>0x19f</code> deny list and is zeroed by the
@@ -1788,11 +1797,29 @@ alternative stock-keyrec copy is mapped in pre-SLA SRAM. See <code>09</code> sec
 on the owner's hardware with current primitives</strong> because the package exceeds
 the <code>0xB00</code> upload cap. No BROM SLA bypass on silicon.</li>
 </ul>
+<h3 id="s04-l15-all-in-one-hardware-suite-code-brom-all-test-py-suite-code-2026-12-28-no-new-bypass-lead">L15. All-in-one hardware suite (<code>brom_all_test.py suite</code>, 2026-12-28) — NO NEW BYPASS LEAD</h3>
+<ul>
+<li>14/14 tests matched the expected allow/deny model on the phone; full log in
+<code>research/outputs/hardware/brom_all_test_suite_2026-12-28.log</code>, table in <code>05</code>
+&quot;Hardware result 5&quot;.</li>
+<li>Confirmed on silicon: pre-SLA write policy (<code>security_ao</code> allowed, policy RAM
+and <code>0x102e0e</code> denied), <code>0xD6</code> fresh/blocked behaviour, the exact <code>0xB00</code> E0
+upload cap (<code>0xB00</code> uploads then fails <code>0x700e</code>; <code>0xB01</code> and the 3932-byte
+split package fail pre-upload with <code>0x700f</code>), E0 subtype 2/6 rejection
+(<code>0x706c</code>, mapped from <code>0x61e6</code>'s <code>0x6035</code>), E8 rejection (<code>0x700e</code>,
+<code>[0x102dd8]=0x6038</code>), E2 stock auth acceptance without satisfying SLA, and
+pre-SLA <code>0xDA</code> window visibility.</li>
+<li><code>0xDA</code> persistence across a true warm reset is still open: the RGU writes
+returned <code>0x0001</code> but did not restart the phone, so the standalone rerun's
+surviving canary was from the same live session. Retest with <code>--style full</code>
+and confirm the USB disconnect/reboot.</li>
+<li>No E0/E8/E2 hardware result reopened a BROM SLA bypass lead.</li>
+</ul>
 <h2 id="s04-open-items-not-verified">Open items (not verified)</h2>
 <ol>
-<li>Hardware write test: <code>0xD4</code> write32 to <code>0x1001a080</code> / <code>0x1001a098</code> and
-read-back (policy says allowed pre-SLA; only <code>block</code> run proved <code>0x100a00</code>
-is denied).</li>
+<li>Hardware write test: <code>0xD4</code> write32 to <code>0x1001a080</code> / <code>0x1001a098</code> /
+<code>0x1001a0f0</code> accepted pre-SLA (<code>0x0001</code>) on 2026-12-28; value read-back not
+performed. <code>0x100a00</code> / <code>0x102ddc</code> / <code>0x1001a07c</code> denied (<code>0x1d02</code>).</li>
 <li>Actual <code>0xf65e</code>/<code>0xf622</code> values (eFuse bits 1/10 of <code>0x11c10130</code>, object at
 <code>0x102c70</code>).</li>
 <li>Fuzz the E0/E8 sub-parsers <code>0x5c2e</code>, <code>0x6fe8</code>, <code>0x12168</code>, and the <code>0x61e6</code>
@@ -1809,11 +1836,14 @@ proves a working path exists via <code>BOOT-TO src=MEM://...</code>).</li>
 reached the verifier on hardware (rejected pre-upload with <code>0x700f</code> because
 3932 bytes &gt; <code>0xB00</code> upload cap), so its <code>0x7011</code> path is untested on
 silicon.</li>
+<li>Whether the <code>0xDA</code> SRAM window persists across a real warm reset
+(<code>brom_all_test.py test da_persist --style full</code>): the 2026-12-28 runs did
+not trigger a reset, so only same-session persistence was observed.</li>
 </ol>
 
 </section>
 <section class="doc" id="s05">
-<p class="doclabel">05 — Hardware validation (<code>brom_d6_test.py</code>, <code>brom_e0_test.py</code>)</p>
+<p class="doclabel">05 — Hardware validation (<code>brom_d6_test.py</code>, <code>brom_e0_test.py</code>, <code>brom_all_test.py</code>)</p>
 <p><code>brom_d6_test.py</code> (repository root, 699 lines) tests the <code>0xD6</code> gate from
 <code>04</code> on a physical MT6789 device directly over USB/CDC — no penumbra/mtkclient
 needed. It performs the BootROM handshake in a tight loop, auto-detects BROM
@@ -1984,6 +2014,110 @@ or to supply the missing <code>0x14c</code> keyrec bytes from adjacent SRAM.</li
 <p>Not verified: no malformed-package E0/E8 parser fuzzing has been run on
 hardware, and the split package's fuse-hash/token-compare behavior on silicon
 was never reached (the earlier <code>e0</code> run reached <code>0x700e</code>).</p>
+<h2 id="s05-hardware-result-5-2026-12-28-all-in-one-suite-code-brom-all-test-py-suite-code">Hardware result 5 (2026-12-28) — all-in-one suite (<code>brom_all_test.py suite</code>)</h2>
+<p>Raw log: <code>research/outputs/hardware/brom_all_test_suite_2026-12-28.log</code>. The
+<code>suite</code> command ran 14 tests on the owner's MT6789 (<code>hwcode=0x1208</code>,
+<code>status=0x0000</code>), each in a fresh BROM session.</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Observed on phone</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>info</code></td>
+<td>policy allow/deny map matched expectations: <code>0x100a00</code>, <code>0x1001a07c</code>, <code>0x102ddc</code>, <code>0x102e0e</code> written -&gt; <code>0x1d02</code> (<code>0x102e0e</code> returned <code>0x1d01</code>); <code>security_ao</code> <code>0x1001a080</code>, <code>0x1001a098</code>, <code>0x1001a0f0</code> -&gt; <code>0x0001</code></td>
+<td>silicon matches emulated write policy (L7/L8); <code>security_ao</code> is writable pre-SLA, no SLA effect</td>
+</tr>
+<tr>
+<td><code>d6_fresh</code></td>
+<td><code>0xD6</code> -&gt; <code>0x0000, 0x0000</code> without any prior write</td>
+<td>reproduces the known write-seen gate quirk (L1)</td>
+</tr>
+<tr>
+<td><code>d6_block</code></td>
+<td>after denied <code>0xD4</code>, <code>0xD6</code> -&gt; <code>0x1d0d</code></td>
+<td>gate blocks once <code>0x102e0e</code> is set</td>
+</tr>
+<tr>
+<td><code>e0_forged</code></td>
+<td>upload accepted, final <code>0x700e</code>, post-<code>D4</code> <code>0x1d02</code></td>
+<td>forged selector-5/subtype-7 package rejected</td>
+</tr>
+<tr>
+<td><code>e0_sel2</code></td>
+<td>upload accepted, final <code>0x700e</code>, post-<code>D4</code> <code>0x1d02</code></td>
+<td>selector-2 package with stock keyrec rejected at PSS verify</td>
+</tr>
+<tr>
+<td><code>e0_cap0b00</code></td>
+<td>upload accepted, final <code>0x700e</code>, post-<code>D4</code> <code>0x1d02</code></td>
+<td>exact <code>0xB00</code> (2816-byte) package fits the receive window and reaches <code>0x63d4</code></td>
+</tr>
+<tr>
+<td><code>e0_cap0b01</code></td>
+<td>pre-upload <code>0x700f</code>, no upload</td>
+<td>exact cap boundary proven on silicon: <code>0xB01</code> refused before data</td>
+</tr>
+<tr>
+<td><code>e0_split</code></td>
+<td>pre-upload <code>0x700f</code>, no upload</td>
+<td>3932-byte split bypass package refused before upload (L14)</td>
+</tr>
+<tr>
+<td><code>e0_sub2</code> / <code>e0_sub6</code></td>
+<td>upload accepted, final <code>0x706c</code>, post-<code>D4</code> <code>0x1d02</code></td>
+<td>subtype byte patched from 7 to 2/6: rejected, SLA enforced; see below</td>
+</tr>
+<tr>
+<td><code>e8_forged</code></td>
+<td>upload accepted, final <code>0x700e</code>, status word <code>[0x102dd8]=0x6038</code>, post-<code>D4</code> <code>0x1d02</code></td>
+<td><code>0xE8</code> path rejects; <code>0x6038</code> is the <code>0xa6cc</code> chunk-header check (<code>[r4+4] != 0x100</code>)</td>
+</tr>
+<tr>
+<td><code>e2_auth</code></td>
+<td>stock <code>auth_sv5.auth</code> accepted (expected), post-<code>D4</code> <code>0x1d02</code></td>
+<td>confirms E2 auth does not satisfy SLA (SLA signs only the challenge)</td>
+</tr>
+<tr>
+<td><code>da_read</code></td>
+<td>both <code>0xDA</code> windows readable pre-SLA, all zero in fresh session</td>
+<td>confirms pre-SLA SRAM window access and zero state after power-up</td>
+</tr>
+<tr>
+<td><code>da_persist</code></td>
+<td>suite run: manual unplug at prompt -&gt; canary <code>0</code> after replug; standalone rerun with no unplug: canary <code>0xa5a55a5a</code> and mask <code>0x42000002</code> still present</td>
+<td>see reset finding below</td>
+</tr>
+</tbody>
+</table>
+<p><code>e0_sub2</code>/<code>e0_sub6</code> note: <code>0x706c</code> here is <strong>not</strong> a new fuse-hash path. The
+<code>0x12168</code>/<code>0x61e6</code> TLV validator returns <code>0x6035</code> when the subtype byte at <code>P</code>
+is not 5 or 7 (<code>0x6202</code>/<code>0x6206</code>), and <code>0x63d4</code> stores <code>sl=0x706c</code> at <code>0x645e</code>
+and falls through <code>mov r5, sl</code> at <code>0x64b4</code> for any <code>0x61e6</code> error <code>&gt;= 0xff</code>,
+reporting <code>0x706c</code> (<code>research/outputs/verification/disassembly/63d4_full.txt</code>,
+<code>61e6.txt</code>). Hardware therefore confirms the subtype 5/7 gate; it does not
+reopen the split-package path (which needs subtype 7 plus the trailing genuine
+nodeB and still fails pre-upload at <code>0xB00</code>).</p>
+<p><code>da_persist</code> note: both runs show <code>0xD4</code> writes to <code>0x10007000 &lt;- 0x22000005</code>
+and <code>0x10007014 &lt;- 0x1209</code> returning <code>0x0001</code> (allowed write), followed by
+<code>device still answered after the reset writes</code>. The standalone rerun (owner
+did not unplug) reconnected to the same live session in 24 ms, so the canary
+persisted across a link close/reopen, <strong>not</strong> across a warm reset — the phone
+did not restart. The suite run's zero canary followed the owner's manual
+unplug (a power cycle, which clears SRAM as expected). Therefore the earlier
+&quot;canary survived warm reset&quot; label is retired: warm-reset persistence of the
+<code>0xDA</code> window remains <strong>unproven on silicon</strong>. The <code>rgu</code> sequence omits the
+WDT restart key <code>[0x10007008]=0x1971</code> (and config <code>[0x10007004]</code>) that the ROM's
+own reboot routine at <code>0xbfc8</code> writes; <code>brom_all_test.py</code> now accepts
+<code>--style full</code> and reports <code>INFO</code> when the reset never fires. Next hardware
+test: <code>python brom_all_test.py test da_persist --style full --wait 400</code>,
+confirming the device actually drops off USB/reboots before reading window 1.</p>
+<p>No hardware result in this suite reopened a BROM SLA bypass lead; all E0/E8/E2
+paths and the write-policy boundaries match the emulated/static model.</p>
 
 </section>
 <section class="doc" id="s06">
@@ -2547,6 +2681,20 @@ bytes and the device rejected it before upload with <code>0x700f</code> because 
 receive window is capped at <code>0xB00</code> (2816) bytes. SLA remained enforced
 (<code>0xD4</code> -&gt; <code>0x1d02</code>), and no hardware-viable shrink or staging path was found
 (<code>09</code> section 11). The verdict remains: no BROM SLA bypass on silicon.</p>
+<p>Hardware status update (2026-12-28, <code>brom_all_test.py suite</code>, <code>05</code> result 5):
+the pre-SLA <code>0xDA</code> windows are readable on the phone and all zero after a power
+cycle; <code>security_ao</code> window writes (<code>0x1001a080</code>, <code>0x1001a098</code>, <code>0x1001a0f0</code>)
+return <code>0x0001</code> (accepted) pre-SLA, confirming L8's write policy on silicon.
+For <code>da_persist</code>, the RGU sequence <code>0x10007000 &lt;- 0x22000005</code> and
+<code>0x10007014 &lt;- 0x1209</code> returned <code>0x0001</code> both times and the device kept
+answering; it did <strong>not</strong> reset (owner confirmed no restart). The first run's
+canary was cleared by a manual unplug (power cycle), and the standalone rerun's
+canary/mask survived only a link close/reopen of the same live session. Warm
+reset persistence of the <code>0xDA</code> window is therefore still untested on silicon.
+The ROM's own reboot path (<code>0xbfc8</code>) also writes <code>[0x10007008]=0x1971</code> and
+<code>[0x10007004]</code>; use <code>--style full</code> (now supported by <code>brom_all_test.py</code>) or
+<code>brom_da_test.py persist --style full</code>, and require an observed USB
+disconnect/reboot before reading window 1.</p>
 
 </section>
 <section class="doc" id="s08">
@@ -3806,6 +3954,28 @@ bypass RSA verification.</li>
 <li>No hardware-viable BROM SLA bypass; no new hardware test is needed. Nothing
 was flashed; the split package remains an emulation-only result.</li>
 </ul>
+<h2 id="s09-13-hardware-confirmation-of-e0-e8-boundaries-2026-12-28">13. Hardware confirmation of E0/E8 boundaries (2026-12-28)</h2>
+<p><code>brom_all_test.py suite</code> ran 14 tests on the phone (<code>05</code> &quot;Hardware result 5&quot;).
+Relevant to this chain:</p>
+<ul>
+<li><code>e0_forged</code>, <code>e0_sel2</code> and <code>e0_cap0b00</code> (exact 2816-byte package) upload and
+fail at <code>0x63d4</code> with <code>0x700e</code>; post-attempt <code>0xD4</code> stays <code>0x1d02</code>.</li>
+<li><code>e0_cap0b01</code> (2817 bytes) and the 3932-byte split package are refused before
+upload with <code>0x700f</code>, proving the <code>0xB00</code> cap boundary on hardware.</li>
+<li><code>e0_sub2</code>/<code>e0_sub6</code> patch the subtype byte at <code>P</code> from 7 to 2/6. <code>0x61e6</code>
+returns <code>0x6035</code> (subtype not in {5,7}), and <code>0x63d4</code> maps any <code>&gt;=0xff</code> error
+from <code>0x61e6</code> to <code>sl=0x706c</code> at <code>0x64b4</code>; the phone reported <code>0x706c</code>, so
+<code>0x706c</code> is the generic <code>0x63d4</code> fallback for <code>0x5f42</code>/<code>0x61e6</code>/<code>0x5cb8</code>
+failures, not exclusively a fuse-hash mismatch. The subtype gate holds on
+silicon; no new path.</li>
+<li><code>e8_forged</code> fails with <code>0x700e</code> and <code>[0x102dd8]=0x6038</code>: <code>0xa6cc</code> rejects the
+E8 chunk header when <code>[r4+4] != 0x100</code> (<code>dis_a590.txt</code>). Still no policy write.</li>
+<li><code>e2_auth</code> (stock signature) is accepted, and post-attempt <code>0xD4</code> is still
+<code>0x1d02</code>: E2 verifies the session auth but does not set SLA-passed.</li>
+</ul>
+<p>The pre-SLA <code>0xDA</code> SRAM window remains the only open behavioral lead; its
+persistence across a true warm reset is still unverified because the RGU reset
+sequence used did not restart the phone (<code>05</code> result 5).</p>
 
 </section>
 </body>

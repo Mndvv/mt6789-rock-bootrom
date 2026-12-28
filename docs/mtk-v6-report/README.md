@@ -42,7 +42,10 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
    `0xE5` TLV parser, `security_ao` window, override word, fuse bits) are
    patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
    MT6789 shares basecode with MT6855 (63 % identical bytes), with no weaker
-   sibling.
+   sibling. The 2026-12-28 all-in-one hardware suite (`brom_all_test.py`, 14
+   tests) confirmed the E0/E8/E2 rejection boundaries and pre-SLA write policy
+   on silicon; no new BROM SLA bypass lead appeared, and `0xDA` persistence
+   across a true warm reset remains open because the RGU reset did not fire.
 
 ## Report map
 
@@ -52,7 +55,7 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
 | `02-bootrom-structure.md` | MT6789 BootROM image, memory map, SRAM state, dispatch table, handlers, memory policy, eFuses |
 | `03-secure-boot-chain.md` | BROM -> preloader -> DA1 -> DA2 chain, SLA/DAA crypto details, production vs factory preloader, what each layer checks |
 | `04-findings-and-verdicts.md` | Every flaw lead tested (D6 gate, override word, E5/E0/E8 parsers, security_ao window, 0xFA/LD block), results and verdicts, open items |
-| `05-hardware-validation.md` | `brom_d6_test.py` usage, the two hardware runs on the owner's device, the 2026-12-27 `0xE0` forged-policy hardware run (`brom_e0_test.py`), and the 2026-12-28 split-package run (`0x700f` upload-cap reject) |
+| `05-hardware-validation.md` | `brom_d6_test.py` usage, the two hardware runs on the owner's device, the 2026-12-27 `0xE0` forged-policy hardware run (`brom_e0_test.py`), the 2026-12-28 split-package run (`0x700f` upload-cap reject), and the 2026-12-28 all-in-one suite (`brom_all_test.py`, 14 tests + `0xDA` reset caveat) |
 | `06-references.md` | Every external source, dump provenance, and the scratch emulation scripts used |
 | `07-reinvestigation-addendum.md` | Additive re-investigation (2026-12-22): corrections, the `0xDA` pre-SLA SRAM window lead, and the `brom_da_test.py` hardware test |
 | `08-rom-packages-and-efuse-map.md` | Retail production and factory ROM packages (2026-12-27): `efuse.img` format, fuse field map from the production preloader, package vs capture comparison, SLA verdict |

@@ -732,3 +732,27 @@ modulus; no shortcut found.
 - Selector-2 requires a stock-key PSS signature.
 - No hardware-viable BROM SLA bypass; no new hardware test is needed. Nothing
   was flashed; the split package remains an emulation-only result.
+
+## 13. Hardware confirmation of E0/E8 boundaries (2026-12-28)
+
+`brom_all_test.py suite` ran 14 tests on the phone (`05` "Hardware result 5").
+Relevant to this chain:
+
+- `e0_forged`, `e0_sel2` and `e0_cap0b00` (exact 2816-byte package) upload and
+  fail at `0x63d4` with `0x700e`; post-attempt `0xD4` stays `0x1d02`.
+- `e0_cap0b01` (2817 bytes) and the 3932-byte split package are refused before
+  upload with `0x700f`, proving the `0xB00` cap boundary on hardware.
+- `e0_sub2`/`e0_sub6` patch the subtype byte at `P` from 7 to 2/6. `0x61e6`
+  returns `0x6035` (subtype not in {5,7}), and `0x63d4` maps any `>=0xff` error
+  from `0x61e6` to `sl=0x706c` at `0x64b4`; the phone reported `0x706c`, so
+  `0x706c` is the generic `0x63d4` fallback for `0x5f42`/`0x61e6`/`0x5cb8`
+  failures, not exclusively a fuse-hash mismatch. The subtype gate holds on
+  silicon; no new path.
+- `e8_forged` fails with `0x700e` and `[0x102dd8]=0x6038`: `0xa6cc` rejects the
+  E8 chunk header when `[r4+4] != 0x100` (`dis_a590.txt`). Still no policy write.
+- `e2_auth` (stock signature) is accepted, and post-attempt `0xD4` is still
+  `0x1d02`: E2 verifies the session auth but does not set SLA-passed.
+
+The pre-SLA `0xDA` SRAM window remains the only open behavioral lead; its
+persistence across a true warm reset is still unverified because the RGU reset
+sequence used did not restart the phone (`05` result 5).

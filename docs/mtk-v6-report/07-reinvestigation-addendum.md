@@ -294,3 +294,18 @@ bytes and the device rejected it before upload with `0x700f` because the E0
 receive window is capped at `0xB00` (2816) bytes. SLA remained enforced
 (`0xD4` -> `0x1d02`), and no hardware-viable shrink or staging path was found
 (`09` section 11). The verdict remains: no BROM SLA bypass on silicon.
+
+Hardware status update (2026-12-28, `brom_all_test.py suite`, `05` result 5):
+the pre-SLA `0xDA` windows are readable on the phone and all zero after a power
+cycle; `security_ao` window writes (`0x1001a080`, `0x1001a098`, `0x1001a0f0`)
+return `0x0001` (accepted) pre-SLA, confirming L8's write policy on silicon.
+For `da_persist`, the RGU sequence `0x10007000 <- 0x22000005` and
+`0x10007014 <- 0x1209` returned `0x0001` both times and the device kept
+answering; it did **not** reset (owner confirmed no restart). The first run's
+canary was cleared by a manual unplug (power cycle), and the standalone rerun's
+canary/mask survived only a link close/reopen of the same live session. Warm
+reset persistence of the `0xDA` window is therefore still untested on silicon.
+The ROM's own reboot path (`0xbfc8`) also writes `[0x10007008]=0x1971` and
+`[0x10007004]`; use `--style full` (now supported by `brom_all_test.py`) or
+`brom_da_test.py persist --style full`, and require an observed USB
+disconnect/reboot before reading window 1.

@@ -1,4 +1,4 @@
-df993ba28e5fa685018c37bfa775ad3bc6868072498822c72769655ba3b56357  ./README.md
+cfebd40b4f20402d90b47d025da7817b17736d466c1c7a9a95562c10382ffa90  ./README.md
 197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99  ./derived/brom_da1_up.bin
 637bde69069b90c123a3378797a4e8b6aa019733d5f99a5e1a0e9be12023db27  ./derived/brom_sla_sig.bin
 f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/cap_auth.bin
@@ -97,6 +97,7 @@ eedc97a339803aeddea1f031679ec335a43d2ee0928e3a5c58fa29b4652d03ce  ./outputs/h_se
 98b341de26083d4fb27b013dc17a65bc3d66e672656ec1a8f97cf9c3c48f12c6  ./outputs/h_val.txt
 700d3e60f3bdd21ccddc314064553cab8e6ec1801b59935ca6b71bfbd461aadf  ./outputs/h_val2.txt
 8cccab26e592ddb3a43fda8cbf20d8f2518aef2a4a9c575b8794d6fca4f924a8  ./outputs/h_win.txt
+674ae197b0d065aa15220ed01d8257f12dcc8f6db36dbb4cb65cc21dec1a5721  ./outputs/hardware/brom_all_test_suite_2026-12-28.log
 17b3b23dd8d45c34871699ad35cf5097bcecbde728caa81ab7b46ac3809476ee  ./outputs/mt6789_dis.txt
 17fc7cd0b1d8fe43dd0804a0c8b446872693548dffe7b462a7c62df185b29d96  ./outputs/new_dis.txt
 f821b09a831ed7dfce6a9b716d561a1f02f227b67b06602e86b3a1b0158dae8a  ./outputs/new_dis2.txt

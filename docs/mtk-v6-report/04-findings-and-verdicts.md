@@ -139,8 +139,12 @@ are still accurate for the legacy single-node forged package.
   (emulated: `0x100a00`, `0x11c10000`, `0x200000`, `0x1001a110` all denied;
   `0x1001a080`/`0x1001a098`/`0x1001a0f0` allowed).
 
-### L8. `security_ao` window (`0x1001a080..0x1001a10f`) — READ-WRITABLE PRE-SLA, NO ESCALATION
+### L8. `security_ao` window (`0x1001a080..0x1001a10f`) — READ-WRITABLE PRE-SLA, NO ESCALATION [EMU][HW]
 
+- Hardware confirmation (2026-12-28, `brom_all_test.py info`): `0xD4` write32
+  to `0x1001a080`, `0x1001a098` and `0x1001a0f0` returned `0x0001` (accepted)
+  pre-SLA, while `0x1001a07c`, `0x100a00`, `0x102ddc` and `0x102e0e` returned
+  `0x1d02` (`0x102e0e` `0x1d01`). Value read-back was not performed.
 - `0x1001a080` LD magic: only delays or hangs boot (`0xdcd4(0xffff0000)` ->
   `blx 0x14410` self-loop). Needs RAM `0x102d24..0x102d4c` to match five
   constants; that range is in the `0x19f` deny list and is zeroed by the
@@ -232,11 +236,29 @@ are still accurate for the legacy single-node forged package.
   on the owner's hardware with current primitives** because the package exceeds
   the `0xB00` upload cap. No BROM SLA bypass on silicon.
 
+### L15. All-in-one hardware suite (`brom_all_test.py suite`, 2026-12-28) — NO NEW BYPASS LEAD
+
+- 14/14 tests matched the expected allow/deny model on the phone; full log in
+  `research/outputs/hardware/brom_all_test_suite_2026-12-28.log`, table in `05`
+  "Hardware result 5".
+- Confirmed on silicon: pre-SLA write policy (`security_ao` allowed, policy RAM
+  and `0x102e0e` denied), `0xD6` fresh/blocked behaviour, the exact `0xB00` E0
+  upload cap (`0xB00` uploads then fails `0x700e`; `0xB01` and the 3932-byte
+  split package fail pre-upload with `0x700f`), E0 subtype 2/6 rejection
+  (`0x706c`, mapped from `0x61e6`'s `0x6035`), E8 rejection (`0x700e`,
+  `[0x102dd8]=0x6038`), E2 stock auth acceptance without satisfying SLA, and
+  pre-SLA `0xDA` window visibility.
+- `0xDA` persistence across a true warm reset is still open: the RGU writes
+  returned `0x0001` but did not restart the phone, so the standalone rerun's
+  surviving canary was from the same live session. Retest with `--style full`
+  and confirm the USB disconnect/reboot.
+- No E0/E8/E2 hardware result reopened a BROM SLA bypass lead.
+
 ## Open items (not verified)
 
-1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` and
-   read-back (policy says allowed pre-SLA; only `block` run proved `0x100a00`
-   is denied).
+1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` /
+   `0x1001a0f0` accepted pre-SLA (`0x0001`) on 2026-12-28; value read-back not
+   performed. `0x100a00` / `0x102ddc` / `0x1001a07c` denied (`0x1d02`).
 2. Actual `0xf65e`/`0xf622` values (eFuse bits 1/10 of `0x11c10130`, object at
    `0x102c70`).
 3. Fuzz the E0/E8 sub-parsers `0x5c2e`, `0x6fe8`, `0x12168`, and the `0x61e6`
@@ -253,3 +275,6 @@ are still accurate for the legacy single-node forged package.
    reached the verifier on hardware (rejected pre-upload with `0x700f` because
    3932 bytes > `0xB00` upload cap), so its `0x7011` path is untested on
    silicon.
+9. Whether the `0xDA` SRAM window persists across a real warm reset
+   (`brom_all_test.py test da_persist --style full`): the 2026-12-28 runs did
+   not trigger a reset, so only same-session persistence was observed.

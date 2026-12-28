@@ -1,4 +1,4 @@
-# 05 — Hardware validation (`brom_d6_test.py`, `brom_e0_test.py`)
+# 05 — Hardware validation (`brom_d6_test.py`, `brom_e0_test.py`, `brom_all_test.py`)
 
 `brom_d6_test.py` (repository root, 699 lines) tests the `0xD6` gate from
 `04` on a physical MT6789 device directly over USB/CDC — no penumbra/mtkclient
@@ -152,3 +152,52 @@ Both runs produced the same result. Interpretation `[HW][STATIC]`:
 Not verified: no malformed-package E0/E8 parser fuzzing has been run on
 hardware, and the split package's fuse-hash/token-compare behavior on silicon
 was never reached (the earlier `e0` run reached `0x700e`).
+
+## Hardware result 5 (2026-12-28) — all-in-one suite (`brom_all_test.py suite`)
+
+Raw log: `research/outputs/hardware/brom_all_test_suite_2026-12-28.log`. The
+`suite` command ran 14 tests on the owner's MT6789 (`hwcode=0x1208`,
+`status=0x0000`), each in a fresh BROM session.
+
+| Test | Observed on phone | Interpretation |
+|---|---|---|
+| `info` | policy allow/deny map matched expectations: `0x100a00`, `0x1001a07c`, `0x102ddc`, `0x102e0e` written -> `0x1d02` (`0x102e0e` returned `0x1d01`); `security_ao` `0x1001a080`, `0x1001a098`, `0x1001a0f0` -> `0x0001` | silicon matches emulated write policy (L7/L8); `security_ao` is writable pre-SLA, no SLA effect |
+| `d6_fresh` | `0xD6` -> `0x0000, 0x0000` without any prior write | reproduces the known write-seen gate quirk (L1) |
+| `d6_block` | after denied `0xD4`, `0xD6` -> `0x1d0d` | gate blocks once `0x102e0e` is set |
+| `e0_forged` | upload accepted, final `0x700e`, post-`D4` `0x1d02` | forged selector-5/subtype-7 package rejected |
+| `e0_sel2` | upload accepted, final `0x700e`, post-`D4` `0x1d02` | selector-2 package with stock keyrec rejected at PSS verify |
+| `e0_cap0b00` | upload accepted, final `0x700e`, post-`D4` `0x1d02` | exact `0xB00` (2816-byte) package fits the receive window and reaches `0x63d4` |
+| `e0_cap0b01` | pre-upload `0x700f`, no upload | exact cap boundary proven on silicon: `0xB01` refused before data |
+| `e0_split` | pre-upload `0x700f`, no upload | 3932-byte split bypass package refused before upload (L14) |
+| `e0_sub2` / `e0_sub6` | upload accepted, final `0x706c`, post-`D4` `0x1d02` | subtype byte patched from 7 to 2/6: rejected, SLA enforced; see below |
+| `e8_forged` | upload accepted, final `0x700e`, status word `[0x102dd8]=0x6038`, post-`D4` `0x1d02` | `0xE8` path rejects; `0x6038` is the `0xa6cc` chunk-header check (`[r4+4] != 0x100`) |
+| `e2_auth` | stock `auth_sv5.auth` accepted (expected), post-`D4` `0x1d02` | confirms E2 auth does not satisfy SLA (SLA signs only the challenge) |
+| `da_read` | both `0xDA` windows readable pre-SLA, all zero in fresh session | confirms pre-SLA SRAM window access and zero state after power-up |
+| `da_persist` | suite run: manual unplug at prompt -> canary `0` after replug; standalone rerun with no unplug: canary `0xa5a55a5a` and mask `0x42000002` still present | see reset finding below |
+
+`e0_sub2`/`e0_sub6` note: `0x706c` here is **not** a new fuse-hash path. The
+`0x12168`/`0x61e6` TLV validator returns `0x6035` when the subtype byte at `P`
+is not 5 or 7 (`0x6202`/`0x6206`), and `0x63d4` stores `sl=0x706c` at `0x645e`
+and falls through `mov r5, sl` at `0x64b4` for any `0x61e6` error `>= 0xff`,
+reporting `0x706c` (`research/outputs/verification/disassembly/63d4_full.txt`,
+`61e6.txt`). Hardware therefore confirms the subtype 5/7 gate; it does not
+reopen the split-package path (which needs subtype 7 plus the trailing genuine
+nodeB and still fails pre-upload at `0xB00`).
+
+`da_persist` note: both runs show `0xD4` writes to `0x10007000 <- 0x22000005`
+and `0x10007014 <- 0x1209` returning `0x0001` (allowed write), followed by
+`device still answered after the reset writes`. The standalone rerun (owner
+did not unplug) reconnected to the same live session in 24 ms, so the canary
+persisted across a link close/reopen, **not** across a warm reset — the phone
+did not restart. The suite run's zero canary followed the owner's manual
+unplug (a power cycle, which clears SRAM as expected). Therefore the earlier
+"canary survived warm reset" label is retired: warm-reset persistence of the
+`0xDA` window remains **unproven on silicon**. The `rgu` sequence omits the
+WDT restart key `[0x10007008]=0x1971` (and config `[0x10007004]`) that the ROM's
+own reboot routine at `0xbfc8` writes; `brom_all_test.py` now accepts
+`--style full` and reports `INFO` when the reset never fires. Next hardware
+test: `python brom_all_test.py test da_persist --style full --wait 400`,
+confirming the device actually drops off USB/reboots before reading window 1.
+
+No hardware result in this suite reopened a BROM SLA bypass lead; all E0/E8/E2
+paths and the write-policy boundaries match the emulated/static model.

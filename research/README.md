@@ -90,6 +90,13 @@ Additive: retail production and factory ROM extracts are in
 re-investigation scripts/outputs (`scripts/bootrom/reinvestigation/round3/`,
 `outputs/reinvestigation/r3-*.out`) are included in `MANIFEST.sha256`.
 
+## Hardware all-in-one suite pass (2026-12-28)
+
+Raw phone log of `brom_all_test.py suite` (14 tests) plus the standalone
+`da_persist` rerun: `outputs/hardware/brom_all_test_suite_2026-12-28.log`.
+Findings and interpretations are in `../docs/mtk-v6-report/05-hardware-validation.md`
+("Hardware result 5") and `09` section 13.
+
 ## Certification and SLA verification pass (2026-12-27, round 4)
 
 Additive: full verification-chain documentation is in

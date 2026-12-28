@@ -1,0 +1,483 @@
+PS C:\Users\Stark\Documents\brom_research> python brom_all_test.py suite --wait 400
+MT6789 BROM all-in-one diagnostic: 14 test(s), wait=400s
+Phone must be unplugged now (or unplug it when prompted).
+
+====================================================================
+TEST 1/14: info
+====================================================================
+
+=== FRESH BROM SESSION: info ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+note: usb backend loaded: libusb-1.0
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 28 ms after device seen)
+diagnostics: devices visible to libusb (need WinUSB/libusb driver on Windows):
+  1022:43ee
+  258a:013b USB Keyboard
+  0e8d:0003
+  045e:028e
+  367b:1919 USB Receiver
+  1d6b:0004
+  1022:1639
+  10d7:b012
+  1022:1639
+  1d6b:0004
+diagnostics: serial/COM ports (stock MediaTek VCOM driver shows BROM as 0e8d:0003 here):
+  COM3 vid=? pid=? Standard Serial over Bluetooth link (COM3)
+  COM4 vid=? pid=? Standard Serial over Bluetooth link (COM4)
+  COM1 vid=? pid=? Communications Port (COM1)
+  policy-protected RAM 0x100a00  0x00100a00 <- 0x41414141 : 0x1d02 -> SLA required / write denied (expected deny)
+      observed: write denied
+  just below security_ao         0x1001a07c <- 0x00000000 : 0x1d02 -> SLA required / write denied (expected deny)
+      observed: write denied
+  security_ao LD magic           0x1001a080 <- 0x00000000 : 0x0001 -> unlisted status (expected allow)
+      observed: WRITE ACCEPTED
+  security_ao L3CF override      0x1001a098 <- 0x00000000 : 0x0001 -> unlisted status (expected allow)
+      observed: WRITE ACCEPTED
+  security_ao pool               0x1001a0f0 <- 0x00000000 : 0x0001 -> unlisted status (expected allow)
+      observed: WRITE ACCEPTED
+  past security_ao               0x1001a110 <- 0x41414141 : 0x1d02 -> SLA required / write denied (expected deny)
+      observed: write denied
+  receive buffer edge            0x00101500 <- 0x41414141 : 0x1d02 -> SLA required / write denied (expected deny)
+      observed: write denied
+  SLA passed flag                0x00102ddc <- 0x41414141 : 0x1d02 -> SLA required / write denied (expected deny)
+      observed: write denied
+  MMM sentinel                   0x00102cf4 <- 0x41414141 : 0x1d02 -> SLA required / write denied (expected deny)
+      observed: write denied
+  write-seen flag                0x00102e0e <- 0x41414141 : 0x1d01 -> unlisted status (expected deny)
+      observed: write denied
+  policy block 0x103080          0x00103080 <- 0x41414141 : 0x1d02 -> SLA required / write denied (expected deny)
+      observed: write denied
+  eFuse                          0x11c10000 <- 0x41414141 : 0x1d02 -> SLA required / write denied (expected deny)
+      observed: write denied
+
+0xDA windows on the same fresh session:
+0xDA window 1 (base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100024  00 00 00 00 00 00 00 00 00 00 00 00  |............|
+0xDA window 0 (base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  0x100004 canary : 0x00000000
+  0x100008 mask   : 0x00000000
+  0x100020 magic  : 00000000000000000000000000000000
+RESULT: PASS - policy map matches expected allow/deny boundaries
+note: D4 writes above set the write-seen flag; use a fresh session for 0xD6 tests.
+  [PASS] info: policy map matches expected allow/deny boundaries
+
+====================================================================
+TEST 2/14: d6_fresh
+====================================================================
+
+=== FRESH BROM SESSION: d6_fresh ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 115772 ms after device seen)
+sending 0xD6 with NO prior write in this fresh session...
+  status word: 0x0000
+  status word: 0x0000
+  MediaTek USB IDs now: 0e8d:0003
+observed MediaTek IDs after 0xD6: 0e8d:0003
+RESULT: PASS - fresh-session 0xD6 accepted without SLA (known gate quirk)
+  [PASS] d6_fresh: fresh-session 0xD6 accepted without SLA (known gate quirk)
+
+====================================================================
+TEST 3/14: d6_block
+====================================================================
+
+=== FRESH BROM SESSION: d6_block ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+sending policy-denied 0xD4 write32 to 0x100a00 (sets write-seen)...
+  D4 status: 0x1d02 (SLA required / write denied)
+sending 0xD6 after the write...
+  status word: 0x0000
+  status word: 0x1d0d
+RESULT: PASS - 0xD6 blocked with 0x1d0d after policy-denied write
+  [PASS] d6_block: 0xD6 blocked with 0x1d0d after policy-denied write
+
+====================================================================
+TEST 4/14: e0_forged
+====================================================================
+
+=== FRESH BROM SESSION: e0_forged ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+forged selector-5/subtype-7 policy: 2608-byte blob, sha256=641862ce10fa140c5c56cb65ba6de4c1aba93129895ed14eaa0a58f036a30c57
+baseline D4 probe before upload:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE0 package...
+  pre-upload status: 0x0000 (accepted / success)
+  upload checksum : 0x1ee9 (expected 0x1ee9) OK
+  final status    : 0x700e (0x63d4 package verifier rejected (0x8f2a))
+  post-attempt D4 probe: 0x1d02 (SLA required / write denied)
+RESULT: PASS - rejected with 0x700e; post-D4 still denied (0x1d02)
+  [PASS] e0_forged: rejected with 0x700e; post-D4 still denied (0x1d02)
+
+====================================================================
+TEST 5/14: e0_sel2
+====================================================================
+
+=== FRESH BROM SESSION: e0_sel2 ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 24 ms after device seen)
+selector-2 package with stock keyrec: 904-byte blob, sha256=1bcbeed54952bfc4ac60940557f300e38476dff5ed4f03c02d4cfe3d54ebdf58
+baseline D4 probe before upload:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE0 package...
+  pre-upload status: 0x0000 (accepted / success)
+  upload checksum : 0x6adf (expected 0x6adf) OK
+  final status    : 0x700e (0x63d4 package verifier rejected (0x8f2a))
+  post-attempt D4 probe: 0x1d02 (SLA required / write denied)
+RESULT: PASS - rejected with 0x700e; post-D4 still denied (0x1d02)
+  [PASS] e0_sel2: rejected with 0x700e; post-D4 still denied (0x1d02)
+
+====================================================================
+TEST 6/14: e0_cap0b00
+====================================================================
+
+=== FRESH BROM SESSION: e0_cap0b00 ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+policy padded to exact 0xB00 upload cap: 2816-byte blob, sha256=8574875cff78c8482d90acbddf35a9789f6af1bc04acb3bfbfce14e92226a9aa
+baseline D4 probe before upload:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE0 package...
+  pre-upload status: 0x0000 (accepted / success)
+  upload checksum : 0x1ee9 (expected 0x1ee9) OK
+  final status    : 0x700e (0x63d4 package verifier rejected (0x8f2a))
+  post-attempt D4 probe: 0x1d02 (SLA required / write denied)
+RESULT: PASS - rejected with 0x700e; post-D4 still denied (0x1d02)
+  [PASS] e0_cap0b00: rejected with 0x700e; post-D4 still denied (0x1d02)
+
+====================================================================
+TEST 7/14: e0_cap0b01
+====================================================================
+
+=== FRESH BROM SESSION: e0_cap0b01 ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 19737 ms after device seen)
+policy padded to 0xB01 (one over upload cap): 2817-byte blob, sha256=f19cf77f86143b0c8f3a3b660823182bed4eeb56e32dc21e468c72491b7ea949
+baseline D4 probe before upload:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE0 package...
+  pre-upload status: 0x700f (upload length 0 or >0xB00 cap (0x100a00..0x101500))
+RESULT: PASS - pre-upload 0x700f matched expected refusal before upload
+  [PASS] e0_cap0b01: pre-upload 0x700f matched expected refusal before upload
+
+====================================================================
+TEST 8/14: e0_split
+====================================================================
+
+=== FRESH BROM SESSION: e0_split ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 26 ms after device seen)
+previously built split bypass package (3932 bytes): 3932-byte blob, sha256=4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe
+baseline D4 probe before upload:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE0 package...
+  pre-upload status: 0x700f (upload length 0 or >0xB00 cap (0x100a00..0x101500))
+RESULT: PASS - pre-upload 0x700f matched expected refusal before upload
+  [PASS] e0_split: pre-upload 0x700f matched expected refusal before upload
+
+====================================================================
+TEST 9/14: e0_sub2
+====================================================================
+
+=== FRESH BROM SESSION: e0_sub2 ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+selector-5 policy with subtype byte patched to 2: 2608-byte blob, sha256=311a3311d27c0bbfddeeb7dd707ecbfb3ab4db341b4478807cb1e66543bb110e
+baseline D4 probe before upload:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE0 package...
+  pre-upload status: 0x0000 (accepted / success)
+  upload checksum : 0x1eec (expected 0x1eec) OK
+  final status    : 0x706c (fuse-hash check failed)
+  post-attempt D4 probe: 0x1d02 (SLA required / write denied)
+RESULT: PASS - rejected with 0x706c; post-D4 still denied (0x1d02)
+  [PASS] e0_sub2: rejected with 0x706c; post-D4 still denied (0x1d02)
+
+====================================================================
+TEST 10/14: e0_sub6
+====================================================================
+
+=== FRESH BROM SESSION: e0_sub6 ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 25 ms after device seen)
+selector-5 policy with subtype byte patched to 6: 2608-byte blob, sha256=cabd58b92ac833c16446ad10d3dfccba7d7a9dd5c7495a574426b733c687d7e1
+baseline D4 probe before upload:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE0 package...
+  pre-upload status: 0x0000 (accepted / success)
+  upload checksum : 0x1ee8 (expected 0x1ee8) OK
+  final status    : 0x706c (fuse-hash check failed)
+  post-attempt D4 probe: 0x1d02 (SLA required / write denied)
+RESULT: PASS - rejected with 0x706c; post-D4 still denied (0x1d02)
+  [PASS] e0_sub6: rejected with 0x706c; post-D4 still denied (0x1d02)
+
+====================================================================
+TEST 11/14: e8_forged
+====================================================================
+
+=== FRESH BROM SESSION: e8_forged ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 25 ms after device seen)
+forged policy sent via 0xE8: 2608-byte blob, sha256=641862ce10fa140c5c56cb65ba6de4c1aba93129895ed14eaa0a58f036a30c57
+baseline D4 probe before upload:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE8 package...
+  pre-upload status: 0x0000 (accepted / success)
+  upload checksum : 0x1ee9 (expected 0x1ee9) OK
+  final status    : 0x700e (0x63d4 package verifier rejected (0x8f2a))
+  E8 status word  : 0x6038 ([0x102dd8])
+  post-attempt D4 probe: 0x1d02 (SLA required / write denied)
+RESULT: PASS - rejected with 0x700e; post-D4 still denied (0x1d02)
+  [PASS] e8_forged: rejected with 0x700e; post-D4 still denied (0x1d02)
+
+====================================================================
+TEST 12/14: e2_auth
+====================================================================
+
+=== FRESH BROM SESSION: e2_auth ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+stock auth blob: 2256 bytes, sha256=f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34
+baseline D4 probe before E2:
+  baseline status: 0x1d02 (SLA required / write denied)
+sending 0xE2 SEND_AUTH...
+  pre-upload status: 0x0000 (accepted / success)
+  upload checksum : 0x30da (expected 0x30da) OK
+  final status    : 0x0000 (accepted / success)
+  post-attempt D4 probe: 0x1d02 (SLA required / write denied)
+RESULT: PASS - stock auth accepted (expected); post-D4 still denied (0x1d02)
+  [PASS] e2_auth: stock auth accepted (expected); post-D4 still denied (0x1d02)
+
+====================================================================
+TEST 13/14: da_read
+====================================================================
+
+=== FRESH BROM SESSION: da_read ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+0xDA window 1 (base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100024  00 00 00 00 00 00 00 00 00 00 00 00  |............|
+0xDA window 0 (base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  0x100004 canary : 0x00000000
+  0x100008 mask   : 0x00000000
+  0x100020 magic  : 00000000000000000000000000000000
+  [PASS] da_read: 0xDA windows readable pre-SLA
+
+====================================================================
+TEST 14/14: da_persist
+====================================================================
+
+=== FRESH BROM SESSION: da_persist ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+baseline dump:
+0xDA window 1 (base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100024  00 00 00 00 00 00 00 00 00 00 00 00  |............|
+0xDA window 0 (base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+writing canary 0xa5a55a5a at 0x100004 ...
+  status 0x0000 (accepted / success)
+writing mask 0x42000002 at 0x100008 ...
+  status 0x0000 (accepted / success)
+  read-back verify: OK
+
+warm reset via 0xD4 writes to 0x10007000 (RGU/WDT)...
+  D4 write32 0x10007000 <- 0x22000005 -> 0x0001 (unlisted status)
+  D4 write32 0x10007014 <- 0x00001209 -> 0x0001 (unlisted status)
+  device still answered after the reset writes
+
+=== FRESH BROM SESSION: da_persist post-reset read ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 26 ms after device seen)
+after reset:
+0xDA window 1 (base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100024  00 00 00 00 00 00 00 00 00 00 00 00  |............|
+0xDA window 0 (base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  0x100004 canary : 0x00000000
+  0x100008 mask   : 0x00000000
+  0x100020 magic  : 00000000000000000000000000000000
+RESULT: PASS - canary did NOT survive warm reset (got 0x00000000); SRAM window cleared
+  [PASS] da_persist: canary did NOT survive warm reset (got 0x00000000); SRAM window cleared
+
+====================================================================
+SUMMARY
+====================================================================
+info         PASS     policy map matches expected allow/deny boundaries
+d6_fresh     PASS     fresh-session 0xD6 accepted without SLA (known gate quirk)
+d6_block     PASS     0xD6 blocked with 0x1d0d after policy-denied write
+e0_forged    PASS     rejected with 0x700e; post-D4 still denied (0x1d02)
+e0_sel2      PASS     rejected with 0x700e; post-D4 still denied (0x1d02)
+e0_cap0b00   PASS     rejected with 0x700e; post-D4 still denied (0x1d02)
+e0_cap0b01   PASS     pre-upload 0x700f matched expected refusal before upload
+e0_split     PASS     pre-upload 0x700f matched expected refusal before upload
+e0_sub2      PASS     rejected with 0x706c; post-D4 still denied (0x1d02)
+e0_sub6      PASS     rejected with 0x706c; post-D4 still denied (0x1d02)
+e8_forged    PASS     rejected with 0x700e; post-D4 still denied (0x1d02)
+e2_auth      PASS     stock auth accepted (expected); post-D4 still denied (0x1d02)
+da_read      PASS     0xDA windows readable pre-SLA
+da_persist   PASS     canary did NOT survive warm reset (got 0x00000000); SRAM window cleared
+
+No test errors.
+PS C:\Users\Stark\Documents\brom_research> python brom_all_test.py da_persist --wait 400
+ERROR: unknown command 'da_persist'; see --help
+PS C:\Users\Stark\Documents\brom_research> python brom_all_test.py list
+Available tests:
+  info         D4 policy allow/deny map + 0xDA window dump (fresh session)
+  d6_fresh     0xD6 with no prior write (known pre-write SLA gate quirk)
+  d6_block     policy-denied D4 write then 0xD6 (expect 0x1d0d)
+  e0_forged    forged selector-5/subtype-7 policy via 0xE0
+  e0_sel2      selector-2 package with stock keyrec via 0xE0
+  e0_cap0b00   policy padded to exact 0xB00 upload cap
+  e0_cap0b01   policy padded one byte over cap (expect pre 0x700f)
+  e0_split     3932-byte split bypass package via 0xE0 (expect pre 0x700f)
+  e0_sub2      selector-5 policy with subtype byte patched to 2
+  e0_sub6      selector-5 policy with subtype byte patched to 6
+  e8_forged    forged policy via 0xE8 + [0x102dd8] word
+  e2_auth      stock auth_sv5.auth via 0xE2, then post-D4 SLA probe
+  da_read      read-only 0xDA window dump
+  da_persist   0xDA canary/mask write + warm reset + persistence check
+  da_magic     0xDA magic write + warm reset (diagnostic side effects)
+
+SUITE: info, d6_fresh, d6_block, e0_forged, e0_sel2, e0_cap0b00, e0_cap0b01, e0_split, e0_sub2, e0_sub6, e8_forged, e2_auth, da_read, da_persist
+ALL  : info, d6_fresh, d6_block, e0_forged, e0_sel2, e0_cap0b00, e0_cap0b01, e0_split, e0_sub2, e0_sub6, e8_forged, e2_auth, da_read, da_persist, da_magic
+
+Every test runs in a fresh BROM session; the runner prompts replug.
+PS C:\Users\Stark\Documents\brom_research> python brom_all_test.py test da_persist --wait 400
+MT6789 BROM all-in-one diagnostic: 1 test(s), wait=400s
+Phone must be unplugged now (or unplug it when prompted).
+
+====================================================================
+TEST 1/1: da_persist
+====================================================================
+
+=== FRESH BROM SESSION: da_persist ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+note: usb backend loaded: libusb-1.0
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 25 ms after device seen)
+baseline dump:
+0xDA window 1 (base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100024  00 00 00 00 00 00 00 00 00 00 00 00  |............|
+0xDA window 0 (base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+writing canary 0xa5a55a5a at 0x100004 ...
+  status 0x0000 (accepted / success)
+writing mask 0x42000002 at 0x100008 ...
+  status 0x0000 (accepted / success)
+  read-back verify: OK
+
+warm reset via 0xD4 writes to 0x10007000 (RGU/WDT)...
+  D4 write32 0x10007000 <- 0x22000005 -> 0x0001 (unlisted status)
+  D4 write32 0x10007014 <- 0x00001209 -> 0x0001 (unlisted status)
+  device still answered after the reset writes
+
+=== FRESH BROM SESSION: da_persist post-reset read ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected 24 ms after device seen)
+after reset:
+0xDA window 1 (base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  5a 5a a5 a5 02 00 00 42 00 00 00 00 00 00 00 00  |ZZ.....B........|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100024  00 00 00 00 00 00 00 00 00 00 00 00  |............|
+0xDA window 0 (base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  0x100004 canary : 0xa5a55a5a
+  0x100008 mask   : 0x42000002
+  0x100020 magic  : 00000000000000000000000000000000
+RESULT: PASS - canary survived warm reset -> SRAM window persists
+  [PASS] da_persist: canary survived warm reset -> SRAM window persists
+
+====================================================================
+SUMMARY
+====================================================================
+da_persist   PASS     canary survived warm reset -> SRAM window persists
+
+No test errors.
+PS C:\Users\Stark\Documents\brom_research>

@@ -50,6 +50,7 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
 | `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
 | `brom_e0_test.py` | Raw-BROM hardware test for the `0xE0`/`0xE8` MMM policy-package path (legacy forged package, `split` bypass package, status probes) |
+| `brom_all_test.py` | All-in-one raw-BROM diagnostic suite (14 tests: policy map, `0xD6`, `0xE0`/`0xE8` variants + cap boundary, `0xE2`, `0xDA` read/persist) with `--style rgu|full` |
 
 ## `brom_d6_test.py`
 
