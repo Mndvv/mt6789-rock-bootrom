@@ -1,0 +1,13 @@
+=== full 0xfe-byte RSA match (b40=0x81, root34=0) ===
+tail=00010203... r63d4=0x700e 5b54=0x1 match=True out[:8]=d51fbb1decebcdca
+tail=11111111... r63d4=0x700e 5b54=0x1 match=True out[:8]=3b8b2cceab7b0db8
+tail=030a1118... r63d4=0x700e 5b54=0x1 match=True out[:8]=7d5b44397e691f46
+=== variant traces ===
+b40=0x81 root34=0                      r63d4=0x700e 5b54=0x1 trace=5f42>5bc2>8f2a>859a>82c6>9328>93f6>93ec>850c
+b40=0x80 root34=0                      r63d4=0x700e 5b54=0x1 trace=5f42>5bc2>8f2a>859a>82c6>9328>93f6>93ec>850c
+b40=0x01 root34=0                      r63d4=0x706c 5b54=0x1 trace=5f42
+root34 bit25 only (0x02000000)         r63d4=0x700e 5b54=0x1 trace=5f42>5bc2>8f2a>859a>82c6>9328>93f6>93ec>850c
+root34 top=0xc bit25=0 (0xc0000000)    r63d4=0x700e 5b54=0x1 trace=5f42>5bc2>8f2a>859a>82c6>9328>93f6>93ec>850c
+root34 top=0xc bit25=1 (0xc2000000)    r63d4=0x700e 5b54=0x1 trace=5f42>5bc2>8f2a>859a>82c6>9328>93f6>93ec>84be>b2cc
+sel=1                                  r63d4=0x7014 5b54=0x1 trace=
+sel=3                                  r63d4=0x7014 5b54=0x1 trace=

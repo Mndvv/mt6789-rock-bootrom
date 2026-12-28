@@ -413,6 +413,24 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
   `0x9d28`/`0x98a8` before knowing whether it is a plain RSA verify (private
   key needed) or has a flaw. No phone test pending until a candidate tail is
   produced.
+- **Closed 2026-12-29 [EMU][STATIC] (09 section 14):** the real ARM bignum
+  (`0xa1f4`/`0x9f20`) is a textbook RSA-2048 verify: emulated `0x106aac[0:0xfe]`
+  equals `to_msb_bytes(pow(from_msb(tail), 0x10001, N))[2:]` byte-for-byte for
+  three tails (slot modulus at `0x14b80+0x10c`, 128 LE 16-bit limbs MSB-first).
+  `0x82c6` only compares `0x106aac[0:0x20]` against `SHA-256(blob[0:0x288])`
+  (`0x850c`), then `0x5f20` checks the 16-byte E1 token; there is no padding
+  gate, but passing still needs an RSA 65537-th root under the universal ROM
+  key A0 (all six real ROM slots 2048-bit, pairwise GCD/small-factor/MR clean,
+  no private key in mtkclient/web) or a SHA-256 preimage. Root34 top-nibble
+  `0xc` + bit25=1 only routes to the standard PSS verifier `0xb2cc`
+  (`0x84be>b2cc`); selectors 1/3 are rejected at `0x10750` with `0x7014`.
+  The related selector-5 `0x61bc` branch (`block4[0x30]` bit7 →
+  `0x5bc2`/`0x6020` ROM-slot keyrec compare) removes the fuse pin and the
+  0x52c trailing-node cap (2608-byte package fits `0xB00`) but then verifies
+  sig1 under the same ROM key A0 (`0x8768>0x8658`, `0x700e`). Lead closed;
+  no hardware test needed. Artifacts:
+  `research/scripts/bootrom/verification/sel2_romkey_audit.py`,
+  `e0_61bc_block30_audit.py` and their `2026-12-29.out` files.
 
 ### L16. E3 challenge-nonce sampling / replay — SAMPLED (6/6 fresh, no repeat)
 

@@ -821,3 +821,53 @@ a PSS-SHA256 signature under keyblock1 over the whole main `auth[0:0x7d0]`;
 Full DA1-upload surface audit (all commands, receive/jump sinks, gate writers,
 vendor MMM containers in firmware, log-buffer bounds, `0xDB`/`0xFA`
 fuse-disabled backdoors) is `04` L17: no pre-SLA path to DA1 or to the SLA gate.
+
+## 14. ROM-key-slot RSA closure and selector-gate checks (2026-12-29) [EMU][STATIC]
+
+**Verdict:** the E0 selector-2 ROM-key-slot path (`04` L18) is a textbook
+RSA-2048 verification under the universal MediaTek ROM key A0. No bignum flaw,
+weak key, padding shortcut, or parser-confusion route remains; lead closed.
+
+- **Exact math (real ARM bignum `0xa1f4`/`0x9f20`/`0x9644` in Unicorn,
+  `sel2_romkey_audit.py`):** slot `0x14b80` modulus `N` = 128 16-bit
+  little-endian limbs stored MSB-first from `slot+0x10c`; exponent `0x10001`;
+  `y = pow(from_msb(tail), 0x10001, N)`; output copied to `0x106aac` is
+  `to_msb_bytes(y)[2:0x100]` (0xfe bytes, top 2 bytes skipped). The emulated
+  0xfe output matched the standard formula for three independent tails.
+- **Gate:** `0x82c6` compares only `0x106aac[0:0x20]` with
+  `SHA-256(blob[0:0x288])` (root+block4 main; the hash captured at `0x850c`
+  equals `sha256(main)`), then `0x63d4` post-check `0x5f20` compares the 16-byte
+  block4+0x30 token with the E1 constant. No PKCS#1 v1.5/PSS padding check,
+  but passing needs either a 65537-th root mod N for a 256-bit-constrained
+  prefix or a SHA-256 preimage (generic meet-in-the-middle ~2^128); infeasible.
+- **Keys:** all six real ROM slots (A0-A3 at `0x14b80..`, B0-B1 at `0x153b0..`)
+  are 2048-bit; pairwise GCD, trial division to 1e6, and Miller-Rabin are
+  clean; no private key in mtkclient `sla_keys.py` (162 ints) or web grep.
+- **Root[0x34] bit25 variant:** only with top nibble `0xc`; routes `0x82c6` to
+  the standard PSS verifier `0xb2cc` using descriptor/hash from
+  `0x8258(idx)`/`0x8204(idx)` (emulation: `root34=0xc2000000` trace
+  `...>9328>93f6>93ec>84be>b2cc`, final `0x700e`; `0xc0000000` stays at
+  `0x850c`). No weaker check.
+- **Selector gate:** `0x10750` accepts only (MMM\x01, size `0x250`, root
+  selector 2) or (MMM\x02, size `0x34`, root selector 5). Selectors 1/3 return
+  `0x7014` at `0x63d4` before `0x5f42`/`0x8f2a` (emulation); this closes the
+  selector-1 hash-only branch (previous `09` table H).
+- **Table-B `0x5bd8` path:** `0x6d22` is reached from `0x6cfe` when fuse bit18
+  (`0x804e` = bit18 of `0x11c10060` = 0 on this unit) is clear; it would pick
+  ROM slot B0 (`0x153b0`). The caller chain is boot/E5 finalize code
+  (`0x11a9e` <- `0xe89c`, `0x117bc` <- `0x11ac2`), not a host BROM command;
+  even if reached, `0x8f2a` selector 2 uses the same plain RSA gate under the
+  public key B0.
+- **`0x61bc` branch:** selector-5 `0x6176` checks keyrec1 against ROM slot A0
+  via `0x5bc2`/`0x6020` when `block4[0x30]` bit7 is set (fuse bit17 `0x8044`=0;
+  emulation trace `61e6>6176>61b0>61bc>5bc2>6020>8768>8658`, final `0x700e`).
+  This removes the eFuse hash pin and the 0x52c trailing-node clone that
+  forced the 3932-byte layout: the 2608-byte 3-entry package fits `0xB00`. But
+  `0x8768`/`0x8658` then verifies sig1 under the same keyrec1 = ROM key A0,
+  which cannot be signed. With top-nibble-`0xc` key idx 0/1 (`0x157e8`) the
+  slot-format `[4]==0x80` validation conflicts with `0x6020`'s `[4]==0x100`
+  requirement, so no parser-confusion shortcut. Lead closed.
+- **Artifacts:** `research/scripts/bootrom/verification/sel2_romkey_audit.py`,
+  `e0_61bc_block30_audit.py`; outputs
+  `research/outputs/verification/sel2_romkey_audit_2026-12-29.out`,
+  `e0_61bc_block30_audit_2026-12-29.out`.
