@@ -651,3 +651,84 @@ upload cap ends exactly at its start (`0x101500`).
   or supplies a second stock keyrec.
 - Log-buffer staging/footprint extension: ASCII-only and capped by `0xB00`.
 - No hardware-viable BROM SLA bypass was found in this pass.
+
+## 12. Keyrec free region, subtype-5/7 placement cap, and selector-2 closure (2026-12-28) [EMU][STATIC]
+
+**Purpose:** after the split package hit the `0xB00` upload cap, enumerate every
+remaining placement of the fused stock keyrec in a `<= 0xB00` package and close
+the selector-2 (`block4` size `0x250`) MMM path.
+
+**Keyrec parser free region [EMU].** In `e0_sigchain_audit.build_split_pkg`,
+patching the keyrec free region to `0xaa` at `keyrec[0x10:0x30]`,
+`keyrec[0x20:0x40]` and `keyrec[0x80:0xa0]` still passes the verification
+chain (`r63d4=0x00000000`, `0x5b54=0x0`, sentinel `0x66556655`). Patching
+`keyrec[0x100:0x120]` fails because it crosses the modulus at `+0x10c`
+(`0x700e`). Thus only keyrec bytes `[+0x10, +0x10c)` are ignored by RSA
+verification; the header `[+0x0, +0x10)` and modulus `[+0x10c, +0x20c)` are
+not. This allows the node version field to sit in keyrec3 free bytes, but it
+does not allow the stock keyrec to be split or relocated.
+
+**Subtype-5/7 `<= 0xB00` placement audit [STATIC].**
+`research/scripts/bootrom/verification/layout_audit_subtype57.py` scans every
+entry offset `E` in `0x70..0x6d4` with the stock keyrec at `S=E+0x10` in both
+subtype layouts (subtype 5 node A `0x348`, node C `0x13c`; subtype 7 node A
+`0x350`, node C `0x144`) and checks the whole stock-keyrec window against the
+fixed signature/hash/token/keyrec-header bytes and the version window at
+`E+0x428`. Both subtypes produce exactly one geometric fit:
+
+```
+subtype 5: S=0x28c E=0x27c mods={'K2m': 256} version=['ver1'] v0=0x6a4
+subtype 7: S=0x28c E=0x27c mods={'K2m': 256} version=['ver1'] v0=0x6a4
+```
+
+- `S=0x28c` is exactly fixed keyrec2 (`B+0x21c`), which verifies sig2 over
+  node A (`{fp, 0x250}`). With the stock keyrec in that slot sig2 needs the
+  vendor private key.
+- `E=0x27c` is not on the TLV walk (`0x70 -> 0x59c -> 0x8e4` for subtype 5,
+  `0x8ec` for subtype 7; tail `0xa20`/`0xa30`), and its 16-byte entry header
+  would overlap keyrec1 modulus bytes `0x27c..0x28c`.
+- The version window at `0x6a4` lies in the keyrec3 free region
+  (`0x5bc..0x6b8`), so `01 00 00 00` is accepted; this applies only to the
+  already-closed candidate.
+- Every other placement collides with fixed signature, hash, token, or keyrec
+  header bytes.
+- `0x61e6` accepts only subtype 5 (`cmp #5` at `0x6202`) or subtype 7
+  (`cmp #7` at `0x6206`), returning `0x6035` otherwise, so subtypes 2 and 6
+  are unreachable through `0x63d4`.
+
+No package of `<= 0xB00` bytes survives the verifier chain.
+
+**Selector-2 path closure [STATIC][EMU].** `0x10750` checks `SCTL` at
+`[r1+8]` and `CERT` at `[r1+0xc]`: if the magic top byte is `2`, length must
+be `0x34` and `root[0x1b]==5`; otherwise length must be `0x250` and
+`root[0x1b]==2`. `research/scripts/bootrom/verification/selector2_path_audit.py`
+builds a 904-byte selector-2 package (`root[0x1b]=2`, block4 `MMM\x01` size
+`0x250`, token at `+0x30`, flags `+0x40=1`, stock keyrec at `block4+0x44`,
+hash pin at `0x288`). The Unicorn trace shows:
+
+- `0x8f26` initializes the wrapper `{0x100a00, 1, 0, 0}` at `0x63d4 sp+0xc`;
+  `0x5f42` writes `0x100a7c` (`block4+0x44`, stock keyrec) into
+  `wrapper+0xc`.
+- `0x5cb8(0x100a7c)` passes the two fuse-hash compares (`0x5c72`, `0x5c98`).
+- `0x8f2a` selector-2 branch (`0x9020`) copies `wrapper+0xc` into `desc[0]`;
+  `0x82c6` enters the signature path (`desc+0x44 bit0` set at `0x9038`) with
+  hardware hash index 0 and key index 2.
+- PSS verification fails at the `0x8516` hash compare: `r63d4=0x700e`,
+  `0x5b54=1`, sentinel `0x55665566`, policy wiped.
+
+Selector-2 with a `0x250` block4 therefore pins the stock keyrec through
+`wrapper+0xc` and requires a valid PSS signature under that vendor key.
+
+**RSA-A helper note [EMU].** `0x9328` and `0x93f6` key init/exponent helpers
+return 0 in the emulator, but PSS in the subtype verifiers fixes
+`emBits=0x800` (`0x84e6`/`0x8658`, `lsls #6`) with a 0x100-byte signature and
+modulus; no shortcut found.
+
+**Closed paths from this pass:**
+
+- Keyrec free-region bytes cannot host the stock keyrec header/modulus or
+  bypass RSA verification.
+- No `<= 0xB00` subtype-5/7 placement avoids the stock-key sig2 requirement.
+- Selector-2 requires a stock-key PSS signature.
+- No hardware-viable BROM SLA bypass; no new hardware test is needed. Nothing
+  was flashed; the split package remains an emulation-only result.

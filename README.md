@@ -34,7 +34,8 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
   emulation. The 3932-byte package exceeds the `0xE0` upload cap (`0x101500 - 0x100a00 = 0xB00`,
   2816 bytes) and the device rejected it with `0x700f` before upload; SLA stayed enforced
   (`0xD4` -> `0x1d02`). See `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`
-  sections 10–11 and `research/scripts/bootrom/verification/e0_sigchain_audit.py`.
+  sections 10–12 and `research/scripts/bootrom/verification/e0_sigchain_audit.py`,
+  `layout_audit_subtype57.py`, `selector2_path_audit.py`.
 - **Older primitives remain closed:** register access `0xDA`, `0xE0` overwrite, `0xE5` TLV
   parser, `security_ao` window, override word and fuse bits are patched or grant nothing
   pre-SLA in emulation; MT6789 shares basecode with MT6855 with no weaker sibling.

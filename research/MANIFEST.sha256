@@ -1,4 +1,4 @@
-d64c1cdabaa28cdab5239b5d1d273f12b9436c694399ad65df78950bc8536077  ./README.md
+df993ba28e5fa685018c37bfa775ad3bc6868072498822c72769655ba3b56357  ./README.md
 197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99  ./derived/brom_da1_up.bin
 637bde69069b90c123a3378797a4e8b6aa019733d5f99a5e1a0e9be12023db27  ./derived/brom_sla_sig.bin
 f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/cap_auth.bin
@@ -583,6 +583,7 @@ b9a0c4c98fb1a43eaaa8124eca2f4f67c8b3ec12147e9a1ede7fa0a695520ccb  ./scripts/boot
 79aa30ceb11ed93f035af240ace7b40e3a97c778430f959e1e389c413e9ab1ba  ./scripts/bootrom/verification/e0_path_audit.py
 da9eab6cd6d38191274eef2142afa92eb13c9610c5fd5229f8994f7d26017268  ./scripts/bootrom/verification/e0_reverify.py
 5a067d6ff238d1ca45a2dc2ede0d433efdc5192ed26a76c2cae48caf01a45b9c  ./scripts/bootrom/verification/e0_sigchain_audit.py
+f5d98b396c1535e4cce52a385982fa34353187ac97c0306cc88cba240bbad10d  ./scripts/bootrom/verification/layout_audit_subtype57.py
 bbaa74caa20db2c307d07b51210bd67c8bd9baeb7766247150173bacb41e2380  ./scripts/bootrom/verification/legacy/build_policy.py
 01aa7026626c42a0da3379484d828d4a27823a3663a7d582e9b408c72f01293e  ./scripts/bootrom/verification/legacy/emu.py
 dfaeb2a2fc0cbeb2cc1f833ff2a3c96a66ca00192511d6d553a7a7252cf30c53  ./scripts/bootrom/verification/legacy/emu10.py
@@ -608,6 +609,7 @@ d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691  ./scripts/boot
 83d74d9576c77f68dff1c3147009cbedbefe8f03aa3297798c973a9ea8775019  ./scripts/bootrom/verification/prior-run/e0h.txt
 710b2fae3b2e699b1d2d078ff312a634d09d644bf6dd0312fd265519bf7cbb52  ./scripts/bootrom/verification/prior-run/e0parse.txt
 fecc0a589e12c38a15efa46900c9e0925d7a7f2469659f7e10c4fad7f8fe4789  ./scripts/bootrom/verification/prior-run/policy.out
+3740e0dafa3aed6b00b56788f1331183e4d837be1eb0f289cfd0f00dbb155678  ./scripts/bootrom/verification/selector2_path_audit.py
 647e3c6bd32433a5efb23635152c92c62e1a72c780eac66cc5d53fb6bb214d8a  ./scripts/capture/parse_brom.py
 785a36dd14b192a4722f7ba8ffc03240242320ce5681566fb0d83df212ac88c3  ./scripts/capture/parse_pcap.py
 729ac6def780047132256da0fb3da3c5566a78711a806b2079987ee7800d2b4c  ./scripts/capture/parse_pre.py
