@@ -341,6 +341,54 @@ Follow-up to the reframing: any route that loads/executes DA1 (or sets the
   selector-2/E5/chunk verifier fuzz (now emulable) and the below-BROM layers
   (production preloader: no USBDL).
 
+### L18. NEW LEAD (2026-12-28, [STATIC][EMU]): E0 selector-2 "ROM key slot" path (`block4+0x40=0x81` + `0x157e8`)
+
+An unresearched branch of the E0 selector-2 path can set `state+0x14` bit 0
+(= `0x5b54()==0`, SLA not required) **before** verification. If the verifier
+can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
+
+- **Trigger:** selector-2 package (`root[0x1b]=2`, TLV id 4 `MMM\x01`
+  size `0x250`), `block4+0x40 = 0x81` (bit7 keyblock flag + bit0 override),
+  `root[0x34]` top nibble != `0xc` (and bit25 clear: `0x00000000`).
+- **0x5f42 bit7 branch:** `0x8044` (fuse bit17) = 0 → keyptr = `0x5bc2()` =
+  `0x14b80 + ([0x11c10130] & 3) * 0x20c`; on this unit `[0x11c10130]=0x8440`
+  → index 0 → **ROM slot 0 at `0x14b80`** (emulation default index 0 too).
+  `0x5bd8()` (`0x153b0 + bit7(0x11c10130)*0x20c`, bit7=0 → `0x153b0`) is the
+  second table; both are byte-identical in all modern MTK BROMs
+  (mt6739/6761/6765/6768/6771/6781/*6789*/6853/6855/6877/6893/6895) — a
+  universal MTK ROM key set (8 × 0x20c-byte records).
+- **Descriptor `0x157e8`:** with top nibble != `0xc`, `0x8f2a` selector-2
+  uses `0x8254` = `0x157e8` (software key/bignum family, not the hardware
+  RSA `0x15800/0x15814`). `0x82c6` calls `0x9328` (validate): ROM slot has
+  `[4]=0x80` limbs, top index `u16[+0xa]=0x7f`, modulus at `+0x10c`
+  (2048-bit), exp at `+0xc` (`0x10001`), type 2 → **passes**.
+  Then `0x93f6` → `0xa1f4` (ARM bignum, input = tail `0x100` bytes,
+  output copied to `0x106aac`), `0x93ec` (returns 0).
+- **Final gate:** `0x82c6` (`root34` bit25 clear) does
+  `memcmp(0x106aac, sha256(main), 0x20)` at `0x850c`; then `0x63d4` post-check
+  `0x5f20(tlv4+0x30)` compares 16 bytes with `[0x1033d4]` (the E1 16-byte
+  token, available pre-SLA via command `0xE1`).
+- **Emulation (`sel2_romkey_audit.py`, `f60=0x800a`):**
+  `b40=0x81` → trace `5f42>5bc2>8f2a>859a>82c6>9328>93f6>93ec`, then
+  `0x700e`; `b40=0x80` (no override) same trace; `b40=0x1`/`0x0` → `0x706c`
+  (hash-pin path, as before). No crashes/writes outside the state block.
+- **Why this is a lead:** `state+0x14 = 0x81` is written before verify and is
+  NOT wiped on a *successful* verify; success needs the tail such that the
+  ROM bignum output prefix equals `sha256(main)`.
+- **Open (researched only in emulation):** exact transform of `0xa1f4`
+  (`0x9f20`/`0xa124`) — simple `pow(tail, 0x10001, N)` did not match under
+  obvious limb/endian orders, so either the software bignum has a quirk/flaw
+  or a different limb encoding; the ROM slot private key is not in mtkclient
+  `sla_keys.py` (162 ints checked) nor found by grep.app, and no weak factor
+  was found (gcd/Fermat). Next: reverse `0xa1f4` fully, and if it is a plain
+  RSA verify, look for the ROM slot private key or a bignum flaw. Hardware
+  probe ready: craft the `b40=0x81`/`root34=0` selector-2 package with
+  `tlv4+0x30` = E1 token and expect verifier error `0x700e` (vs `0x706c`)
+  to confirm the ROM-slot path is reached on silicon; post-D4 stays
+  `0x1d02` until a valid tail is supplied.
+  Artifacts: `research/scripts/bootrom/verification/sel2_romkey_audit.py`,
+  `research/outputs/verification/sel2_romkey_audit_2026-12-28.out`.
+
 ### L16. E3 challenge-nonce sampling / replay — SAMPLED (6/6 fresh, no repeat)
 
 - **Why:** SLA signs only the 16-byte challenge (`09` section 3.3, `04` L12).

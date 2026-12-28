@@ -144,6 +144,16 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
   (`e0_subparser_fuzz.py`, 527 cases): only the known `size=0` hang at
   `0x121c0`; no OOB writes, no new accepted package (`04` L15, `09` 13).
 - Static audit of `0xb2cc` / `0x8658` (the only remaining BROM SLA surface).
+- **NEW LEAD (2026-12-28, `04` L18): E0 selector-2 ROM-key-slot path.** With
+  `block4+0x40=0x81` (bit7 ROM key + bit0 SLA override) and `root[0x34]` top
+  nibble != 0xc, `0x5f42` uses `0x5bc2()` → ROM slot `0x14b80+idx*0x20c`
+  (universal MTK ROM key tables, identical in all modern BROM dumps) and
+  `0x8f2a` uses software key descriptor `0x157e8` (bignum at `0xa1f4`).
+  `state+0x14=0x81` is set before verify; a passing verify leaves `0x5b54()==0`
+  (SLA not required → D7/D5 allowed). `0x9328` validate passes on the ROM slot;
+  final gate is `memcmp(bignum_out, sha256(main), 0x20)` plus post-check
+  `0x5f20` vs E1 token `[0x1033d4]`. Open: reverse `0xa1f4` and find whether the
+  ROM slot key has a known/weak private half; hardware probe script ready.
 - Reframed "DA1 without SLA" audit (2026-12-28, `04` L17): full command map,
   receive/jump sinks (`0xF3CE`/`0xE2EE`), SLA-gate state writers, firmware MMM
   containers, log-ring bounds and the `0xDB`/`0xFA` fuse-disabled backdoors are
