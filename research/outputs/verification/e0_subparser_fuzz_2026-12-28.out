@@ -1,0 +1,21 @@
+... 50 cases, 0 anomalies
+... 100 cases, 0 anomalies
+ANOM entry70-size=0x0                 len=3932 r63d4=0x800e err=INCOMPLETE pc=0x121c0 5b54=None hits=[]
+ANOM entry59c-size=0x0                len=3932 r63d4=0x800e err=INCOMPLETE pc=0x121c0 5b54=None hits=[]
+... 150 cases, 2 anomalies
+ANOM entry8ec-size=0x0                len=3932 r63d4=0x800e err=INCOMPLETE pc=0x121c0 5b54=None hits=[]
+ANOM entrya30-size=0x0                len=3932 r63d4=0x800e err=INCOMPLETE pc=0x121c0 5b54=None hits=[]
+... 200 cases, 4 anomalies
+... 250 cases, 4 anomalies
+... 300 cases, 4 anomalies
+ANOM flip-80@a36                      len=3932 r63d4=0x0 err=None 5b54=0 hits=[]
+... 350 cases, 5 anomalies
+... 400 cases, 5 anomalies
+... 450 cases, 5 anomalies
+... 500 cases, 5 anomalies
+DONE cases=527 anomalies=5
+   entry70-size=0x0
+   entry59c-size=0x0
+   entry8ec-size=0x0
+   entrya30-size=0x0
+   flip-80@a36

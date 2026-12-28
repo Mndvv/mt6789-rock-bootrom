@@ -122,5 +122,6 @@ Additive: full verification-chain documentation is in
 | `scripts/bootrom/verification/layout_audit_subtype57.py` | Subtype-5/7 `<= 0xB00` stock-keyrec placement audit (one geometric fit: `S=0x28c` = fixed keyrec2) |
 | `scripts/bootrom/verification/selector2_path_audit.py` | Selector-2 (`block4` `0x250`) path audit (stock keyrec pinned via `wrapper+0xc`; PSS rejected `0x700e`) |
 | `derived/e0_split_policy.bin` | 3932-byte split type-1 package (sha256 `4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`), same blob embedded in `brom_e0_test.py split` |
+| `scripts/bootrom/verification/e0_subparser_fuzz.py` | 2026-12-28 pre-SLA E0/E8 sub-parser mutation campaign (527 cases, ranged write-watch); output `outputs/verification/e0_subparser_fuzz_2026-12-28.out` |
 
 All of the above (except `__pycache__`) are included in `MANIFEST.sha256`.

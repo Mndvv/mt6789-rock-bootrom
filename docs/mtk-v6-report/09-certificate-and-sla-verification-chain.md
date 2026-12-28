@@ -800,3 +800,10 @@ bits 1/2/6 set; alt-hash bit7=0, bit13/14/15/17=0), `0x11c10120=0x1000`
 Remaining BROM surface: the pre-SLA E0/E8 sub-parser fuzz
 (`0x12168`/`0x61e6`/`0x5c2e`/`0x6fe8`) and the static audit of `0xb2cc` /
 `0x8658`.
+
+Sub-parser fuzz done 2026-12-28 (`04` L15,
+`research/scripts/bootrom/verification/e0_subparser_fuzz.py`, 527 cases): the
+only anomalies are the four `entry*-size=0` infinite loops at `0x121c0` (known
+hang/DoS); no writes outside the expected state/SRAM fields, no crash, no new
+accepted package on the genuine fuse hash. The baseline split package stays
+the only emulated bypass, unchanged.

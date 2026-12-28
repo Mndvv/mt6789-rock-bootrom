@@ -263,6 +263,22 @@ are still accurate for the legacy single-node forged package.
   `sbc_pub_key_hash` = SHA-256(keyblock1) `d1d93cd4...efc6c691` (match). The
   fuse-hash path `0x5c2e` is the active pin; `0x6fe8` is unreachable (0x801a=0).
 - No E0/E8/E2/E3 hardware result reopened a BROM SLA bypass lead.
+- **E0/E8 sub-parser mutation campaign (2026-12-28, [EMU]):**
+  `research/scripts/bootrom/verification/e0_subparser_fuzz.py` ran 527
+  mutations of the selector-5/subtype-7 packages (legacy fixture, 3932-byte
+  split package, 0xB00 truncation, targeted header/TLV-entry/subtype/length
+  edits, 300 random byte flips) through `0x63d4 -> 0x61e6 -> 0x12168 ->
+  0x6176/0x5fea -> 0x5cb8` with the faithful harness and ranged write-watch
+  over `0x102c6c..`, `0x102cf4`, `0x102dd4..0x102e14`, `0x1033d4..`,
+  `0x102d24..`, `0x102c10..` and ROM. Result: only anomalies are the four
+  `entry*-size=0` infinite-loop hangs (`0x121c0`, known DoS), no out-of-bounds
+  writes, no crash outside the hang, no new accepted package; the only
+  accepted/fuse-matching result remains the baseline split package (an
+  unused-byte flip at `0xa36` leaves it accepted, nothing else). Output:
+  `research/outputs/verification/e0_subparser_fuzz_2026-12-28.out`.
+  Note: a full-range `UC_HOOK_MEM_WRITE` perturbs Unicorn 2.1.4 (baseline
+  split returns `0x706c`); the campaign uses per-range hooks.
+  Open item 3 is closed for these sub-parsers; no memory-safety bug was found.
 
 ### L16. E3 challenge-nonce sampling / replay — SAMPLED (6/6 fresh, no repeat)
 
@@ -301,8 +317,9 @@ are still accurate for the legacy single-node forged package.
    `0x11c10130=0x8440` (bits 6,10,15; bit10 `0x7fce`=1), `0x11c10120=0x1000`,
    `0x11c10060=0x4e`, `0x11c10810=1`; the D8-time object at `0x102c70` is 0
    before E2, so bits 5/6/7 come from the `0x7fce`/OTP branch.
-3. Fuzz the E0/E8 sub-parsers `0x5c2e`, `0x6fe8`, `0x12168`, and the `0x61e6`
-   mode-2 offsets.
+3. ~~Fuzz the E0/E8 sub-parsers `0x5c2e`, `0x6fe8`, `0x12168`, and the `0x61e6`
+   mode-2 offsets.~~ — 2026-12-28 campaign (527 cases, L15): no OOB writes, only
+   the known `size=0` hang at `0x121c0`; no new accepted package.
 4. Whether BROM validates `auth_sv5.auth` against a fused ROTPK. (E3 challenge
    freshness sampled 2026-12-28: 6/6 distinct, no replay — see L16.)
 5. Whether the locked V6 device accepts the older factory preloader, and the

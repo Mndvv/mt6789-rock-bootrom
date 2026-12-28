@@ -140,9 +140,10 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
   sessions 2026-12-28 — all distinct, no repeat of the capture; `e3_nonce`
   stays in the suite as a regression check.)
 - Factory-preloader acceptance on a locked device.
-- `0xE0`/`0xE8` sub-parser fuzzing (the path is reachable pre-SLA: the
-  hardware E0 run returned pre-upload `0x0000`, then verifier error `0x700e`,
-  with post-attempt `0xD4` still `0x1d02`). Emulation campaign in progress.
+- ~~`0xE0`/`0xE8` sub-parser fuzzing~~ — emulation campaign 2026-12-28
+  (`e0_subparser_fuzz.py`, 527 cases): only the known `size=0` hang at
+  `0x121c0`; no OOB writes, no new accepted package (`04` L15, `09` 13).
+- Static audit of `0xb2cc` / `0x8658` (the only remaining BROM SLA surface).
 
 ## Addendum (2026-12-28, warm-reset result)
 
@@ -177,6 +178,13 @@ on 2026-12-28 (`05` results 8-9, log
 - `security_ao` canaries at `0x1001a084`/`0x1001a098` are writable and
   D1-readable in-session but cleared by the full RGU warm reset -> AO
   persistence lead closed; no pre-SLA state write survives into the next boot.
+
+E0/E8 sub-parser campaign (2026-12-28, emulation, 527 cases): only the four
+`size=0` hangs at `0x121c0`; no OOB writes into `0x102c6c..`, `0x102dd4..`,
+`0x102cf4`, `0x1033d4..`, `0x102d24..`, `0x102c10..` or ROM; no new accepted
+package. Script `research/scripts/bootrom/verification/e0_subparser_fuzz.py`,
+output `research/outputs/verification/e0_subparser_fuzz_2026-12-28.out`.
+Remaining BROM SLA surface: static audit of `0xb2cc` / `0x8658`.
 
 ## Limits
 
