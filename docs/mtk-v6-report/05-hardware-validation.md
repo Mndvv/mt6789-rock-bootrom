@@ -297,7 +297,7 @@ read32 wire implementation in the `Brom` class:
   `0x11c10810` popcount (version floor), and the 8-word `sbc_pub_key_hash`
   at `0x11c10090..0xaf` compared against
   `d1d93cd4...efc6c691`. Settles open item 2 and confirms which verification
-  descriptor family (`0x81ee`/`0x82b0`/`0x801a`) is active on silicon.
+  descriptor family (`0x81ee`/`0x8258`/`0x801a`) is active on silicon.
 - `ao_persist` (`--style full`): writes canaries via `0xD4` to
   `0x1001a084` and `0x1001a098` (inside pre-SLA-writable `security_ao`),
   verifies in-session with `0xD1`, fires the full RGU warm reset, then reads
