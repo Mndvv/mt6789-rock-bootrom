@@ -854,10 +854,18 @@ weak key, padding shortcut, or parser-confusion route remains; lead closed.
   selector-1 hash-only branch (previous `09` table H).
 - **Table-B `0x5bd8` path:** `0x6d22` is reached from `0x6cfe` when fuse bit18
   (`0x804e` = bit18 of `0x11c10060` = 0 on this unit) is clear; it would pick
-  ROM slot B0 (`0x153b0`). The caller chain is boot/E5 finalize code
-  (`0x11a9e` <- `0xe89c`, `0x117bc` <- `0x11ac2`), not a host BROM command;
-  even if reached, `0x8f2a` selector 2 uses the same plain RSA gate under the
-  public key B0.
+  ROM slot B0 (`0x153b0`). The caller chain is the boot init wrapper
+  `0x11a9e` (`<- 0xe89c`, runs before the protocol loop at `0x101e8`;
+  `0x117bc <- 0x11ac2`), not a host BROM command; even if reached, `0x8f2a`
+  selector 2 uses the same plain RSA gate under the public key B0.
+- **E5 `0x7186`/`0x706a` path:** E5 handler `0x100ae` calls `0x7186` on the
+  `0x102200` buffer (cap `0x440`); `0x710c` parses root version 10, selector 2,
+  TLV3 and TLV11. `0x706a` selects the key pointer: `0x800e()` is bit2 of
+  `0x11c10120` = 0 on this unit, so only the `0x5c2e(sha256(tlv3+8))`
+  fuse-hash pin branch is taken (requires TLV11+0x2c bit0 clear); the
+  `0x5bc2` ROM-slot branch at `0x70ae` needs `0x800e()==1` and is
+  fuse-disabled. `0x8f2a` then runs under the same fused stock key (wrapper
+  mode 3), so no new bypass.
 - **`0x61bc` branch:** selector-5 `0x6176` checks keyrec1 against ROM slot A0
   via `0x5bc2`/`0x6020` when `block4[0x30]` bit7 is set (fuse bit17 `0x8044`=0;
   emulation trace `61e6>6176>61b0>61bc>5bc2>6020>8768>8658`, final `0x700e`).
