@@ -58,14 +58,16 @@ files; the body (`0x08..0x1df`, including the 32-byte `0x1c` value) is identical
 
 The 32-byte value at `0x1c` is confirmed as the `sbc_pub_key_hash` anchor
 (`09` section 1): it is byte-identical to `SHA-256` of the 0x20c-byte key block
-at `auth_sv5.auth+0x1ac` (`subhdr+0x174`) and the second copy at `+0x3b8`
-(`subhdr+0x380`, the stock SLA key block), and the ROM
-compares key-block hashes against it via `0x7fe2` (copying eight words from
-`0x11c10090..0x11c100af`) and `0x5c2e`. It does **not** match `SHA-256` of any
-256-byte block in the production preloader and does not match any of the 180
-key hex blobs in mtkclient's `sla_keys.py` [FILE]. The preloader string
-`[EFUSE] sbc_pub_key_hash[%d] = %x` / `sbc_key_hash is correct` refers to the
-same field.
+at `auth_sv5.auth+0x1ac` (`subhdr+0x174`, K1, modulus `dfde4daf...`). The
+key block at `auth+0x3b8` (`subhdr+0x380`, K2) is a **different** vendor key
+(modulus `c07621f1...`, SHA-256 `2e6d0b98...`); it is not the fuse hash
+target, and is trusted because it lies inside the K1-PSS-signed E2 main. The
+ROM compares key-block hashes against the fuse via `0x7fe2` (copying eight
+words from `0x11c10090..0x11c100af`) and `0x5c2e`. It does **not** match
+`SHA-256` of any 256-byte block in the production preloader and does not match
+any of the 180 key hex blobs in mtkclient's `sla_keys.py` [FILE]. The preloader
+string `[EFUSE] sbc_pub_key_hash[%d] = %x` / `sbc_key_hash is correct` refers to
+the same field.
 
 ## Preloader eFuse-blow flow  [FILE][STATIC strings]
 

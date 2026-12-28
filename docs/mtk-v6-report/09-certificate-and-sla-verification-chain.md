@@ -31,9 +31,9 @@ captured on the wire and identical to the retail ROM copy.
 | `0x000` | root TLV chunk 0 (`MMM\x01`; for E2 the selector byte at `+0x1b` must be `2`) |
 | `0x08`..`0xac` | key material / certificate body of the outer package |
 | `0x38` | E2 subheader (TLV id 5) start; all `subhdr+...` offsets below are relative to this byte |
-| `0x1ac` | **key block 1** (`subhdr+0x174`): `0x20c`-byte keyblock, header `03 00 00 00 00 01 00 00 ...` (the E2 subheader's TLV id-5 block) |
-| `0x3b8` | **key block 2** (`subhdr+0x380`): second copy of the same `0x20c`-byte key block at the end of the E2 subheader; this is the modulus block E3 signs against |
-| `0x4c4` | the 2048-bit RSA modulus visible from the wire (matches key block 2's modulus field) |
+| `0x1ac` | **key block 1 (K1)** (`subhdr+0x174`): `0x20c`-byte keyblock, header `03 00 00 00 00 01 00 00 ...`, modulus BE `dfde4daf...`; hash-pinned to the fused `sbc_pub_key_hash`; verifies the E2 PSS (and the E0 stock-key paths) |
+| `0x3b8` | **key block 2 (K2)** (`subhdr+0x380`): a **different** `0x20c`-byte vendor keyblock (modulus BE `c07621f1...`, SHA-256 `2e6d0b98...`), authenticated indirectly because it lies inside the K1-PSS-signed E2 main; used for the E3 raw RSA check |
+| `0x4c4` | K2's 2048-bit RSA modulus (visible from the wire; matches the E3 capture signature: K2^65537 gives `00 01 FF*237 00 || challenge`) |
 
 Two facts tie this to hardware fuses:
 
@@ -49,6 +49,11 @@ Two facts tie this to hardware fuses:
    eight 32-bit words from `0x11c10090..0x11c100af` (the `sbc_pub_key_hash`
    fuse bank). `0x5c2e` hashes the candidate key block (`0x5bee`) and compares
    the digest against those eight words (`0x7424`, 32 bytes).
+3. K1 and K2 are distinct vendor keys. E2 PSS under K1 verifies over
+   `auth[0:0x7d0]` (which contains the whole K2 block at `0x3b8..0x5c4`), so
+   K2 is authenticated indirectly by K1; the captured E3 signature under K2
+   raises to `00 01 FF*237 00 || challenge`. Full reference:
+   `10-cryptographic-and-mathematical-reference.md`.
 
 ### Fuse bits used by the verification path [STATIC]
 
@@ -409,7 +414,7 @@ the package digest, so a forged policy still needs a vendor-signed chain.
 | Attempt | Idea | Result | Status |
 |---|---|---|---|
 | A. E2 key substitution | Replace key block 1 with own RSA key so E3 accepts our signature | `0x65fc` requires the `0x20c` block to match a fused OTP slot or the fused `sbc_pub_key_hash` (stock block hash = `efuse[0x1c:0x3c]`); mismatch -> `0x706e` | Closed [STATIC][EMU] |
-| B. E2 key block 2 / modulus swap | Point E3 at own modulus via `+0x380` | E2 requires selector 2 and `0x8768`/`0x8658` verify the full chain including `+0x380` block; stock block 2 is identical to the fused-hash block | Closed [STATIC] |
+| B. E2 key block 2 / modulus swap | Point E3 at own modulus via `+0x380` | E2 requires selector 2; the E2 PSS under K1 signs `auth[0:0x7d0]`, which covers the whole `+0x380` K2 block, so swapping K2 (or any byte in `0..0x7d0`) breaks E2 PSS; K2 is authenticated indirectly, not a copy of K1 | Closed [STATIC][FILE] |
 | C. E3 length / padding tricks | Send shorter signature (`0x80`) or exploit missing PKCS#1 v1.5 padding check | `[ptr+0x28]>>28 == 0xc` forces length `0x100` and `0x7044` otherwise; RSA verify core `0x8cd4` fails closed on malformed lengths; only the 16-byte challenge is compared, but a valid signature under the vendor modulus is still required | Closed [STATIC][CAPTURE] |
 | D. E3 challenge replay | Replay captured 256-byte signature | Requires the same 16-byte random challenge (fresh per session, four RNG slots); hardware sampled 6 fresh sessions 2026-12-28: all distinct, none equals capture (`05` result 7) | Closed by sample evidence [CAPTURE][HW] |
 | E. `0x102c70`-adjacent flag override | Make `0x5b54` return 0 via `byte[[0x102c70]+0x28] & 1` | Pointer written only after E2 verification; stock bytes have bit 0 clear; pre-SLA writes to the block are denied (`0x1d02`) and `0x102c70` is never host-writable | Closed [STATIC][EMU] |
