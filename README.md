@@ -50,7 +50,7 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
 | `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
 | `brom_e0_test.py` | Raw-BROM hardware test for the `0xE0`/`0xE8` MMM policy-package path (legacy forged package, `split` bypass package, status probes) |
-| `brom_all_test.py` | All-in-one raw-BROM diagnostic suite (15 tests: policy map, `0xD6`, `0xE0`/`0xE8` variants + cap boundary, `0xE2`, `0xE3` nonce sampler, `0xDA` read/persist) with `--style rgu|full` |
+| `brom_all_test.py` | All-in-one raw-BROM diagnostic suite (17 tests: policy map, `fuse_map` D1 eFuse dump, `0xD6`, `0xE0`/`0xE8` variants + cap boundary, `0xE2`, `0xE3` nonce sampler, `0xDA` read/persist, `ao_persist`) with `--style rgu|full` |
 
 ## `brom_d6_test.py`
 
@@ -130,7 +130,9 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
 
 - Hardware `0xD4` write probe of `0x1001a080` / `0x1001a098` / `0x1001a0f0`
   (accepted pre-SLA); `security_ao` persistence across a `--style full` warm
-  reset and its next-boot readers (`0x120c0`, `0x408c`) are untested.
+  reset and its next-boot readers (`0x120c0`, `0x408c`) are untested —
+  hardware test added: `python brom_all_test.py test ao_persist --style full --wait 400`.
+- eFuse configuration dump (open item 2): `python brom_all_test.py test fuse_map --wait 400`.
 - BROM-vs-ROTPK auth validation. (E3 challenge freshness: sampled 6 fresh
   sessions 2026-12-28 — all distinct, no repeat of the capture; `e3_nonce`
   stays in the suite as a regression check.)

@@ -289,10 +289,12 @@ are still accurate for the legacy single-node forged package.
    AO block (0x1001a000 range); its state across a `--style full` warm reset has
    not been sampled (`0x1001a098` L3CF is read at next boot by `0x120c0` in
    `0xe7ee`/`0xe1d4`; `0x1001a080` LD magic by `0x408c`/`0x40b2`/`0x40bc` in
-   `0x3bd8`/`0x3d5a`). Emulation 2026-12-28: L3CF only reshapes DRAM deny
-   ranges (`0x102d74/94/a4`) whose union is unchanged, so no new write window.
-2. Actual `0xf65e`/`0xf622` values (eFuse bits 1/10 of `0x11c10130`, object at
-   `0x102c70`).
+     `0x3bd8`/`0x3d5a`). Emulation 2026-12-28: L3CF only reshapes DRAM deny
+     ranges (`0x102d74/94/a4`) whose union is unchanged, so no new write window.
+     Hardware tests added (`05`): `ao_persist` (`--style full` canary reset) and
+     `fuse_map` (`0xD1` eFuse read for open item 2).
+  2. Actual `0xf65e`/`0xf622` values (eFuse bits 1/10 of `0x11c10130`, object at
+     `0x102c70`). `fuse_map` reads the eFuse words directly via `0xD1`.
 3. Fuzz the E0/E8 sub-parsers `0x5c2e`, `0x6fe8`, `0x12168`, and the `0x61e6`
    mode-2 offsets.
 4. Whether BROM validates `auth_sv5.auth` against a fused ROTPK. (E3 challenge

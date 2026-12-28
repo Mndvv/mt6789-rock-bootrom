@@ -279,3 +279,36 @@ Interpretation `[HW]`:
 - Update to `04` L16: the nonce-freshness lead is retired; remaining BROM SLA
   work is static (E0/E8 sub-parser fuzz, `0x8658`/`0xb2cc` audit) or the
   `security_ao` persistence question (not yet sampled across reset).
+
+## Pending hardware tests added (2026-12-28) — `fuse_map`, `ao_persist`
+
+Two new tests in `brom_all_test.py` (both in `suite`/`all`), plus a `0xD1`
+read32 wire implementation in the `Brom` class:
+
+- `0xD1` read32 framing (from `0xf8e0(1,0)`, dispatcher `0x103fa`): host sends
+  `d1`, 4-byte BE address, 4-byte BE word count (each echoed); device sends
+  2-byte status; if `<= 0xff` it sends `count * 4` bytes (big-endian words),
+  then a 2-byte final status. Policy allows eFuse `0x11c10000..0x11c10fff`
+  and `security_ao` `0x1001a080..0x1001a10f`; SRAM (`0x102ddc`, `0x100a00`)
+  returns `0x1d08` (emulated 2026-12-28).
+- `fuse_map`: read-only `0xD1` dump of `0x11c10000`, `0x11c10060` (SLA bit3,
+  alt-hash bit7, hash/key selects bits13-15, OTP-reject bit17), `0x11c10120`
+  bit2, `0x11c10130` bit4/bit14, `0x11c10140/44` (E3 seed words),
+  `0x11c10810` popcount (version floor), and the 8-word `sbc_pub_key_hash`
+  at `0x11c10090..0xaf` compared against
+  `d1d93cd4...efc6c691`. Settles open item 2 and confirms which verification
+  descriptor family (`0x81ee`/`0x82b0`/`0x801a`) is active on silicon.
+- `ao_persist` (`--style full`): writes canaries via `0xD4` to
+  `0x1001a084` and `0x1001a098` (inside pre-SLA-writable `security_ao`),
+  verifies in-session with `0xD1`, fires the full RGU warm reset, then reads
+  both words in a fresh BROM session. `LEAD` if a canary survives: the AO
+  block is retained across reset, so next-boot readers (`0x120c0` L3CF at
+  `0xe7ee`/`0xe1d4`, `0x408c`/`0x40b2` LD magic at `0x3bd8`/`0x3d5a`) can be
+  driven pre-SLA. `PASS` if cleared.
+
+Run on the phone:
+
+```
+python brom_all_test.py test fuse_map --wait 400
+python brom_all_test.py test ao_persist --style full --wait 400
+```

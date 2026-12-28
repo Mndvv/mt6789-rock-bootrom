@@ -336,6 +336,34 @@ class Brom:
             return st2
         return st
 
+    def read32(self, addr, count=1):
+        res = {"error": None, "status": None, "final": None, "words": []}
+        if not self.echo(b"\xd1"):
+            res["error"] = "command echo failed"
+            return res
+        if not self.echo(struct.pack(">I", addr)):
+            res["error"] = "address echo failed"
+            return res
+        if not self.echo(struct.pack(">I", count)):
+            res["error"] = "length echo failed"
+            return res
+        try:
+            res["status"] = struct.unpack(">H", self.link.read_exact(2, 2.0))[0]
+        except (Timeout, LinkDown) as e:
+            res["error"] = "no status: %s" % e
+            return res
+        if res["status"] > 0xFF:
+            res["final"] = res["status"]
+            return res
+        try:
+            raw = self.link.read_exact(4 * count, 2.0)
+            res["final"] = struct.unpack(">H", self.link.read_exact(2, 2.0))[0]
+        except (Timeout, LinkDown) as e:
+            res["error"] = "data/final read failed: %s" % e
+            return res
+        res["words"] = [struct.unpack(">I", raw[4 * i:4 * i + 4])[0] for i in range(count)]
+        return res
+
     def jump_bl(self, window_s=3.0):
         if not self.echo(b"\xd6"):
             return None, "echo"
@@ -1162,10 +1190,10 @@ POLICY_MAP = [
 ]
 
 SUITE_ORDER = [
-    "info", "d6_fresh", "d6_block",
+    "info", "fuse_map", "d6_fresh", "d6_block",
     "e0_forged", "e0_sel2", "e0_cap0b00", "e0_cap0b01", "e0_split",
     "e0_sub2", "e0_sub6", "e8_forged", "e2_auth", "e3_nonce",
-    "da_read", "da_persist",
+    "da_read", "da_persist", "ao_persist",
 ]
 ALL_ORDER = SUITE_ORDER + ["da_magic"]
 
@@ -1199,6 +1227,137 @@ def test_info(args, link, brom):
         print("RESULT: PASS - %s" % note)
     print("note: D4 writes above set the write-seen flag; use a fresh session for 0xD6 tests.")
     return verdict, note
+
+
+FUSE_HASH_EXPECTED = "d1d93cd45f2d24d97bf5373c3b5468e953265e94f78ae5e22a2d6550efc6c691"
+
+FUSE_WORDS = [
+    ("0x11c10000 (misc ctrl)", 0x11C10000),
+    ("0x11c10060 (SLA/SBC/DAA bits)", 0x11C10060),
+    ("0x11c10120 (alt-table bit2)", 0x11C10120),
+    ("0x11c10130 (bit4 hash desc, bit14 L3CF)", 0x11C10130),
+    ("0x11c10140 (E3 seed word 0)", 0x11C10140),
+    ("0x11c10144 (E3 seed word 1)", 0x11C10144),
+    ("0x11c10810 (version floor popcount)", 0x11C10810),
+]
+
+
+def _bits(word, mask):
+    return [b for b in range(32) if (word >> b) & 1 and ((mask >> b) & 1)]
+
+
+def test_fuse_map(args, link, brom):
+    ok = True
+    vals = {}
+    print("read-only 0xD1 read32 of eFuse words (pre-SLA):")
+    for label, addr in FUSE_WORDS:
+        r = brom.read32(addr, 1)
+        if r.get("error") or r.get("status") != 0 or len(r.get("words", [])) != 1:
+            print("  %-42s -> %s (%s)" % (label, fmt_status(r.get("status")),
+                                           r.get("error") or "read failed"))
+            ok = False
+            continue
+        v = r["words"][0]
+        vals[addr] = v
+        print("  %-42s 0x%08x" % (label, v))
+    r = brom.read32(0x11C10090, 8)
+    if r.get("error") or r.get("status") != 0 or len(r.get("words", [])) != 8:
+        print("  sbc_pub_key_hash 0x11c10090..0xaf      -> %s (%s)" % (
+            fmt_status(r.get("status")), r.get("error") or "read failed"))
+        ok = False
+    else:
+        words = r["words"]
+        hx = "".join("%08x" % w for w in words)
+        print("  sbc_pub_key_hash 0x11c10090..0xaf      %s" % hx)
+        print("  expected (SHA-256 of auth keyblock1)   %s  %s" % (
+            FUSE_HASH_EXPECTED, "MATCH" if hx == FUSE_HASH_EXPECTED else "MISMATCH"))
+    if 0x11C10060 in vals:
+        w = vals[0x11C10060]
+        print("  decode 0x11c10060: SLA(bit3)=%d alt-hash(bit7)=%d hashsel(bit13)=%d "
+              "keysel(bit14)=%d swrsa(bit15)=%d otp-reject(bit17)=%d" % (
+                  (w >> 3) & 1, (w >> 7) & 1, (w >> 13) & 1, (w >> 14) & 1,
+                  (w >> 15) & 1, (w >> 17) & 1))
+    if 0x11C10120 in vals:
+        print("  decode 0x11c10120: alt-hash(bit2)=%d" % ((vals[0x11C10120] >> 2) & 1))
+    if 0x11C10130 in vals:
+        w = vals[0x11C10130]
+        print("  decode 0x11c10130: hashsel(bit4)=%d L3CF-switch(bit14)=%d" % (
+            (w >> 4) & 1, (w >> 14) & 1))
+    if 0x11C10810 in vals:
+        pc = bin(vals[0x11C10810]).count("1")
+        print("  decode 0x11c10810: popcount=%d (version floor for 0x60a8)" % pc)
+    if not ok:
+        return "ERROR", "one or more eFuse D1 reads failed"
+    note = "eFuse words read via 0xD1 pre-SLA (SLA bit=%d, alt-hash bit=%d, L3CF-switch bit14=%d)" % (
+        (vals.get(0x11C10060, 0) >> 3) & 1,
+        ((vals.get(0x11C10060, 0) >> 7) & 1) | ((vals.get(0x11C10120, 0) >> 2) & 1),
+        ((vals.get(0x11C10130, 0) >> 14) & 1))
+    print("RESULT: PASS - %s" % note)
+    return "PASS", note
+
+
+AO_CANARY_SPOTS = [
+    ("0x1001a084 (AO free word)", 0x1001A084, 0xA5A55A5A),
+    ("0x1001a098 (L3CF compare word)", 0x1001A098, 0x5A5AA5A5),
+]
+
+
+def _ao_read(brom, addr):
+    r = brom.read32(addr, 1)
+    got = r["words"][0] if r.get("words") else None
+    return r, got
+
+
+def test_ao_persist(args, link, brom):
+    print("security_ao window canary write + --style full warm reset + D1 read-back")
+    print("baseline D1 reads:")
+    for label, addr, val in AO_CANARY_SPOTS:
+        r, got = _ao_read(brom, addr)
+        print("  %-34s -> status %s, value %s" % (
+            label, fmt_status(r.get("status")),
+            ("0x%08x" % got) if got is not None else str(r.get("error"))))
+    print("writing canaries via 0xD4:")
+    for label, addr, val in AO_CANARY_SPOTS:
+        st = brom.write32(addr, val)
+        print("  %-34s <- 0x%08x -> %s (%s)" % (label, val, fmt_status(st), explain(st)))
+        if st is None or st > 0xFF:
+            return "ERROR", "D4 write to %s was not accepted (%s)" % (label, fmt_status(st))
+    print("in-session D1 read-back:")
+    for label, addr, val in AO_CANARY_SPOTS:
+        r, got = _ao_read(brom, addr)
+        print("  %-34s -> %s (expected 0x%08x)" % (
+            label, ("0x%08x" % got) if got is not None else str(r.get("error")), val))
+        if got != val:
+            return "ERROR", "in-session D1 read-back mismatch at %s" % label
+    da = BromDA(brom)
+    reset_ok = do_reset(da, getattr(args, "style", "rgu"))
+    link.close()
+    wait_for_replug(args, "ao_persist post-reset read")
+    link2, brom2 = open_brom(args)
+    try:
+        print("after reset:")
+        after = {}
+        for label, addr, val in AO_CANARY_SPOTS:
+            r, got = _ao_read(brom2, addr)
+            after[label] = got
+            print("  %-34s -> %s" % (
+                label, ("0x%08x" % got) if got is not None else str(r.get("error"))))
+        survived = [lbl for lbl, addr, val in AO_CANARY_SPOTS if after.get(lbl) == val]
+        if not reset_ok:
+            note = "reset did not fire (link never dropped); AO persistence untested"
+            print("RESULT: INFO - %s" % note)
+            return "INFO", note
+        if survived:
+            note = ("reset fired; security_ao canary survived at %s -> AO block persists "
+                    "across warm reset; next-boot readers 0x120c0/0x408c can be driven pre-SLA"
+                    % ", ".join(survived))
+            print("RESULT: LEAD - %s" % note)
+            return "LEAD", note
+        note = "reset fired; security_ao canaries cleared by warm reset"
+        print("RESULT: PASS - %s" % note)
+        return "PASS", note
+    finally:
+        link2.close()
 
 
 def test_d6_fresh(args, link, brom):
@@ -1520,6 +1679,7 @@ def test_da_magic(args, link, brom):
 
 TESTS = {
     "info": test_info,
+    "fuse_map": test_fuse_map,
     "d6_fresh": test_d6_fresh,
     "d6_block": test_d6_block,
     "e0_forged": test_e0_forged,
@@ -1535,10 +1695,12 @@ TESTS = {
     "da_read": test_da_read,
     "da_persist": test_da_persist,
     "da_magic": test_da_magic,
+    "ao_persist": test_ao_persist,
 }
 
 TEST_DESCRIPTIONS = {
     "info": "D4 policy allow/deny map + 0xDA window dump (fresh session)",
+    "fuse_map": "read-only D1 dump of eFuse words + sbc_pub_key_hash",
     "d6_fresh": "0xD6 with no prior write (known pre-write SLA gate quirk)",
     "d6_block": "policy-denied D4 write then 0xD6 (expect 0x1d0d)",
     "e0_forged": "forged selector-5/subtype-7 policy via 0xE0",
@@ -1554,6 +1716,7 @@ TEST_DESCRIPTIONS = {
     "da_read": "read-only 0xDA window dump",
     "da_persist": "0xDA canary/mask write + warm reset + persistence check",
     "da_magic": "0xDA magic write + warm reset (diagnostic side effects)",
+    "ao_persist": "security_ao canary write + warm reset + D1 persistence check",
 }
 
 
@@ -1666,6 +1829,18 @@ def _selftest():
     link.feed(b"\xd4\x00\x10\x0a\x00\x00\x00\x00\x01\x1d\x02")
     st = Brom(link).write32(0x100A00, 0x41414141)
     assert st == 0x1D02
+
+    # D1 read32 framing: echo, addr echo, len echo, status, words, final status.
+    link = FakeLink()
+    link.feed(b"\xd1\x10\x01\xa0\x80\x00\x00\x00\x01\x00\x00"
+              b"\x11\x22\x33\x44\x00\x00")
+    r = Brom(link).read32(0x1001A080, 1)
+    assert r["error"] is None and r["status"] == 0 and r["final"] == 0
+    assert r["words"] == [0x11223344]
+    link = FakeLink()
+    link.feed(b"\xd1\x00\x10\x2d\xdc\x00\x00\x00\x01\x1d\x08")
+    r = Brom(link).read32(0x102DDC, 1)
+    assert r["status"] == 0x1D08 and r["final"] == 0x1D08 and r["words"] == []
     link = FakeLink()
     link.feed(b"\xda\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x04" +
               b"\x00\x00" + b"\x11\x22\x33\x44" + b"\x00\x00")
