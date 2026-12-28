@@ -807,3 +807,17 @@ only anomalies are the four `entry*-size=0` infinite loops at `0x121c0` (known
 hang/DoS); no writes outside the expected state/SRAM fields, no crash, no new
 accepted package on the genuine fuse hash. The baseline split package stays
 the only emulated bypass, unchanged.
+
+E2/DAA emulation note (2026-12-28): the selector-2 path picks hash descriptor
+`0x8204(idx)` from `root[0x34]` bits 16-19; stock auth has idx 0 → with
+`0x80ca` (bit13 of `0x11c10060` | bit4 of `0x11c10130`) and `0x80ec` (bit15 of
+`0x11c10060`) clear, it returns the hardware descriptor `0x15944` that Unicorn
+cannot run (E2 on stock auth fails `0x7015` in the emulator). With
+`f60=0x800a` (bit15 set → `0x80ec=1`) `0x8204(0)` returns the software SHA-256
+descriptor `0x15828`, and `0x66e6` on stock auth returns 0 with
+`[0x102c70]=0x101938` and sentinel `0x66556655` (Python check: the auth tail is
+a PSS-SHA256 signature under keyblock1 over the whole main `auth[0:0x7d0]`;
+`auth[0x60]=1` fails `0x10716` with `0x8108` before PSS).
+Full DA1-upload surface audit (all commands, receive/jump sinks, gate writers,
+vendor MMM containers in firmware, log-buffer bounds, `0xDB`/`0xFA`
+fuse-disabled backdoors) is `04` L17: no pre-SLA path to DA1 or to the SLA gate.

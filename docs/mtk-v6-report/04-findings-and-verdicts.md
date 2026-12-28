@@ -280,6 +280,67 @@ are still accurate for the legacy single-node forged package.
   split returns `0x706c`); the campaign uses per-range hooks.
   Open item 3 is closed for these sub-parsers; no memory-safety bug was found.
 
+### L17. Reframed audit: "upload DA1 without passing SLA" — closed on the pre-SLA BROM surface (2026-12-28)
+
+Follow-up to the reframing: any route that loads/executes DA1 (or sets the
+`0xD7`/`0xD5` gate) was enumerated instead of only the SLA handler.
+
+- **Full BROM command map (dispatcher `0x102a6`, tbb tables `0x1037e`/`0x10398`):**
+  `0xD0/0xD1` read16/32 (`0xf8e0`), `0xA2`/`0xD2`/`0xD3`/`0xD4` write
+  (`0xf7de`/`0xf8e0`, policy-checked), `0xD5`/`0xDE` JUMP_DA (`0xfb3c(0/1)`),
+  `0xD6` jump preloader (`0xfa60`), `0xD7` SEND_DA (`0xfc64`), `0xD8` config
+  (`0xff10`), `0xDA` SRAM window (`0xf99a`), `0xDB` UART magic (`0x10158`),
+  `0xDC` UART1 init (`0x10172`), `0xDD`/`0xDF` read `[0x102dc0]` (`0x101c0`),
+  `0xE0`/`0xE8` policy (`0xfd62`), `0xE1`/`0xE7` tokens (`0xfecc`/`0xfeee`),
+  `0xE2` auth (`0xfdee`), `0xE3` SLA (`0xff84`), `0xE4` = `0x703a`,
+  `0xE5` text TLV (`0x100ae`), `0xE6` alt-table read (`0x10118` -> `0x6f96`),
+  `0xFA` LD path (`0xdc40` -> `0xdcd4` -> hang), `0xFC`/`0xFD` chip info,
+  `0xFF` send byte 5 + loop.
+- **Host-data receive sites** (`bl 0xf3ce`): only `0xDA` (window), `0xD7`
+  (gated), `0xE0`/`0xE8` (`0x100a00`, ≤0xB00), `0xE2` (`0x101900`, ≤0x900),
+  `0xE3` (stack, ≤0x100), `0xE5` (`0x102200`, ≤0x440). **Jump sites**
+  (`bl 0xe2ee`): boot flow `0xe9ae`, `0xD6` `0xfad4`, `0xD5` `0xfbc6` only.
+  No hidden upload/jump handler.
+- **Gate state writers:** `0x5b54()` is nonzero unless `[0x103094]` bit0 with
+  `[0x10308c]!=0` (policy state, only filled by `0x61e6` pre-verify and
+  wiped by every `0x63d4` failure) or `byte[[0x102c70]+0x28]&1` (stock 0;
+  pointer written only after E2 PSS success, cleared on failure). `0x102ddc`
+  is written only by E3 success (`0x5e1e` clears it at protocol-loop init).
+- **No vendor-signed alternative MMM blob to replay through `0xE0`/`0xE2`:**
+  firmware scan (preloader prod/factory, DA, lk, tee, boot, vendor_boot, pi,
+  md1img, vbmeta) finds only three FILE_INFO MMM containers: `auth_sv5.auth`
+  (selector 2, TLV id 5), the preloader itself (selector 5, subtype 2,
+  main_len 0xf0, tail_len 0x66c; main TLVs ids 1/7/2/8 — no TLV id 4 and no
+  block4 `0x250`; keyrec1 at `P+0x14` = stock keyblock1, hash `d1d93cd4...`
+  = fused `sbc_pub_key_hash`; version (1,1); body hash-pinned by `fp+0x1c`),
+  and `md1img` (selector 5 at `0x600`). None can enter the selector-2 E0
+  override path (needs selector 2 + TLV id 4 magic `MMM\x01` size `0x250`)
+  or E2 (selector 2 + TLV5 + key1 PSS over main).
+- **Stock auth PSS verified in Python:** tail `auth[0x7d0:0x8d0]` is a
+  PSS-SHA256 signature under keyblock1 modulus over `auth[0:0x7d0]` (whole
+  main) → all E2-read fields (`subhdr+0x28`, `+0x384`, `+0x38a`) are pinned;
+  `auth[0x60]=1` (subhdr+0x28 bit0) is rejected `0x8108` at `0x10716` before
+  the PSS even runs.
+- **Log ring buffer cannot overflow into the E2 buffer:** `0xeb78` clamps
+  `[0x102db8?]` writes to `0x400` (`0x101500..0x101900`), `0xed7e` clears;
+  no host-controlled length reaches past `0x101900`.
+- **`0xDB` UART magic / `0xFA` LD path are fuse-disabled on this unit:**
+  `0x810a()` (bit12 of `0x11c10120`, =1 in `fuse_map`) skips the LD-magic
+  constants checks in the protocol loop (`0x1025a`), boot flow (`0xe8e2`,
+  `0xe576`, `0xea9e`, `0x3aea`, `0x79ae..0x7cf8`) and `0xf4be`; the
+  `"UART"`/`"1_EN"` magic written by `0xDB` is only read by boot-time
+  `0xe5aa`/`0x3ca8` (and `0xf4be` behind `0x810a`). LD constants at
+  `0x102d24..` are zero in the decompressed init block.
+- **E2 emulation now works** (needed for selector-2/E5/chunk audits): with
+  `f60=0x800a` (bit15 → `0x80ec=1`, software hash descriptor `0x15828`),
+  `0x66e6` on stock auth returns 0 and sets `[0x102c70]=0x101938`,
+  sentinel `0x66556655`; previously `0x7015` because `0x8204(0)` returned
+  hardware descriptor `0x15944` (`auth` root34 bits16-19=0).
+- **Verdict:** no pre-SLA BROM path uploads/jumps DA1 or clears the SLA gate
+  without passing E3 (or a verified E0 policy). Remaining work is the
+  selector-2/E5/chunk verifier fuzz (now emulable) and the below-BROM layers
+  (production preloader: no USBDL).
+
 ### L16. E3 challenge-nonce sampling / replay — SAMPLED (6/6 fresh, no repeat)
 
 - **Why:** SLA signs only the 16-byte challenge (`09` section 3.3, `04` L12).
