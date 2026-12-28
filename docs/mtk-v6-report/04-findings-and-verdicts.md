@@ -392,6 +392,27 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
   (fetches the E1 16-byte token, sends the `b40=0x81`/`root34=0` selector-2
   package with `tlv4+0x30 = token` and zero tail; `PASS` if final `0x700e`
   proves the ROM-slot branch on silicon, `LEAD` if accepted, `INFO` otherwise).
+  **Hardware result 2026-12-28 (two fresh sessions):** both runs:
+  E1 token `628f2cf3048180fa2816fbd8002701ae` (constant across boots, identical
+  to the capture); baseline D4 `0x1d02`; package 904 bytes `sha256=42e39623...`;
+  pre-upload `0x0000`, checksum `0x55ab` OK, **final `0x700e`**, post-D4
+  `0x1d02`. So the ROM-slot branch (`0x5f42`→`0x5bc2`→ROM slot, descriptor
+  `0x157e8`, bignum `0xa1f4`) is **reached and rejects on silicon** — the only
+  missing piece is a tail accepted by the bignum gate.
+- **Bignum gate notes (2026-12-28 emulation):** `0x9f20` is a pure big-int
+  square-and-multiply modexp (no hash calls; base = tail `0x80` limbs,
+  exponent = 2 limbs at `slot+0xc` = `0x00010001`, modulus = `0x80` limbs at
+  `slot+0x10c`). Patching modulus/exponent in the emulator changes the output
+  (inputs confirmed). However the output copied to `0x106aac` is only
+  `0x7f` limbs (254 bytes) from `0x105e8e` (a 2-byte prefix `46 03` at
+  `0x105e8c` is skipped) and the map `tail -> out` is NOT multiplicative mod N
+  (even with a constant factor) and not equal to `pow(tail,0x10001,N)` under
+  byte/limb permutations; patching exponent to 1 does not yield `base mod N`.
+  So the bignum/verify has a non-obvious twist (likely limb-count/offset
+  handling: 0x7f vs 0x80 limbs) — needs full reversal of `0x9f20`/`0x9644`/
+  `0x9d28`/`0x98a8` before knowing whether it is a plain RSA verify (private
+  key needed) or has a flaw. No phone test pending until a candidate tail is
+  produced.
 
 ### L16. E3 challenge-nonce sampling / replay — SAMPLED (6/6 fresh, no repeat)
 
