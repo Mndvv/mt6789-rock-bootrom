@@ -388,6 +388,10 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
   `0x1d02` until a valid tail is supplied.
   Artifacts: `research/scripts/bootrom/verification/sel2_romkey_audit.py`,
   `research/outputs/verification/sel2_romkey_audit_2026-12-28.out`.
+  Hardware test added: `python brom_all_test.py test e0_sel2_romkey --wait 400`
+  (fetches the E1 16-byte token, sends the `b40=0x81`/`root34=0` selector-2
+  package with `tlv4+0x30 = token` and zero tail; `PASS` if final `0x700e`
+  proves the ROM-slot branch on silicon, `LEAD` if accepted, `INFO` otherwise).
 
 ### L16. E3 challenge-nonce sampling / replay — SAMPLED (6/6 fresh, no repeat)
 

@@ -364,6 +364,20 @@ class Brom:
         res["words"] = [struct.unpack(">I", raw[4 * i:4 * i + 4])[0] for i in range(count)]
         return res
 
+    def token16(self):
+        res = {"error": None, "token": None, "status": None}
+        if not self.echo(b"\xe1"):
+            res["error"] = "command echo failed"
+            return res
+        try:
+            n = struct.unpack(">I", self.link.read_exact(4, 2.0))[0]
+            res["token"] = self.link.read_exact(n, 2.0)
+            res["status"] = struct.unpack(">H", self.link.read_exact(2, 2.0))[0]
+        except (Timeout, LinkDown) as e:
+            res["error"] = "E1 read failed: %s" % e
+            return res
+        return res
+
     def jump_bl(self, window_s=3.0):
         if not self.echo(b"\xd6"):
             return None, "echo"
@@ -790,6 +804,32 @@ def blob_auth():
     return _blob(AUTH_B64, AUTH_SHA256)
 
 
+def blob_sel2_romkey(token, b40=0x81, root34=0x00000000):
+    sb = 0x288
+    tl = 0x100
+    total = sb + tl
+    root = bytearray(blob_auth()[:0x38])
+    root[0x1B] = 2
+    struct.pack_into("<I", root, 0x20, total)
+    struct.pack_into("<I", root, 0x24, 0x40000)
+    struct.pack_into("<I", root, 0x28, sb)
+    struct.pack_into("<I", root, 0x2C, tl)
+    struct.pack_into("<I", root, 0x30, 0)
+    struct.pack_into("<I", root, 0x34, root34)
+    blob = bytearray(total)
+    blob[0:0x38] = root
+    b4 = bytearray(0x250)
+    b4[0:4] = b"MMM\x01"
+    struct.pack_into("<H", b4, 4, 0x250)
+    struct.pack_into("<H", b4, 6, 4)
+    b4[8:12] = b"SCTL"
+    b4[12:16] = b"CERT"
+    b4[0x30:0x40] = (bytes(token) + b"\x00" * 16)[:16]
+    b4[0x40] = b40
+    blob[0x38:0x288] = b4
+    return bytes(blob)
+
+
 class BromE0:
     def __init__(self, brom):
         self.brom = brom
@@ -1191,7 +1231,7 @@ POLICY_MAP = [
 
 SUITE_ORDER = [
     "info", "fuse_map", "d6_fresh", "d6_block",
-    "e0_forged", "e0_sel2", "e0_cap0b00", "e0_cap0b01", "e0_split",
+    "e0_forged", "e0_sel2", "e0_sel2_romkey", "e0_cap0b00", "e0_cap0b01", "e0_split",
     "e0_sub2", "e0_sub6", "e8_forged", "e2_auth", "e3_nonce",
     "da_read", "da_persist", "ao_persist",
 ]
@@ -1480,6 +1520,43 @@ def test_e8_forged(args, link, brom):
                         exp_final=0x700E)
 
 
+def test_e0_sel2_romkey(args, link, brom):
+    print("E0 selector-2 ROM-key-slot probe: block4+0x40=0x81 (bit7 ROM key + bit0")
+    print("SLA override), root[0x34]=0 (software key descriptor 0x157e8),")
+    print("block4+0x30 = E1 16-byte token, zero tail. Expect verifier 0x700e if the")
+    print("ROM-slot branch (0x5f42->0x5bc2->0x14b80) is reached; 0x706c if blocked.")
+    tok = brom.token16()
+    if tok.get("error") or not tok.get("token"):
+        return "ERROR", "E1 token fetch failed: %s" % (tok.get("error") or "no token")
+    token = tok["token"]
+    print("E1 token : %s (%d bytes, status %s)" % (
+        token.hex(), len(token), fmt_status(tok.get("status"))))
+    base = brom.write32(0x100A00, 0x41414141)
+    print("baseline D4 probe: %s (%s)" % (fmt_status(base), explain(base)))
+    if base is None:
+        return "ERROR", "baseline D4 probe timed out"
+    blob = blob_sel2_romkey(token)
+    print("package  : %d bytes sha256=%s" % (len(blob), hashlib.sha256(blob).hexdigest()))
+    res = BromE0(brom).attempt(0xE0, blob)
+    post = _post_d4(brom) if res.get("uploaded") else base
+    final = res.get("status")
+    if res.get("error"):
+        return "ERROR", res["error"]
+    if final is not None and final < 0xFF:
+        return "LEAD", "E0 selector-2 ROM-key package ACCEPTED (%s) -> check 5b54/D7" % fmt_status(final)
+    if post is not None and post <= 0xFF:
+        return "LEAD", "post-D4 accepted (%s) after E0 selector-2 ROM-key attempt" % fmt_status(post)
+    if final == 0x700E:
+        note = ("reached 0x8f2a verifier (0x700e) -> ROM-slot branch active on silicon; "
+                "tail must satisfy ROM-key bignum check (post-D4 %s)" % fmt_status(post))
+        print("RESULT: PASS - %s" % note)
+        return "PASS", note
+    note = "verifier returned %s (%s); post-D4 %s (ROM-slot path not reached?)" % (
+        fmt_status(final), explain(final), fmt_status(post))
+    print("RESULT: INFO - %s" % note)
+    return "INFO", note
+
+
 def test_e2_auth(args, link, brom):
     blob = blob_auth()
     print("stock auth blob: %d bytes, sha256=%s" % (
@@ -1692,6 +1769,7 @@ TESTS = {
     "d6_block": test_d6_block,
     "e0_forged": test_e0_forged,
     "e0_sel2": test_e0_sel2,
+    "e0_sel2_romkey": test_e0_sel2_romkey,
     "e0_cap0b00": test_e0_cap0b00,
     "e0_cap0b01": test_e0_cap0b01,
     "e0_split": test_e0_split,
@@ -1713,6 +1791,7 @@ TEST_DESCRIPTIONS = {
     "d6_block": "policy-denied D4 write then 0xD6 (expect 0x1d0d)",
     "e0_forged": "forged selector-5/subtype-7 policy via 0xE0",
     "e0_sel2": "selector-2 package with stock keyrec via 0xE0",
+    "e0_sel2_romkey": "selector-2 ROM-key-slot path (block4+0x40=0x81, root34=0, E1 token)",
     "e0_cap0b00": "policy padded to exact 0xB00 upload cap",
     "e0_cap0b01": "policy padded one byte over cap (expect pre 0x700f)",
     "e0_split": "3932-byte split bypass package via 0xE0 (expect pre 0x700f)",
@@ -1849,6 +1928,17 @@ def _selftest():
     link.feed(b"\xd1\x00\x10\x2d\xdc\x00\x00\x00\x01\x1d\x08")
     r = Brom(link).read32(0x102DDC, 1)
     assert r["status"] == 0x1D08 and r["final"] == 0x1D08 and r["words"] == []
+
+    # E1 token framing + selector-2 ROM-key package builder.
+    tok = bytes(range(16))
+    link = FakeLink()
+    link.feed(b"\xe1\x00\x00\x00\x10" + tok + b"\x00\x00")
+    r = Brom(link).token16()
+    assert r["error"] is None and r["token"] == tok and r["status"] == 0
+    blob = blob_sel2_romkey(tok)
+    assert len(blob) == 0x388 and blob[0x1B] == 2 and blob[0x38 + 0x40] == 0x81
+    assert blob[0x38:0x3C] == b"MMM\x01"
+    assert blob[0x38 + 0x30:0x38 + 0x40] == tok
     link = FakeLink()
     link.feed(b"\xda\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x04" +
               b"\x00\x00" + b"\x11\x22\x33\x44" + b"\x00\x00")

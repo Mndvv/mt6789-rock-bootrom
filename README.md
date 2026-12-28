@@ -153,7 +153,8 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
   (SLA not required → D7/D5 allowed). `0x9328` validate passes on the ROM slot;
   final gate is `memcmp(bignum_out, sha256(main), 0x20)` plus post-check
   `0x5f20` vs E1 token `[0x1033d4]`. Open: reverse `0xa1f4` and find whether the
-  ROM slot key has a known/weak private half; hardware probe script ready.
+  ROM slot key has a known/weak private half. Hardware test ready:
+  `python brom_all_test.py test e0_sel2_romkey --wait 400`.
 - Reframed "DA1 without SLA" audit (2026-12-28, `04` L17): full command map,
   receive/jump sinks (`0xF3CE`/`0xE2EE`), SLA-gate state writers, firmware MMM
   containers, log-ring bounds and the `0xDB`/`0xFA` fuse-disabled backdoors are
