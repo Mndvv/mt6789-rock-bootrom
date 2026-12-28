@@ -94,8 +94,15 @@ re-investigation scripts/outputs (`scripts/bootrom/reinvestigation/round3/`,
 
 Raw phone log of `brom_all_test.py suite` (14 tests) plus the standalone
 `da_persist` rerun: `outputs/hardware/brom_all_test_suite_2026-12-28.log`.
+Full-style warm-reset `da_persist` rerun (reset fired, canary cleared):
+`outputs/hardware/brom_all_test_da_persist_full_2026-12-28.log`.
+E3 nonce sampling (6 fresh sessions, all distinct):
+`outputs/hardware/e3_nonce_samples_2026-12-28.log` (per-run lines in
+`../e3_nonces.log` when `e3_nonce` is run).
 Findings and interpretations are in `../docs/mtk-v6-report/05-hardware-validation.md`
-("Hardware result 5") and `09` section 13.
+("Hardware result 5" and "Hardware result 6") and `09` section 13. The suite
+now also includes `e3_nonce` (E3 challenge sampler / captured-signature replay
+test; appends samples to `e3_nonces.log` in the repo root).
 
 ## Certification and SLA verification pass (2026-12-27, round 4)
 

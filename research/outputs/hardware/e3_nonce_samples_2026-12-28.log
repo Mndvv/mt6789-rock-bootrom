@@ -1,0 +1,18 @@
+e3_nonce hardware samples (2026-12-28), MT6789 hwcode=0x1208, handshake 5ff5affa
+Command: python brom_all_test.py test e3_nonce --wait 400 (6 fresh BROM sessions)
+Each session: stock auth_sv5.auth via 0xE2 (pre 0x0000, checksum 0x30da, final 0x0000)
+-> 0xE3 challenge read -> zero 256-byte signature -> post D4 probe.
+
+run  challenge (16 bytes)                  captured?  repeat?  E3 final status  post-D4
+1    acc0eaf2c5bbb56c186a79104e162660      no         no       0x7020           0x1d02
+2    d78b73bd7c1b2e4c7f3b2b1cc2621d27      no         no       0x7020           0x1d02
+3    753a0b62aee239ee37b521c434da2de2      no         no       0x7020           0x1d02
+4    d47de64b499dd4ffdb66dd85a3a46b43      no         no       0x7020           0x1d02
+5    7c9fba74191b8c8c7d2682fd77d97b89      no         no       0x7020           0x1d02
+6    fb3e7572ff338dadda8c73a4616c190b      no         no       0x7020           0x1d02
+
+Captured challenge from flash.pcapng: 0bd45579bdb33883ad322ba0ab9df359
+Samples appended to e3_nonces.log. All 6 challenges distinct; none matches the capture.
+E3 zero signature: 0x7020 = 0x6982 in 0xff84 (RSA core 0x8e7e accepted the length-valid
+256-byte input, then the 16-byte challenge compare at 0x6980 failed); 0x701f would be the
+RSA-core failure path. Post-attempt D4 stayed 0x1d02 (SLA enforced) in all 6 runs.

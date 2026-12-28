@@ -50,7 +50,7 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
 | `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
 | `brom_e0_test.py` | Raw-BROM hardware test for the `0xE0`/`0xE8` MMM policy-package path (legacy forged package, `split` bypass package, status probes) |
-| `brom_all_test.py` | All-in-one raw-BROM diagnostic suite (14 tests: policy map, `0xD6`, `0xE0`/`0xE8` variants + cap boundary, `0xE2`, `0xDA` read/persist) with `--style rgu|full` |
+| `brom_all_test.py` | All-in-one raw-BROM diagnostic suite (15 tests: policy map, `0xD6`, `0xE0`/`0xE8` variants + cap boundary, `0xE2`, `0xE3` nonce sampler, `0xDA` read/persist) with `--style rgu|full` |
 
 ## `brom_d6_test.py`
 
@@ -128,12 +128,38 @@ device) and `[WEB]` (public sources, listed in `docs/mtk-v6-report/06-references
 
 ## Open items
 
-- Hardware `0xD4` write probe of `0x1001a080` / `0x1001a098`.
-- BROM-vs-ROTPK auth validation and challenge freshness across boots.
+- Hardware `0xD4` write probe of `0x1001a080` / `0x1001a098` / `0x1001a0f0`
+  (accepted pre-SLA); `security_ao` persistence across a `--style full` warm
+  reset and its next-boot readers (`0x120c0`, `0x408c`) are untested.
+- BROM-vs-ROTPK auth validation. (E3 challenge freshness: sampled 6 fresh
+  sessions 2026-12-28 — all distinct, no repeat of the capture; `e3_nonce`
+  stays in the suite as a regression check.)
 - Factory-preloader acceptance on a locked device.
 - `0xE0`/`0xE8` sub-parser fuzzing (the path is reachable pre-SLA: the
   hardware E0 run returned pre-upload `0x0000`, then verifier error `0x700e`,
   with post-attempt `0xD4` still `0x1d02`).
+
+## Addendum (2026-12-28, warm-reset result)
+
+`python brom_all_test.py test da_persist --style full --wait 400` on the owner's
+MT6789: the full RGU sequence restarted the phone (link dropped, fresh
+`5ff5affa` handshake, `hwcode=0x1208`), and the `0xDA` window
+`0x100004..0x100040` read all zero afterwards. The `0xDA` pre-SLA SRAM window is
+same-session only; the earlier "canary persisted across warm reset" was a
+live-session reconnect. Log:
+`research/outputs/hardware/brom_all_test_da_persist_full_2026-12-28.log`;
+docs `05` result 6, `04` L15/L16, `09` §13. New lead `04` L16: E3 challenge
+nonce sampling (`brom_all_test.py e3_nonce`). RepairFWKit hashes match the
+project inputs (`preloader_rock.bin` production/factory, `auth_sv5.auth`,
+`DA_BR.bin`, `efuse.img`); no new BROM SLA material there.
+
+`e3_nonce` ran 6 fresh sessions on 2026-12-28: challenges `acc0eaf2...` ..
+`fb3e7572...` all distinct, none equals the captured `0bd45579...`; zero-sig
+E3 returned `0x7020` (16-byte challenge compare failed at `0x6980` after `0x8e7e`
+accepted the length-valid RSA input; `0x701f` is the RSA-core fail path);
+post-`D4` stayed `0x1d02` every run. Log:
+`research/outputs/hardware/e3_nonce_samples_2026-12-28.log`; docs `05` result 7,
+`04` L16, `09` 13.
 
 ## Limits
 

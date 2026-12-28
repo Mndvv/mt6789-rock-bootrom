@@ -190,14 +190,92 @@ and `0x10007014 <- 0x1209` returning `0x0001` (allowed write), followed by
 did not unplug) reconnected to the same live session in 24 ms, so the canary
 persisted across a link close/reopen, **not** across a warm reset — the phone
 did not restart. The suite run's zero canary followed the owner's manual
-unplug (a power cycle, which clears SRAM as expected). Therefore the earlier
-"canary survived warm reset" label is retired: warm-reset persistence of the
-`0xDA` window remains **unproven on silicon**. The `rgu` sequence omits the
-WDT restart key `[0x10007008]=0x1971` (and config `[0x10007004]`) that the ROM's
-own reboot routine at `0xbfc8` writes; `brom_all_test.py` now accepts
-`--style full` and reports `INFO` when the reset never fires. Next hardware
-test: `python brom_all_test.py test da_persist --style full --wait 400`,
-confirming the device actually drops off USB/reboots before reading window 1.
+unplug (a power cycle, which clears SRAM as expected). The `rgu` sequence omits
+the WDT restart key `[0x10007008]=0x1971` (and config `[0x10007004]`) that the
+ROM's own reboot routine at `0xbfc8` writes; `brom_all_test.py` now accepts
+`--style full`. See Hardware result 6 below for the `--style full` rerun.
 
 No hardware result in this suite reopened a BROM SLA bypass lead; all E0/E8/E2
 paths and the write-policy boundaries match the emulated/static model.
+
+## Hardware result 6 (2026-12-28) — `da_persist --style full` warm reset and 0xDA window closure
+
+Raw log: `research/outputs/hardware/brom_all_test_da_persist_full_2026-12-28.log`.
+The owner ran `python brom_all_test.py test da_persist --style full --wait 400`
+(`hwcode=0x1208`, fresh handshake `5ff5affa`).
+
+```text
+writing canary 0xa5a55a5a at 0x100004 ... status 0x0000 (accepted)
+writing mask 0x42000002 at 0x100008 ... status 0x0000 (accepted)
+  read-back verify: OK
+warm reset via 0xD4 writes to 0x10007000 (RGU/WDT)...
+  D4 write32 0x10007008 <- 0x00001971 -> 0x0001
+  D4 write32 0x10007000 <- 0x22000014 -> 0x0001
+  D4 write32 0x10007014 <- 0x00001209 -> 0x0001
+  device still answered after the reset writes
+  post-write probe: link gone (need 1 bytes, got 0) -> reset likely
+--- fresh BROM session ---
+handshake ok: 5ff5affa, hwcode=0x1208 status=0x0000
+after reset: window 1 and window 0 all zero
+  0x100004 canary : 0x00000000
+  0x100008 mask   : 0x00000000
+  0x100020 magic  : 00000000000000000000000000000000
+RESULT: PASS - reset fired; canary did NOT survive warm reset
+```
+
+Interpretation `[HW]`:
+
+- The `--style full` RGU sequence actually restarted the device: the post-write
+  probe lost the link, and the next command completed a fresh BROM handshake
+  (not the 24 ms reconnect of the earlier run).
+- After the reset the whole `0xDA` window (`0x100004..0x100040`) reads zero:
+  neither the canary, the mask, nor the `0x100020` magic survives a true warm
+  reset on this unit. Boot init `0xe110` (`RESV` at `0x100000`) cannot preserve
+  the range across this reset, and `0x100000` is not reachable via `0xDA`.
+- **Consequence:** the `0xDA` pre-SLA SRAM window is a same-session-only
+  primitive. It cannot pre-stage the `0x7a8a` magic or the `0x11366` mask for
+  the next boot. The `0xDA` lead (`07` section 3, `04` L15 / open item 9) is
+  closed on silicon: no cross-boot state write via `0xDA`. SLA stayed enforced
+  throughout (no `0xD4` probe was needed; the reset itself was the test).
+
+Open from this run: `security_ao` (`0x1001a080..0x1001a10f`) is a *separate*
+host-writable pre-SLA window (D4 accepted: `info` test). Its persistence across
+the same `--style full` warm reset was not part of this run; see the new lead in
+`04` L16 and the `e3_nonce` test added to `brom_all_test.py`.
+
+## Hardware result 7 (2026-12-28) — E3 challenge nonce sampling (`e3_nonce`)
+
+Log: `research/outputs/hardware/e3_nonce_samples_2026-12-28.log` (samples also
+appended to `e3_nonces.log`). Six fresh BROM sessions (`5ff5affa`,
+`hwcode=0x1208`), each: stock `auth_sv5.auth` via `0xE2` (`pre 0x0000`,
+checksum `0x30da`, final `0x0000`), then `0xE3` challenge, then a 256-byte zero
+signature, then a `0xD4` probe.
+
+| run | challenge (16 B) | = captured `0bd45579...`? | repeat? | E3 final | post-D4 |
+|---|---|---|---|---|---|
+| 1 | `acc0eaf2c5bbb56c186a79104e162660` | no | no | `0x7020` | `0x1d02` |
+| 2 | `d78b73bd7c1b2e4c7f3b2b1cc2621d27` | no | no | `0x7020` | `0x1d02` |
+| 3 | `753a0b62aee239ee37b521c434da2de2` | no | no | `0x7020` | `0x1d02` |
+| 4 | `d47de64b499dd4ffdb66dd85a3a46b43` | no | no | `0x7020` | `0x1d02` |
+| 5 | `7c9fba74191b8c8c7d2682fd77d97b89` | no | no | `0x7020` | `0x1d02` |
+| 6 | `fb3e7572ff338dadda8c73a4616c190b` | no | no | `0x7020` | `0x1d02` |
+
+Interpretation `[HW]`:
+
+- All six nonces are distinct and none matches the captured challenge: the
+  `0x67f6` seed path (`0x1000a120` block read, `0x10008088` reads, or the
+  hashed `0x103c00..0x106ca0` SRAM) produces fresh output on every power-up.
+  The captured-signature replay path is therefore closed on this unit for
+  these samples; SLA cannot be passed by replaying `628112a5...` unless the
+  16-byte challenge repeats.
+- The zero signature returned `0x7020` (from `0x6982` in `0xff84`): the RSA
+  core `0x8e7e` accepted the length-valid 256-byte input (the `0x701f` branch
+  at `0x697a` is the RSA-core failure) and the failure came from the 16-byte
+  challenge compare at `0x6980`. This matches the static model: only the last
+  16 bytes of `pow(sig,65537,n)` are checked; there is no PKCS#1 padding gate
+  in the ROM. A zero signature cannot satisfy the compare.
+- Post-attempt `0xD4` stayed `0x1d02` in all six runs: E3 failure leaves SLA
+  enforced and the one-shot `0x102e11` consumed until the next replug.
+- Update to `04` L16: the nonce-freshness lead is retired; remaining BROM SLA
+  work is static (E0/E8 sub-parser fuzz, `0x8658`/`0xb2cc` audit) or the
+  `security_ao` persistence question (not yet sampled across reset).

@@ -723,6 +723,21 @@ SPLIT_SHA256 = "4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe
 SEL2_SHA256 = "1bcbeed54952bfc4ac60940557f300e38476dff5ed4f03c02d4cfe3d54ebdf58"
 AUTH_SHA256 = "f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34"
 
+# Captured BROM SLA session (research/outputs/brom_log.txt, flash.pcapng):
+# E3 challenge 0bd45579... and the 256-byte issuer signature that answers it.
+# Signature was checked against key block 2 (auth_sv5.auth subhdr+0x380):
+# pow(sig, 65537, n) ends with the captured 16-byte challenge.
+CAPTURED_E3_CHALLENGE = bytes.fromhex("0bd45579bdb33883ad322ba0ab9df359")
+CAPTURED_E3_SIG = bytes.fromhex(
+    "628112a5e0df2975e51471cd7b69ff3858b0bebe54b4dd3f214e06cb0d5d9124"
+    "a6bf40935ff6cf866738ca6bb2dd5961b5757c5e6cb6920763881521969002ba"
+    "5ae34ef1ba51a6bac1628e407cb8e23bd612c4fa0bf6aa2f39f11f22f280cebe"
+    "b94f303af060cce7bb8ddb591a19776a39cf46b0514b0a0d86adb9f5dd7349e5"
+    "a5f9491363875c403dd36f734494aefed02d1accf3beb1e03dc63dd9ace3ec65"
+    "c037abe7c4cfe1afa11e9119b3318b4f6c209004328d50b5aff822a8cfff39b1"
+    "d347284ab8b1b5f2cca05cab5a457dd48ab3f010046dad41c709ff45de1106190"
+    "5134bd779d81b36af93715680c8ffe71703acfd3e564c36b2a33ba6e6c31b85")
+
 
 def _blob(b64, sha=None):
     raw = zlib.decompress(base64.b64decode("".join(b64.split())))
@@ -842,6 +857,56 @@ class BromE2:
             res["error"] = "no final status"
             return res
         print("  final status    : %s (%s)" % (fmt_status(res["status"]), explain(res["status"])))
+        return res
+
+
+class BromE3:
+    def __init__(self, brom):
+        self.brom = brom
+        self.link = brom.link
+
+    def _status(self, timeout_s=2.0):
+        return struct.unpack(">H", self.link.read_exact(2, timeout_s))[0]
+
+    def get_challenge(self):
+        res = {"error": None, "status": None, "len": None, "challenge": None}
+        if not self.brom.echo(b"\xe3"):
+            res["error"] = "command echo failed"
+            return res
+        try:
+            res["status"] = self._status(2.0)
+        except Timeout:
+            res["error"] = "no E3 status"
+            return res
+        print("  E3 status: %s (%s)" % (fmt_status(res["status"]), explain(res["status"])))
+        if res["status"] > 0xFF:
+            return res
+        try:
+            res["len"] = struct.unpack(">I", self.link.read_exact(4, 2.0))[0]
+            res["challenge"] = self.link.read_exact(res["len"], 2.0)
+        except (Timeout, LinkDown) as e:
+            res["error"] = "challenge read failed: %s" % e
+            return res
+        return res
+
+    def respond(self, sig):
+        res = {"error": None, "len_echo": None, "status": None, "final": None}
+        if not self.brom.echo(_be32(len(sig))):
+            res["error"] = "response length echo failed"
+            return res
+        try:
+            res["status"] = self._status(2.0)
+        except (Timeout, LinkDown) as e:
+            res["error"] = "no response status: %s" % e
+            return res
+        print("  E3 response status: %s" % fmt_status(res["status"]))
+        if res["status"] > 0xFF:
+            return res
+        try:
+            self.link.write(sig)
+            res["final"] = self._status(4.0)
+        except (Timeout, LinkDown) as e:
+            res["error"] = "no final status: %s" % e
         return res
 
 
@@ -1099,7 +1164,7 @@ POLICY_MAP = [
 SUITE_ORDER = [
     "info", "d6_fresh", "d6_block",
     "e0_forged", "e0_sel2", "e0_cap0b00", "e0_cap0b01", "e0_split",
-    "e0_sub2", "e0_sub6", "e8_forged", "e2_auth",
+    "e0_sub2", "e0_sub6", "e8_forged", "e2_auth", "e3_nonce",
     "da_read", "da_persist",
 ]
 ALL_ORDER = SUITE_ORDER + ["da_magic"]
@@ -1265,6 +1330,91 @@ def test_e2_auth(args, link, brom):
     return verdict, note
 
 
+def test_e3_nonce(args, link, brom):
+    blob = blob_auth()
+    print("captured E3 challenge : %s" % CAPTURED_E3_CHALLENGE.hex())
+    print("captured E3 signature : %s... (%d bytes, valid under auth keyblock2)" % (
+        CAPTURED_E3_SIG[:8].hex(), len(CAPTURED_E3_SIG)))
+    print("sending 0xE2 stock auth...")
+    res = BromE2(brom).attempt(blob)
+    if res.get("error") or res.get("status") != 0:
+        note = "E2 auth did not succeed (%s); E3 challenge not reached" % (
+            res.get("error") or fmt_status(res.get("status")))
+        print("RESULT: INFO - %s" % note)
+        return "INFO", note
+    e3 = BromE3(brom)
+    ch = e3.get_challenge()
+    if ch.get("error"):
+        note = ch["error"]
+        print("RESULT: ERROR - %s" % note)
+        return "ERROR", note
+    if ch.get("status") != 0 or ch.get("len") != 16 or not ch.get("challenge"):
+        note = "E3 did not issue a 16-byte challenge (status %s, len %s)" % (
+            fmt_status(ch.get("status")), ch.get("len"))
+        print("RESULT: INFO - %s" % note)
+        return "INFO", note
+    chal = ch["challenge"]
+    print("  challenge: %s (%d bytes)" % (chal.hex(), len(chal)))
+    logp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "e3_nonces.log")
+    prior = []
+    try:
+        with open(logp, "r", encoding="ascii", errors="replace") as f:
+            for line in f:
+                parts = line.split()
+                if parts:
+                    prior.append(parts[0])
+    except OSError:
+        pass
+    seen = chal.hex() in prior
+    try:
+        with open(logp, "a", encoding="ascii") as f:
+            f.write("%s %s\n" % (chal.hex(), time.strftime("%Y-%m-%dT%H:%M:%S")))
+    except OSError:
+        pass
+    matches_capture = (chal == CAPTURED_E3_CHALLENGE)
+    print("  matches captured challenge : %s" % matches_capture)
+    print("  matches earlier samples    : %s (%d prior samples in %s)" % (
+        seen, len(prior), os.path.basename(logp)))
+    if matches_capture or seen:
+        sig = CAPTURED_E3_SIG if matches_capture else b"\x00" * 256
+        r = e3.respond(sig)
+        print("  response final: %s (%s)" % (fmt_status(r.get("final")), explain(r.get("final"))))
+        if r.get("final") == 0:
+            post = _post_d4(brom)
+            print("  post-E3 D4 probe: %s (%s)" % (fmt_status(post), explain(post)))
+            if post is not None and post <= 0xFF:
+                note = ("E3 challenge REPEATED (%s); captured signature accepted; "
+                        "post-D4 accepted (%s) -> SLA bypass by replay" % (chal.hex(), fmt_status(post)))
+                print("RESULT: LEAD - %s" % note)
+                return "LEAD", note
+            note = "E3 signature accepted for repeated challenge %s (post-D4 %s)" % (
+                chal.hex(), fmt_status(post))
+            print("RESULT: LEAD - %s" % note)
+            return "LEAD", note
+        note = "challenge repeated but signature was rejected (%s)" % fmt_status(r.get("final"))
+        print("RESULT: MISMATCH - %s" % note)
+        return "MISMATCH", note
+    r = e3.respond(b"\x00" * 256)
+    print("  control signature (256 zero bytes) final: %s (%s)" % (
+        fmt_status(r.get("final")), explain(r.get("final"))))
+    if r.get("final") == 0:
+        post = _post_d4(brom)
+        note = "zero signature accepted for challenge %s -> SLA bypass (post-D4 %s)" % (
+            chal.hex(), fmt_status(post))
+        print("RESULT: LEAD - %s" % note)
+        return "LEAD", note
+    post = _post_d4(brom)
+    print("  post-E3 D4 probe: %s (%s)" % (fmt_status(post), explain(post)))
+    if post is not None and post <= 0xFF:
+        note = "SLA appears satisfied after rejected E3 signature: post-D4 %s" % fmt_status(post)
+        print("RESULT: LEAD - %s" % note)
+        return "LEAD", note
+    note = ("fresh challenge %s differs from captured and prior samples; E3 rejected zero sig (%s); "
+            "SLA enforced (%s)" % (chal.hex(), fmt_status(r.get("final")), fmt_status(post)))
+    print("RESULT: PASS - %s" % note)
+    return "PASS", note
+
+
 def test_da_read(args, link, brom):
     da = BromDA(brom)
     d1, d0 = dump_windows(da)
@@ -1381,6 +1531,7 @@ TESTS = {
     "e0_sub6": test_e0_sub6,
     "e8_forged": test_e8_forged,
     "e2_auth": test_e2_auth,
+    "e3_nonce": test_e3_nonce,
     "da_read": test_da_read,
     "da_persist": test_da_persist,
     "da_magic": test_da_magic,
@@ -1399,6 +1550,7 @@ TEST_DESCRIPTIONS = {
     "e0_sub6": "selector-5 policy with subtype byte patched to 6",
     "e8_forged": "forged policy via 0xE8 + [0x102dd8] word",
     "e2_auth": "stock auth_sv5.auth via 0xE2, then post-D4 SLA probe",
+    "e3_nonce": "E2 + E3 challenge sample; replay captured signature if nonce repeats",
     "da_read": "read-only 0xDA window dump",
     "da_persist": "0xDA canary/mask write + warm reset + persistence check",
     "da_magic": "0xDA magic write + warm reset (diagnostic side effects)",
@@ -1490,6 +1642,20 @@ def _selftest():
     ok_e2 = {"error": None, "pre": 0, "uploaded": True, "checksum_ok": True, "status": 0}
     assert classify_e2(ok_e2, 0x1D02)[0] == "PASS"
     assert classify_e2(ok_e2, 0)[0] == "LEAD"
+
+    # E3 framing: echo, status, 4-byte len, 16-byte challenge; then len echo,
+    # status, final status after the 256-byte signature.
+    chal = bytes.fromhex("0bd45579bdb33883ad322ba0ab9df359")
+    link = FakeLink()
+    link.feed(b"\xe3\x00\x00\x00\x00\x00\x10" + chal +
+              b"\x00\x00\x01\x00\x00\x00\x70\x0e")
+    e3 = BromE3(Brom(link))
+    ch = e3.get_challenge()
+    assert ch["error"] is None and ch["status"] == 0 and ch["len"] == 16
+    assert ch["challenge"] == chal
+    r = e3.respond(b"\x00" * 256)
+    assert r["error"] is None and r["status"] == 0 and r["final"] == 0x700E
+    assert len(CAPTURED_E3_SIG) == 256 and CAPTURED_E3_CHALLENGE == chal
 
     map_bad = [("x", 0x100A00, 0, "deny", 0)]
     assert judge_probe_map(map_bad)[0] == "LEAD"

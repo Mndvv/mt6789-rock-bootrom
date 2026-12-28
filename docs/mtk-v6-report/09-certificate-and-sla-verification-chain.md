@@ -265,7 +265,12 @@ written only by the E2 handler after verification, and the stock subheader has
    Stock auth: `word = 0xc2626000`, `[ptr+0x384] = 0x100`.
 4. `0x6888` generates the 16-byte challenge: `0x67f6` random word -> slot
    `r0 & 3` at `[0x102c80]`; `0x125b0`, `0x2a0` (four random words) and
-   `0x5cf8` build the challenge in slot `0x102c84 + slot*16`.
+   `0x5cf8` build the challenge in slot `0x102c84 + slot*16`. Seed mix
+   (2026-12-28): SHA digest of SRAM `0x103c00..0x106ca0` (0x30a0 bytes) ^
+   eFuse `0x11c10140/0x11c10144` ^ 3x `*(u32*)0x10008088` (ARM helper `0x338`)
+   ^ 2x `0x1201a(0)` (hardware block `0x1000a000`: write 3 to `0x1000a100`,
+   poll `0x1000a104` bit15, read `0x1000a120`). Nonce freshness is sampled on
+   hardware by `brom_all_test.py e3_nonce` (`04` L16).
 5. Sends status 0, the challenge, then receives the host signature. Received
    length must equal the expected length (0x80 -> `0x7045`, 0x100 -> `0x7046`).
 6. `0x68f0(sig, len)` builds the verify descriptor `{sig, len,
@@ -406,7 +411,7 @@ the package digest, so a forged policy still needs a vendor-signed chain.
 | A. E2 key substitution | Replace key block 1 with own RSA key so E3 accepts our signature | `0x65fc` requires the `0x20c` block to match a fused OTP slot or the fused `sbc_pub_key_hash` (stock block hash = `efuse[0x1c:0x3c]`); mismatch -> `0x706e` | Closed [STATIC][EMU] |
 | B. E2 key block 2 / modulus swap | Point E3 at own modulus via `+0x380` | E2 requires selector 2 and `0x8768`/`0x8658` verify the full chain including `+0x380` block; stock block 2 is identical to the fused-hash block | Closed [STATIC] |
 | C. E3 length / padding tricks | Send shorter signature (`0x80`) or exploit missing PKCS#1 v1.5 padding check | `[ptr+0x28]>>28 == 0xc` forces length `0x100` and `0x7044` otherwise; RSA verify core `0x8cd4` fails closed on malformed lengths; only the 16-byte challenge is compared, but a valid signature under the vendor modulus is still required | Closed [STATIC][CAPTURE] |
-| D. E3 challenge replay | Replay captured 256-byte signature | Requires the same 16-byte random challenge (fresh per session, four RNG slots); not observed repeating | Open only as a RNG-strength question [CAPTURE] |
+| D. E3 challenge replay | Replay captured 256-byte signature | Requires the same 16-byte random challenge (fresh per session, four RNG slots); hardware sampled 6 fresh sessions 2026-12-28: all distinct, none equals capture (`05` result 7) | Closed by sample evidence [CAPTURE][HW] |
 | E. `0x102c70`-adjacent flag override | Make `0x5b54` return 0 via `byte[[0x102c70]+0x28] & 1` | Pointer written only after E2 verification; stock bytes have bit 0 clear; pre-SLA writes to the block are denied (`0x1d02`) and `0x102c70` is never host-writable | Closed [STATIC][EMU] |
 | F. `0x103094` override word | Set `state+0x14` bit 0 via unverified parse | Only `0x63d4` sets it, after `0x61e6` parse; failure `memset`s `0x103080..0x1030af`. The `0xE0`/`0xE8` wrapper lets a fresh session upload the package (`0x65ea()==1`); `0x1d0d` requires `0x80a8()!=0` and `state+0x14` bit 8 set. Hardware confirmed upload then verifier `0x700e`, post-probe `0x1d02` | Closed (re-test below) [STATIC][EMU][HW] |
 | G. `0xE0` forged policy package ("bypass") | Self-signed subtype-7 policy with stock key block reached "SLA-not-required" in the old harness | **Artifact.** Re-test with real ctx and real engine fails: entry goes `0x63d4` -> `0x61e6` -> `0x8f2a` -> `0x8768`, then the fake engine hook corrupted state and jumped to `0x3fe9c` (`PC=SENT`); `[0x102cf4]` stayed `0x55665566` (unverified). With the real engine the emulation spins in `0xc168` waiting for the hardware RSA ready bit. Hardware `brom_e0_test.py e0` uploaded the forged package (`pre-upload 0x0000`) and got final `0x700e`: `0x8f2a` rejected it, failure state was wiped, and post-`0xD4` was still `0x1d02` | Not a bypass [EMU][HW] |
@@ -753,6 +758,27 @@ Relevant to this chain:
 - `e2_auth` (stock signature) is accepted, and post-attempt `0xD4` is still
   `0x1d02`: E2 verifies the session auth but does not set SLA-passed.
 
-The pre-SLA `0xDA` SRAM window remains the only open behavioral lead; its
-persistence across a true warm reset is still unverified because the RGU reset
-sequence used did not restart the phone (`05` result 5).
+The pre-SLA `0xDA` SRAM window lead is now **closed on silicon**
+(2026-12-28, `brom_all_test.py test da_persist --style full`): the full RGU
+sequence (`0x10007008<-0x1971`, `0x10007000<-0x22000014`, `0x10007014<-0x1209`)
+restarted the phone (link dropped, fresh `5ff5affa` handshake, `hwcode=0x1208`),
+and window 1/0 read zero afterwards (`canary 0`, `mask 0`, `magic 0`). The
+window is same-session only; it cannot pre-stage state for the next boot.
+
+Remaining top lead (new 2026-12-28): E3 challenge-nonce sampling across fresh
+sessions (`brom_all_test.py e3_nonce`; `04` L16). The challenge generator
+`0x6888` seeds from `0x67f6` = hash(SRAM `0x103c00..0x106ca0`) ^ eFuse
+`0x11c10140/44` ^ 3x `*(u32*)0x10008088` ^ 2x `0x1201a(0)` (block `0x1000a000`,
+reads `0x1000a120`), then `0x125b0` LCG + four `0x2a0` draws + `0x5cf8`. The
+captured 256-byte signature (valid under key block 2) replays if any fresh
+challenge equals `0bd45579...`; `e3_nonce` checks both the captured value and a
+persistent sample log (`e3_nonces.log`), and probes `D4` if it hits.
+
+Sampled 2026-12-28 (`05` result 7, 6 fresh sessions): all six challenges were
+distinct and none matched the capture (`acc0eaf2...`, `d78b73bd...`,
+`753a0b62...`, `d47de64b...`, `7c9fba74...`, `fb3e7572...`). Zero-signature
+control returned `0x7020` — RSA core `0x8e7e` accepted the length-valid input
+and the 16-byte compare at `0x6980` failed (`0x701f` would be the RSA-core
+failure); post-`D4` stayed `0x1d02` in all runs. Nonce replay is closed by
+this evidence; the remaining BROM surface is the E0/E8 sub-parser fuzz and the
+`security_ao` persistence question (AO block reads at next boot).

@@ -248,23 +248,55 @@ are still accurate for the legacy single-node forged package.
   (`0x706c`, mapped from `0x61e6`'s `0x6035`), E8 rejection (`0x700e`,
   `[0x102dd8]=0x6038`), E2 stock auth acceptance without satisfying SLA, and
   pre-SLA `0xDA` window visibility.
-- `0xDA` persistence across a true warm reset is still open: the RGU writes
-  returned `0x0001` but did not restart the phone, so the standalone rerun's
-  surviving canary was from the same live session. Retest with `--style full`
-  and confirm the USB disconnect/reboot.
+- `0xDA` persistence across a true warm reset is **closed on silicon** (2026-12-28
+  hardware result 6): with `--style full` the phone did reset (link dropped,
+  fresh handshake, `hwcode=0x1208`), and the whole `0x100004..0x100040` window
+  read zero afterwards. The `0xDA` window is same-session only.
 - No E0/E8/E2 hardware result reopened a BROM SLA bypass lead.
+
+### L16. E3 challenge-nonce sampling / replay — SAMPLED (6/6 fresh, no repeat)
+
+- **Why:** SLA signs only the 16-byte challenge (`09` section 3.3, `04` L12).
+  The single capture gives challenge `0bd45579bdb33883ad322ba0ab9df359` and a
+  256-byte signature that verifies under key block 2 (auth `subhdr+0x380`,
+  modulus at `auth+0x4c4`): `pow(sig,65537,n)` ends in the captured 16 bytes
+  (re-checked 2026-12-28). If the challenge ever repeats, the captured
+  signature replays and SLA passes.
+- **Static seed structure:** `0xE3` -> `0xff84` -> `0x6888` builds the challenge
+  as: `0x67f6` derives a 32-bit seed by XORing the digest of SRAM
+  `0x103c00..0x106ca0` (0x30a0 bytes, hash descriptor from `0x81ee`), two eFuse
+  words at `0x11c10140`/`0x11c10144`, three reads of the ARM helper `0x338`
+  (`*(u32*)0x10008088`), and two calls to `0x1201a(0)` (hardware block
+  `0x1000a000`: write 3 to `0x1000a100`, poll `0x1000a104` bit15, read
+  `0x1000a120`); the seed selects the slot (`seed & 3` -> `0x102c80`) and seeds
+  the LCG `0x125b0`; four `0x2a0` additive-PRNG draws are mixed by `0x5cf8`
+  into the 16-byte challenge at `0x102c84 + slot*16`.
+- **Hardware [HW] 2026-12-28 (`e3_nonce`, 6 fresh sessions):** challenges
+  `acc0eaf2...`, `d78b73bd...`, `753a0b62...`, `d47de64b...`, `7c9fba74...`,
+  `fb3e7572...` — all distinct, none equal to the capture (`05` result 7).
+  Zero-signature control returned `0x7020` (challenge compare fail at `0x6980`
+  after `0x8e7e` accepted the length-valid input; RSA-core fail would be
+  `0x701f`), post-`D4` still `0x1d02` in all runs.
+- **Verdict:** nonce replay closed by evidence (6/6 fresh nonces); RNG looks
+  fresh on this unit. Lead retired; `e3_nonce` remains in the suite as a
+  regression check.
 
 ## Open items (not verified)
 
 1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` /
    `0x1001a0f0` accepted pre-SLA (`0x0001`) on 2026-12-28; value read-back not
-   performed. `0x100a00` / `0x102ddc` / `0x1001a07c` denied (`0x1d02`).
+   performed. Now also relevant for persistence: `security_ao` is a separate
+   AO block (0x1001a000 range); its state across a `--style full` warm reset has
+   not been sampled (`0x1001a098` L3CF is read at next boot by `0x120c0` in
+   `0xe7ee`/`0xe1d4`; `0x1001a080` LD magic by `0x408c`/`0x40b2`/`0x40bc` in
+   `0x3bd8`/`0x3d5a`). Emulation 2026-12-28: L3CF only reshapes DRAM deny
+   ranges (`0x102d74/94/a4`) whose union is unchanged, so no new write window.
 2. Actual `0xf65e`/`0xf622` values (eFuse bits 1/10 of `0x11c10130`, object at
    `0x102c70`).
 3. Fuzz the E0/E8 sub-parsers `0x5c2e`, `0x6fe8`, `0x12168`, and the `0x61e6`
    mode-2 offsets.
-4. Whether BROM validates `auth_sv5.auth` against a fused ROTPK, and how
-   challenge freshness behaves across sessions/boots.
+4. Whether BROM validates `auth_sv5.auth` against a fused ROTPK. (E3 challenge
+   freshness sampled 2026-12-28: 6/6 distinct, no replay — see L16.)
 5. Whether the locked V6 device accepts the older factory preloader, and the
    memory safety of the factory AT+/CDC ACM paths.
 6. Exact `0xD6..0xDD` jump-table audit after the step limit (functions were
@@ -275,6 +307,6 @@ are still accurate for the legacy single-node forged package.
    reached the verifier on hardware (rejected pre-upload with `0x700f` because
    3932 bytes > `0xB00` upload cap), so its `0x7011` path is untested on
    silicon.
-9. Whether the `0xDA` SRAM window persists across a real warm reset
-   (`brom_all_test.py test da_persist --style full`): the 2026-12-28 runs did
-   not trigger a reset, so only same-session persistence was observed.
+9. ~~Whether the `0xDA` SRAM window persists across a real warm reset~~ —
+   **closed 2026-12-28**: `da_persist --style full` fired the reset and the
+   canary/mask/magic read zero afterwards (`05` result 6).

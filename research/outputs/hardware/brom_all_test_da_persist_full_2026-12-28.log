@@ -1,0 +1,66 @@
+PS C:\Users\Stark\Documents\brom_research> python brom_all_test.py test da_persist --style full --wait 400
+MT6789 BROM all-in-one diagnostic: 1 test(s), wait=400s
+Phone must be unplugged now (or unplug it when prompted).
+
+====================================================================
+TEST 1/1: da_persist
+====================================================================
+
+=== FRESH BROM SESSION: da_persist ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+note: usb backend loaded: libusb-1.0
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+baseline dump:
+0xDA window 1 (base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100024  00 00 00 00 00 00 00 00 00 00 00 00  |............|
+0xDA window 0 (base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+writing canary 0xa5a55a5a at 0x100004 ...
+  status 0x0000 (accepted / success)
+writing mask 0x42000002 at 0x100008 ...
+  status 0x0000 (accepted / success)
+  read-back verify: OK
+
+warm reset via 0xD4 writes to 0x10007000 (RGU/WDT)...
+  D4 write32 0x10007008 <- 0x00001971 -> 0x0001 (unlisted status)
+  D4 write32 0x10007000 <- 0x22000014 -> 0x0001 (unlisted status)
+  D4 write32 0x10007014 <- 0x00001209 -> 0x0001 (unlisted status)
+  device still answered after the reset writes
+  post-write probe: link gone (need 1 bytes, got 0) -> reset likely
+
+=== FRESH BROM SESSION: da_persist post-reset read ===
+Unplug the phone, wait 1s, then hold the BROM keys and plug USB in.
+waiting for the old session to disappear...
+fresh session expected; plug the phone in when ready.
+waiting up to 400.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+after reset:
+0xDA window 1 (base 0x00100004 span 0x2c):
+  status 0x0000
+  00100004  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100014  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  00100024  00 00 00 00 00 00 00 00 00 00 00 00  |............|
+0xDA window 0 (base 0x00100030 span 0x10):
+  status 0x0000
+  00100030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+  0x100004 canary : 0x00000000
+  0x100008 mask   : 0x00000000
+  0x100020 magic  : 00000000000000000000000000000000
+RESULT: PASS - reset fired; canary did NOT survive warm reset (got 0x00000000); SRAM window cleared
+  [PASS] da_persist: reset fired; canary did NOT survive warm reset (got 0x00000000); SRAM window cleared
+
+====================================================================
+SUMMARY
+====================================================================
+da_persist   PASS     reset fired; canary did NOT survive warm reset (got 0x00000000); SRAM window cleared
+
+No test errors.
+PS C:\Users\Stark\Documents\brom_research>

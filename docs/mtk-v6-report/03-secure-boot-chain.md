@@ -128,8 +128,8 @@ this device.
      external/HSM-backed signing service, not an on-host key.
    - The signature is only as fresh as the challenge. If the device's 16-byte
      RNG output repeats (or is predictable), the same signature replays.
-     Challenge freshness across sessions could not be tested (only one BROM
-     session was captured).
+     Challenge freshness across sessions was not tested from the captures;
+     the hardware sampler is `brom_all_test.py e3_nonce` (`04` L16, 09 §3.3).
 
 ## What each layer authenticates (summary)
 
