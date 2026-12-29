@@ -1,5 +1,4 @@
 import sys, struct, collections
-sys.path.insert(0,'/tmp')
 from parse_pre import parse
 ifs,p=parse()
 t0=p[0]['ts']

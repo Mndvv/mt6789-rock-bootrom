@@ -1,5 +1,4 @@
 import sys, struct
-sys.path.insert(0,'/tmp')
 from parse_pre import parse
 ifs,p=parse()
 t0=p[0]['ts']
@@ -15,7 +14,7 @@ for i,x in enumerate(p):
     d=x['data']
     if x['tr']==2 and d:
         bm,req=struct.unpack_from('<BB',d,0)
-        if not (bm&0x80):
+        if not (bm&0x80) and len(d)>=8:
             val,idx,l=struct.unpack_from('<HHH',d,2)
             print(i, f'{x["ts"]-t0:12.6f}', f'bm={bm:02x} req={req:02x} val={val:04x} idx={idx:04x} len={l}')
     elif x['tr']==2 and not d and len(d)==0:
@@ -26,8 +25,9 @@ for x in p:
     d=x['data']
     if x['tr']==2 and d:
         bm,req=struct.unpack_from('<BB',d,0)
-        val,idx,l=struct.unpack_from('<HHH',d,2)
-        k=(x['dev'],bm,req,val,idx,l,len(d))
+        if len(d)>=8:
+            val,idx,l=struct.unpack_from('<HHH',d,2)
+            k=(x['dev'],bm,req,val,idx,l,len(d))
         c[k]=c.get(k,0)+1
 print('--- control summary ---')
 for k,v in sorted(c.items()): print(k,v)

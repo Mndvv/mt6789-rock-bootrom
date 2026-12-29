@@ -51,7 +51,7 @@ from the mapped base.
 | `0x105c4c` | key buffer pointer passed to verify (`keybuf`) |
 | `0x106aac` | 256-byte digest/work buffer used by E3 and MMM verify |
 | `0x104258` | magic pair written on `0x63d4` success |
-| `0x1033d4`, `0x1033e4` | session tokens returned by `0xE1`/`0xE7`/`0xE6` (RC_INIT class) |
+| `0x1033d4`, `0x1033e4` | session/soc token buffers. `0x1033d4` (16 B) is read-only exported by `0xE1` (`0xfecc`, sends `0x10` bytes); `0x1033e4` (32 B) is read-only exported by `0xE7` (`0xfeee`, sends `0x20` bytes), populated once at boot by `0xdb3e` via `0xcc04(0x10210000, 0x1033e4)` (hardware-engine SoC ID path; fuse bit15 `0x80ec()==0` on this unit). `0x1033d4` derivation still unresolved. |
 | `0x103404..0x1034f8` | another zeroed state block (memset on certain paths) |
 | `0x106bc4` | slot descriptor table (64 + 0x94 type-1 slot) |
 | `0x11002008` | UART1 enable register (written by `0xDB`/`0xDC`) |
@@ -71,22 +71,23 @@ from the mapped base.
     `0x106bc4+0x94` to have `[+0xd] >= 4` and `[+0xe] < 0xff`, then jumps to
     `[desc+0x1c] + [desc+0x30]`.
 - Dispatcher jump table for `0xD6..0xDD` at `0x10374`.
-- Jump helper to a loaded address: `0xE2EE(0x201100, 1)` (seen in the `0xD6`
-  emulation).
+- Jump helper to a loaded address: `0xE2EE(0x201000, 1)` (seen in the `0xD6`
+  emulation; preloader MMM load base `0x200f10` + main offset `0xf0`; entry
+  branch at `0x201004` -> `0x201020`).
 
 ### Command handlers located
 
 | Command | Address | Notes |
 |---|---|---|
 | `0xD2`/`0xD3`/`0xD4` | write path around `0xf7de` | sets `0x102e0e` (write-seen); `0xD4` = write32 |
-| `0xD5`/`0xDE` JUMP_DA | `0xfb9a` (on MT6855; equivalent on MT6789) | checks `[0x102ddc]` (SLA passed) directly, no write flag escape |
+| `0xD5`/`0xDE` JUMP_DA | `0xfb3c(0)`/`0xfb3c(1)` | checks `[0x102ddc]` (SLA passed) directly, no write flag escape |
 | `0xD6` jump to preloader | `0xfa60`, checks at `0xfa74` and `0xfabe` | SLA enforced only if write-seen (see below) |
 | `0xD7` SEND_DA | `0xfca0` | checks `[0x102ddc]` |
 | `0xD8` GET_TARGET_CONFIG | `0xff10` | bits per table in `01` |
 | `0xDB`/`0xDC` UART1_EN | — | writes `0x11002008` |
 | `0xE0`/`0xE8` | `0xfd62(0)` / `0xfd62(1)` -> `0x63d4` | MMM policy package parser; wrapper allows a fresh session (`0x65ea()==1`), and returns `0x1d0d` only when `0x80a8()!=0` and `0x65ea()==0` (a verified policy already set `state+0x14` bit 8); parser/verifier are reachable pre-SLA, and `0x63d4` has no selector whitelist (see `09`) |
-| `0xE1` | `0xfecc` | info command; returns session tokens at `0x1033d4`/`0x1033e4` |
-| `0xE6` / `0xE7` | `0x10118` / `0xfeee` | info/token commands; `0xE5` compares host values against the tokens (fuse-gated) |
+| `0xE1` | `0xfecc` | sends `0x10` bytes from `0x1033d4` (constant 16-byte token `628f2cf3048180fa2816fbd8002701ae`, identical in both captures) |
+| `0xE6` / `0xE7` | `0x10118` / `0xfeee` | `0xE7` sends `0x20` bytes from `0x1033e4` (engine-derived 32-byte SoC ID `c62ed214...a62dd9`); `0xE6` alt-table read -> `0x6f96` |
 | `0xE2` SEND_AUTH | `0xfdee` -> `0x66e6` | parses root selector 2, TLV id 5, validates via `0x10716`; pins key block via `0x65fc`; verifies with `0x8f2a`; on success stores the subheader pointer at `[0x102c70]` and blob at `[0x102c74]` (see `09`) |
 | `0xE3` SLA | `0xff84` -> `0x6888` / `0x68f0` / `0x8e7e` | requires `0x5b54() != 0`, `[0x102ddc] == 0`, E2-verified `[0x102c70]`, length `0x80`/`0x100`; challenge-response, only the 16-byte challenge is compared (no PKCS#1 padding check); sets `[0x102ddc]=1` only after verify; `0xD5`/`0xDE`/`0xDF`/`0xD7` all check that flag |
 | `0xE4` / `0xE5` | `0x1009c` / `0x100ae` | `0xE5` TLV text parser `0x7186` (see `02` section 9) |
@@ -138,7 +139,7 @@ Emulation results [EMU] (Unicorn, real ROM bytes, exit 0):
 
 | Sequence | Result |
 |---|---|
-| pre-SLA, no write, resolvable boot slot | `0xE2EE(0x201100, 1)` called -> jumps |
+| pre-SLA, no write, resolvable boot slot | `0xE2EE(0x201000, 1)` called -> jumps |
 | pre-SLA, one write via `0xD4` | status `0x1d0d`, no jump |
 | post-SLA (flag set), write seen | jumps |
 | no boot slot | status `0x1007` |
@@ -199,6 +200,8 @@ not SLA state.
 
 | Address | Role |
 |---|---|
+| `0x8cd4` | generic staged crypto callback driver (not itself a bignum verifier): checks descriptor callback pointers (`+0x14`, `+0x1c`, `+0x20`, optional `+0x24`/`+0x28`, flag byte `+0x2c`), fail-closed `>=0xff`; wrappers `0x8e36`/`0x8e1e`/`0x8e2a`/`0x8e7e` build/copy descriptors and call it |
+| `0x9310`/`0x9314` -> `0x9260` | build verify descriptor (+ copy `0x14` bytes from `0x15960` table), call `0x8e1e`/`0x8e2a`; callers `0x5d66`, `0x760e`, `0x7680` (`0x9310`), `0x5db4`, `0x68de` (`0x5cf8`) |
 | `0x8e7e` | RSA signature verify core entry (`0x8e7e -> 0x8e36 -> 0x8e1e -> 0x8cd4`); called by E3 and MMM verify paths |
 | `0x8f2a` | **MMM certificate/package verification dispatcher** (not a hash routine): builds a 0x4c-byte descriptor and dispatches on root selector `[root+0x1b]` 0..5 to `0x82c6` (selectors 1/2/3) or `0x8768` (selector 5); details in `09` |
 | `0x82c6` | PSS/key verify confirmer called by `0x8f2a`; flags bit0 selects key-signature vs hash-only path; success sets `0x102cf4 = 0x66556655` |
@@ -235,8 +238,8 @@ cross-dump diff).
 - Modes 0/4: `0x6017`; 1/2/3/5: hash+RSA, pass needs
   `verify()==0` and `0x102cf4 = 0x66556655`.
 - `0x1004` registers chunk before verify result.
-- Sub-parsers `0x5c2e`/`0x6fe8`/`0x12168` not fuzzed;
-  pre-SLA surface. Details below.
+- Sub-parsers `0x5c2e`/`0x6fe8`/`0x12168` were fuzzed in the 2026-12-28/29
+  campaigns (details below); parser surface closed, no write/new accept.
 
 
 
@@ -341,4 +344,35 @@ Corrections to earlier sections of this document:
   attacker nodes at the fixed offsets and a trailing genuine nodeB clone at
   `P+0x9c4` satisfies both in emulation. The package is 3932 bytes (`0xf5c`),
   but the `0xE0` wrapper caps uploads at `0xB00` (2816) and rejects it with
-  `0x700f`; see `04` L14 and `09` sections 10–11.
+  `0x700f`; see `04` L14 and `09` sections 10-11.
+
+## 12. Token/SoC-ID buffers and selector-5 token skip (2026-12-29) [STATIC][EMU]
+
+- `0xE1` handler `0xfecc` sends `0x10` bytes from `0x1033d4`; `0xE7` handler
+  `0xfeee` sends `0x20` bytes from `0x1033e4`. Both are read-only command
+  responses; neither has a host write path.
+- `0x1033e4` is initialized once at boot by `0xdb3e` (single caller `0xe824`):
+  it zeroes `0x106bac`, then checks `0x80ec()` = fuse `0x11c10060` bit15. On
+  this unit bit15 = 0, so it calls `0xc778`/`0xc7b6`/`0xc924`/`0xca48` and then
+  `0xcc04(0x10210000, 0x1033e4)`, which derives the 32-byte SoC ID through the
+  hardware crypto engine (`0xc61a` -> `0xc416` -> `0xc664`, `0x12892` init).
+  Captures show the real SoC ID, identical across boots.
+- `0x1033d4` is the 16-byte E1 token `628f2cf3048180fa2816fbd8002701ae`; its
+  exact derivation is still unresolved (candidate engine wrappers `0x5cf8`/
+  `0x9310` using ROM material `0x14a5c..0x14acb`, RAM handles `0x105c3c`/
+  `0x105c4c`, fuse flags). E1 only exports it; selector-2 `0x63d4` compares
+  `tlv4+0x30` against it (`0x5f20` -> `0x700b` on mismatch), but only after
+  the prior PSS/chain checks have passed.
+- `0x106bac` is an `0x18`-byte engine state struct; byte `[0]` is written only by
+  `0xc7b6`/`0xcdc2` inside `0xdb3e`, from the low byte of the read-only engine
+  MMIO register `[0x10210000+0xad4]`. ROM-wide scan finds loads of `0xad4` at
+  `0xc7ce`/`0xc816`/`0xc826`/`0xca80`/`0xccc8` and no stores; the value is not
+  host-writable in the audited ROM.
+- `0xdb38()` returns `*(u32*)0x106bac`; single caller `0x650e` in selector-5
+  `0x63d4`. If `[0x106bac] == 3`, `0x63d4` skips the 32-byte compare `0x63b2`
+  between the package token and `[0x1033e4]`. Skipping the post-check removes
+  nothing before it: all PSS/chain checks still must pass. `0xc7b6` accepts
+  engine status 3 only when engine reg `0xa` nibble is `0xc` or `3`; no
+  evidence shows the owner's unit reaches status 3 or that a host can force it.
+- `0x8cd4` descriptor driver and `0x9310`/`0x9260` wrapper chain are described
+  in section 8; neither is a bignum verifier or an independent bypass.

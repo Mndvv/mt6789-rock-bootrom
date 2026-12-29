@@ -1,5 +1,4 @@
 import sys,struct,hashlib,re
-sys.path.insert(0,'/tmp')
 from parse_pre import parse
 ifs,p=parse()
 t0=p[0]['ts']
@@ -29,7 +28,7 @@ for k in range(k_size+2, idx_d5):
     da1+=d
 print('uploaded total',len(da1),hex(len(da1)),'sha256',hashlib.sha256(da1).hexdigest())
 print('  first 16',da1[:16].hex(),'last 16',da1[-16:].hex())
-open('/tmp/pre_da1.bin','wb').write(da1)
-open('/tmp/pre_da1_body.bin','wb').write(da1[:-0x100])
-open('/tmp/pre_da1_sig.bin','wb').write(da1[-0x100:])
+open(str(__import__('pathlib').Path(__file__).resolve().parents[2]/'derived'/'pre_da1.bin'),'wb').write(da1)
+open(str(__import__('pathlib').Path(__file__).resolve().parents[2]/'derived'/'pre_da1_body.bin'),'wb').write(da1[:-0x100])
+open(str(__import__('pathlib').Path(__file__).resolve().parents[2]/'derived'/'pre_da1_sig.bin'),'wb').write(da1[-0x100:])
 print('body sha',hashlib.sha256(da1[:-0x100]).hexdigest(),'sig sha',hashlib.sha256(da1[-0x100:]).hexdigest())

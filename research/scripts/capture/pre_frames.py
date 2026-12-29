@@ -1,5 +1,4 @@
 import sys,struct,hashlib,re
-sys.path.insert(0,'/tmp')
 from parse_pre import parse
 ifs,p=parse()
 def collect(ep, info, start_idx):
@@ -60,5 +59,5 @@ for n,f in enumerate(fi):
 # DA2 chunks: host frames with len==4096 and dt==1 and body not xml
 chunks=[f['body'] for f in fo if f['len']==4096]
 print('host 4096 frames',len(chunks),'total',sum(map(len,chunks)))
-open('/tmp/pre_da2_chunks.bin','wb').write(b''.join(chunks))
+open(str(__import__('pathlib').Path(__file__).resolve().parents[2]/'derived'/'pre_da2_chunks.bin'),'wb').write(b''.join(chunks))
 print('sha of concat',hashlib.sha256(b''.join(chunks)).hexdigest())

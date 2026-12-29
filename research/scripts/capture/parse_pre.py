@@ -1,5 +1,6 @@
 import struct, sys, collections
-P='/vercel/sandbox/uploads/d3ab8354-65a7-4a20-b13d-ec6ecabee6cb/original/FLASHpre.pcapng'
+from pathlib import Path
+P=str(Path(__file__).resolve().parents[2] / 'inputs' / 'FLASHpre.pcapng')
 def parse(path=P):
  data=open(path,'rb').read(); o=0; ifaces=[]; out=[]
  while o+12<=len(data):
@@ -18,7 +19,7 @@ def parse(path=P):
    if iid<len(ifaces) and ifaces[iid]['lt'] in (220,249):
     hl=struct.unpack_from('<H',body,0)[0]
     irp,status,fn=struct.unpack_from('<QIH',body,2); info=body[16]; bus,dev=struct.unpack_from('<HH',body,17); ep=body[21]; tr=body[22]; dl=struct.unpack_from('<I',body,23)[0]
-    tsres=ifaces[iid]['tsres']; ts=(th<<32|tl)/(tsres if isinstance(tsres,int) and tsres<128 else 1/tsres)
+    tsres=ifaces[iid]['tsres']; ts=(th<<32|tl)/ (10**tsres) if isinstance(tsres,int) and tsres<128 else (th<<32|tl)*tsres
     out.append({'ts':ts,'irp':irp,'status':status,'fn':fn,'info':info,'bus':bus,'dev':dev,'ep':ep,'tr':tr,'dl':dl,'data':body[hl:],'iid':iid})
   o+=bl
  return ifaces,out

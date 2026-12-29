@@ -24,8 +24,11 @@ here with what was done and the outcome. Method tags are the same as in
   because the jump target is the already-verified preloader.
 - **The chain breaks below the BootROM, not at it**: preloader download mode has
   no host authentication (it only authenticates the DA image); the DA2 in both
-  captures has `DA.SLA=DISABLED` and does not require image signatures; a
-  factory preloader with the USBDL path still present is in the wild.
+  captures has `DA.SLA=DISABLED` and does not require image signatures. A
+  factory-style preloader (`0e8d:2000` exact factory descriptors) is present in
+  the captures, but the production preloader has USBDL/descriptors compiled
+  out; how the phone entered that mode (or which preloader image was actually
+  in flash) remains unresolved.
 - **The SLA signature is structurally weak**: it certifies only a 16-byte
   challenge, with no device/operation binding, so its freshness equals the
   device's RNG freshness.
@@ -41,7 +44,7 @@ here with what was done and the outcome. Method tags are the same as in
   or a `0xDA` write (`0xf9d4`).
 - **Sibling commands are correct:** `0xD7` (`0xfca0`) and `0xD5`/`0xDE`
   (`0xfb9a`) check `[0x102ddc]` directly.
-- **Emulation [EMU]:** no-write fresh session -> jumps (`0xE2EE(0x201100, 1)`);
+- **Emulation [EMU]:** no-write fresh session -> jumps (`0xE2EE(0x201000, 1)`);
   one denied `0xD4` write -> `0x1d0d`; post-SLA + write -> jumps; no slot ->
   `0x1007`.
 - **Hardware [HW]:** on the owner's phone — fresh session `0xD6` -> `0x0000,
@@ -199,22 +202,30 @@ are still accurate for the legacy single-node forged package.
   replay resistance equals RNG quality.
 - DA2: `DA.SLA=DISABLED`; `CMD:SECURITY-SET-ALLINONE-SIGNATURE` advertised but
   never sent; `logo-verified.bin` / `logo.sig` NOT-EXISTS and the write proceeds.
-- Preloader capture: no BROM stage, no host auth on the wire, DA2 driven
-  directly via `BOOT-TO src=MEM://0x5fe3ce0:0x50844`; `pi_img_a` written
-  without any `.sig`.
+- Preloader capture: starts in `0e8d:2000` factory-style preloader download mode
+  (exact factory 18+70-byte descriptors); runs handshake, FD/FC/E7/D8, D7/D5
+  DA1 upload and XML BOOT-TO to DA2; no E2 DAA/E3 SLA on the wire; `pi_img_a`
+  written without any `.sig` (checks `pi_img.sig`/`pi_img-verified.img` return
+  NOT-EXISTS).
 - Public V6 DA1 research (jenshinaebal-creator MT6789/MT8781V write-up) shows
   the DA1 XML parser is a heap-overflow surface that can feed a fake DA2 hash
   into the verifier; no such pattern is in either capture.
 
 ### L13. Preloader layer
 
-- Production build (on the phone): USBDL removed; `0xD6` jump lands in it; normal
-  boot proceeds to OS.
+- Production build (on the phone): USBDL removed; no USB/CDC descriptor block;
+  `0xD6` jump lands in it; normal boot proceeds to OS. MMM load base `0x200f10`,
+  entry VA `0x201000`/`0x201020`.
 - Factory build: USBDL strings present (`usbdl_verify_da`, `usbdl_send_da`,
   `usbdl_jump_da`, `usbdl_flush`, `usbdl_vfy_da:disabled`), config `0x11`
-  (ATTR_SUSBDL_ENABLE). `usbdl_verify_da` exists; owner reports enforcement is
+  (ATTR_SUSBDL_ENABLE), descriptor blob at VA `0x25fe00..0x25fe8f`. Runtime
+  descriptor init `0x23e218`/`0x23e4bc`/`0x23e510` produces exactly the captured
+  18+70-byte descriptors. `usbdl_verify_da` exists; owner reports enforcement is
   absent in the engineering build. Untested on hardware whether the locked
   device accepts a factory preloader or unsigned DA in that mode.
+- Provenance: `FLASHpre` and the `flash` tail both enumerate `0e8d:2000` with
+  those exact factory descriptors; `flash` wrote only `logo_a`, so the captured
+  tail stage is not explained by the production preloader binary. Open.
 
 ### L14. Selector-5 subtype-7 TLV duplicate type-1 split — EMULATION BYPASS, BLOCKED ON HARDWARE BY UPLOAD CAP [EMU][HW]
 
@@ -356,7 +367,8 @@ Follow-up to the reframing: any route that loads/executes DA1 (or sets the
   audit closed 2026-12-29 (`e2_e5_parser_audit.py`: 397 E2 + 425 E5 cases,
   no write/control-flow primitive, only OOB reads/DoS faults). Remaining work
   is below the BROM (production preloader: no USBDL), factory preloader paths
-  excluded by owner, and hardware fault injection.
+  excluded by owner, preloader capture provenance unresolved, and hardware
+  fault injection.
 
 ### L18. NEW LEAD (2026-12-28, [STATIC][EMU]): E0 selector-2 "ROM key slot" path (`block4+0x40=0x81` + `0x157e8`)
 
@@ -476,6 +488,41 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
   fresh on this unit. Lead retired; `e3_nonce` remains in the suite as a
   regression check.
 
+### L19. Capture/preloader re-analysis + token/engine audit (2026-12-29) — corrections, no new bypass
+
+- **Capture corrections [CAPTURE]:** `FLASHpre.pcapng` is the earlier capture
+  (2025-12-21) and starts in `0e8d:2000` preloader download mode at t=0; it runs
+  handshake, FD/FC/E7/D8, D7/D5 DA1, XML BOOT-TO DA2 and writes `pi_img_a`.
+  There are no E2/E3 bytes. `flash.pcapng` (2026-03-16) has no preloader mass
+  storage; dev4 (`0bda:0129`) and dev5 (`21c4:0cc7`) are persistent card readers.
+  BROM dev8 `0e8d:0003` appears directly at 39.3816 s. After `REBOOT`, dev9
+  `0e8d:2000` appears at 64.8995 s with the exact factory 18+70-byte
+  descriptors. `WRITE-PARTITIONS` packet sequence proves only `logo_a` was
+  written.
+- **Factory descriptor proof [FILE][CAPTURE]:** dev9 and `FLASHpre` dev52/dev53
+  descriptors match factory blob bytes at VA `0x25fe00..0x25fe8f` (base
+  `0x200f10`, file `0x5eef0..0x5ef7f`); the 70-byte config is runtime
+  concatenation of 10 non-contiguous blob fragments. Runtime assembly init
+  `0x23e218`, HS switch `0x23e4bc`, registration `0x23e510 -> 0x23dcfc`.
+  Production preloader has no descriptor/CDC block; capture provenance remains
+  contradictory and open.
+- **Preloader entry/base [STATIC]:** MMM load base `0x200f10` (not `0x200000`);
+  main offset `0xf0` -> VA `0x201000`; Thumb branch at `0x201004` ->
+  `0x201020`. D6 emulation now uses `0x201000`.
+- **E1/E7 handlers [STATIC]:** `0xfecc` sends `0x10` bytes from `0x1033d4`;
+  `0xfeee` sends `0x20` bytes from `0x1033e4`. Read-only.
+- **`0x1033e4`/`0x1033d4`/engine state [STATIC]:** `0x1033e4` is populated at
+  boot by `0xdb3e` (caller `0xe824`) via `0xcc04(0x10210000, 0x1033e4)` (engine
+  SoC ID; fuse `0x80ec()==0`). `0x106bac[0]` comes only from read-only engine
+  register `0x10210000+0xad4` (`0xc7b6`/`0xcdc2`); no ROM store to `0xad4`.
+  `0xdb38` returns that status; single caller `0x650e`; value 3 skips only the
+  selector-5 `0x63b2` token post-compare, all prior PSS/chain checks remain.
+  No host control or observed status 3. `0x1033d4` derivation still unresolved.
+- **`0x8cd4`/`0x9310` [STATIC]:** `0x8cd4` is a generic staged crypto callback
+  driver (descriptor pointers/flags, fail-closed), not a verifier; `0x9310`/
+  `0x9314` -> `0x9260` build a descriptor and invoke it (`0x15960` table).
+- **No new BROM bypass.**
+
 ## Open items (not verified)
 
 1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` /
@@ -492,15 +539,21 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
 4. Whether BROM validates `auth_sv5.auth` against a fused ROTPK. (E3 challenge
    freshness sampled 2026-12-28: 6/6 distinct, no replay — see L16.)
 5. Whether the locked V6 device accepts the older factory preloader, and the
-   memory safety of the factory AT+/CDC ACM paths.
-6. Exact `0xD6..0xDD` jump-table audit after the step limit (functions were
-   checked by call graph, table not re-listed byte by byte).
-7. What enters preloader download mode on a locked device (preloader capture
-   proves a working path exists via `BOOT-TO src=MEM://...`).
-8. Device `0x1033e4` token-compare source value. The split package never
-   reached the verifier on hardware (rejected pre-upload with `0x700f` because
-   3932 bytes > `0xB00` upload cap), so its `0x7011` path is untested on
-   silicon.
+   memory safety of the factory AT+/CDC ACM paths. Factory-preloader paths are
+   excluded by owner decision; capture provenance contradiction remains open.
+6. ~~Exact `0xD6..0xDD` jump-table audit after the step limit~~ — **closed**:
+   dispatcher/TBB byte audit complete (`0xD0..0xFF` map in L17).
+7. What enters preloader download mode on a locked device. `FLASHpre` proves a
+   working factory-style `0e8d:2000` path exists (handshake + D7/D5 + DA1), and
+   `flash` tail shows the same descriptors after `REBOOT`, but neither explains
+   how a production-preloader phone enters it; descriptor identity contradicts
+   the production preloader binary. Open.
+8. Device `0x1033e4` token-compare source value: resolved as the 32-byte
+   boot-engine SoC ID (`0xdb3e` -> `0xcc04`, `0x106bac` engine status from
+   read-only MMIO). Selector-5 skip of the `0x63b2` compare requires
+   `[0x106bac]==3`; no host control or observed status 3. The split package's
+   `0x7011` path is untested on silicon because the 3932-byte package exceeds
+   the `0xB00` upload cap (`0x700f`).
 9. ~~Whether the `0xDA` SRAM window persists across a real warm reset~~ -
    **closed 2026-12-28**: `da_persist --style full` fired the reset and the
    canary/mask/magic read zero afterwards (`05` result 6).

@@ -1,5 +1,4 @@
 import sys,struct,re
-sys.path.insert(0,'/tmp')
 from parse_pre import parse
 ifs,p=parse()
 t0=p[0]['ts']
@@ -39,7 +38,7 @@ def show(tag,fr):
             extra=[]
             for nm,m in (('key',key),('info',info),('src',sf),('path',fp),('res',res),('msg',msg)):
                 if m: extra.append(f"{nm}={m.group(1)}")
-            print(f"  t={ts/1e6:7.4f} {tag} {cmd.group(1) if cmd else '?':38s} {' '.join(extra)[:200]}")
+            print(f"  t={ts:7.4f} {tag} {cmd.group(1) if cmd else '?':38s} {' '.join(extra)[:200]}")
         elif len(b)<=20 and b[:4]!=b'\xef\xee\xee\xfe' and all(32<=c<127 or c==0 for c in b):
             pass
 print('==== ALL XML frames chronological (host <da> requests and device <host> commands)')

@@ -12,7 +12,7 @@ Integrity: `MANIFEST.sha256` lists SHA-256 for every file in this folder.
 
 | Folder | Contents |
 |---|---|
-| `inputs/` | Owner-supplied originals: `flash.pcapng` (BROM), `FLASHpre.pcapng` (preloader/DA2), `auth_sv5.auth`, `preloader_rock.production.bin`, `preloader_rock.factory.bin`, `DA_BR.bin` |
+| `inputs/` | Owner-supplied originals: `flash.pcapng` (BROM), `FLASHpre.pcapng` (preloader download mode / DA2), `auth_sv5.auth`, `preloader_rock.production.bin`, `preloader_rock.factory.bin`, `DA_BR.bin` |
 | `inputs/bootrom/` | `mt6789.bootrom.bin` — public dump actually emulated (`Zenofex/SoC-BootROMs`) |
 | `inputs/rom-packages/` | Retail production and factory ROM package extracts (2026-12-27): `efuse.production.img`, `efuse.factory.img`, `pi_img.*.img`, scatter, `misc.*.txt`, `provision.*.xml`, `fw_checklist.bin`, `anti_version.txt`, per-image hash lists. Archive SHA-256s: production 7z `1b133537...1a0c692`, factory RAR `7a704937...f79a12d` |
 | `derived/` | Payloads extracted from the captures: `cap_auth.bin`, `cap_da1.bin`, `cap_da2.bin`, `mtk_auth_sv5.bin`, `brom_da1_up.bin`, `brom_sla_sig.bin`, `sram_blob.bin`, `da2_extracted.bin`, `da2_full.bin`, `pre_da1*.bin`, `pre_da2*.bin` |
@@ -22,7 +22,7 @@ Integrity: `MANIFEST.sha256` lists SHA-256 for every file in this folder.
 | `scripts/report/` | `make_report.py` — builds the HTML report from the Markdown sources |
 | `scripts/bootrom/reinvestigation/` | Re-investigation pass (2026-12-22): `b1..b83`, `audit*`, `fuzz*` scripts; index in its `README.md` |
 | `outputs/reinvestigation/` | Emulation outputs of the re-investigation pass (see `07-reinvestigation-addendum.md`) |
-| `outputs/` | Logs, disassembly listings and run outputs: `brom_log.txt`, `pre_log.txt`, `mt6789_dis.txt`, `dispatch.txt`, `h_*.txt` (handler disassembly), `v*.txt` (vector/dispatcher views), `d*.txt`, `emu_out*.txt`, `*.fresh` / `*.final` (harness output diffs), `factory_strings_check.out`, `pre_tl.out`, `tlv_dis.txt` |
+| `outputs/` | Logs, disassembly listings and run outputs: `brom_log.txt`, `mt6789_dis.txt`, `dispatch.txt`, `h_*.txt` (handler disassembly), `v*.txt` (vector/dispatcher views), `d*.txt`, `emu_out*.txt`, `*.fresh` / `*.final` (harness output diffs), `factory_strings_check.out`, `pre_timeline.out`, `pre_frames.out`, `pre_extract.out`, `pre_view.out`, `pre_view2.out`, `xml_frames.txt`, `tlv_dis.txt` |
 | `reference/bootroms/` | MediaTek BootROM dump set from `Zenofex/SoC-BootROMs` at commit `9c5ef466336252a3cf72634e3b910f206e27e6d5` (mediatek folder + `SHA256SUMS`) |
 | `reference/penumbra/` | Penumbra source files consulted: `app.rs`, `pb_usb_backend.rs`, `pb_libusb_backend.rs`, `pb_serial_backend.rs` and module stubs |
 | `reference/bypass_payloads/` | `chaosmaster/bypass_payloads` at commit `8754513c5e95c43487ddae1788599a19efcb027b` (older BROM exploit payload reference) |
@@ -39,8 +39,8 @@ Integrity: `MANIFEST.sha256` lists SHA-256 for every file in this folder.
 | `parse_brom.py` | BROM-path frame/command parsing |
 | `parse_pre.py` | Parse `FLASHpre.pcapng` |
 | `pre_view.py`, `pre_view2.py` | Session gap / control-transfer overview for the preloader capture |
-| `pre_timeline.py` | Protocol timeline of the preloader capture (`pre_tl.out`) |
-| `pre_extract.py`, `pre_frames.py` | Extract DA1/DA2 payloads from the preloader capture |
+| `pre_timeline.py` | Protocol timeline of the preloader capture (`pre_timeline.out`) |
+| `pre_extract.py`, `pre_frames.py` | Extract DA1/DA2 payloads/frames from the preloader capture (`pre_extract.out`, `pre_frames.out`) |
 | `xml_frames.py` | Reassemble XML DA commands from the BROM capture (`xml_frames.txt`) |
 
 ### BootROM analysis (`scripts/bootrom/`)
@@ -58,11 +58,14 @@ Integrity: `MANIFEST.sha256` lists SHA-256 for every file in this folder.
 
 ## Re-running the scripts
 
-The scripts are archived exactly as they ran. They expect:
+The scripts are archived close to how they ran. For the capture parsers
+(`scripts/capture/`), `parse_pcap.py` / `parse_pre.py` now resolve the input
+files relative to the repo (`research/inputs/`) and use corrected pcapng
+timestamp resolution; run with `PYTHONPATH=research/scripts/capture`.
+Remaining requirements:
 
 - `PYTHONPATH=/tmp/pydeps` (packages installed there during the research: `unicorn 2.1.4`, `capstone 5.0.9`, `pycryptodomex 3.24.2`; install with `pip install unicorn capstone pycryptodomex pyusb pyserial`)
-- Capture files at their original chat-upload paths (`/vercel/sandbox/uploads/<id>/original/...`) — change the `P=` constant at the top of the parser, e.g. to `research/inputs/flash.pcapng`
-- The MT6789 BootROM dump at `/tmp/broms/repo/mediatek/mt6789.bootrom.bin` — copy `research/reference/bootroms/mt6789.bootrom.bin` there, or edit the `ROM = open(...)` line
+- For older bootrom/emulation scripts: the MT6789 BootROM dump at `/tmp/broms/repo/mediatek/mt6789.bootrom.bin` — copy `research/reference/bootroms/mt6789.bootrom.bin` there, or edit the `ROM = open(...)` line
 
 `../brom_d6_test.py` (hardware) is self-contained and has no path assumptions; run it from the repo root or copy it to the Windows machine.
 

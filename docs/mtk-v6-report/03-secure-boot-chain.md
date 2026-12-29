@@ -49,26 +49,46 @@ this device.
 ### 2. Preloader
 
 - Loaded/jumped to via BootROM `0xD6`. The jump target is the verified slot's
-  descriptor (`[desc+0x1c] + [desc+0x30]`), not host-controlled.
-- **Production preloader** (`preloader_rock.bin`, sha256 `e533d127...`):
-  382,664 bytes, stock 2024 build. USB download (USBDL) is compiled out; only a
-  single stray `usbdl` string remains. The owner confirmed this is the build on
-  the phone.
-- **Factory/engineering preloader** (`preloader_rock.bin`, sha256 `b28232a1...`):
-  392,904 bytes. Still contains the whole USBDL path: strings `usbdl_verify_da`,
-  `usbdl_flush`, `usbdl_send_da`, `usbdl_jump_da`, `usbdl_vfy_da:disabled`,
-  `USB CDC ACM for preloader`, `sec_level`, `root_key_ver`, `sbc_en`.
+  descriptor (`[desc+0x1c] + [desc+0x30]`). For both preloader builds the MMM
+  `FILE_INFO` root gives load base `0x200f10`, main offset `0xf0` -> entry VA
+  `0x201000`/`0x201020` (`VA = 0x200f10 + file_offset`).
+- **Production preloader** (`preloader_rock.production.bin`, sha256
+  `e533d127...d27f58`, 382,664 B, 0x5d6c8): stock 2024 build. USB download
+  (USBDL) is compiled out; only a single stray `usbdl` string remains and there
+  is no USB/CDC descriptor block. The owner confirmed this is the build on the
+  phone.
+- **Factory/engineering preloader** (`preloader_rock.factory.bin`, sha256
+  `b28232a1...f78512`, 392,904 B, 0x5fec8): still contains the whole USBDL path:
+  strings `usbdl_verify_da`, `usbdl_flush`, `usbdl_send_da`, `usbdl_jump_da`,
+  `usbdl_vfy_da:disabled`, `USB CDC ACM for preloader`, `sec_level`,
+  `root_key_ver`, `sbc_en`.
   - Its security configuration word (`sec_usbdl_enabled` field) is `0x11`
     (ATTR_SUSBDL_ENABLE); `0x00` = disabled, `0x22` = S-CHIP only.
+  - Descriptor blob at file `0x5eef0..0x5ef7f` = VA `0x25fe00..0x25fe8f`; the
+    18-byte device descriptor and 70-byte runtime config descriptor use only
+    bytes from that blob (see `01`). Runtime assembly init is VA `0x23e218`;
+    high-speed switch is `0x23e4bc`; descriptor registration is
+    `0x23e510 -> 0x23dcfc`.
   - The `usbdl_verify_da` symbol shows the path includes DA verification code;
     the owner states the engineering build does not enforce it. Whether this
     build accepts an unsigned DA on the locked device was not tested on
     hardware (open item).
-- Preloader download mode (as seen in `FLASHpre.pcapng`): no host
-  authentication at all — the session goes straight to `BOOT-TO` into DA2.
-  The only protection is DAA-style verification of the DA image.
-- The preloader embeds the DA signing key (public key) used to verify the DA
-  it loads; the `auth_sv5.auth` bundle carries the certificate/chain side.
+- **Preloader download mode (as seen in `FLASHpre.pcapng`):** the capture
+  enumerates as `0e8d:2000` with the exact factory device/config descriptors
+  from t=0, runs the MTK handshake, `FD`/`FC`/`E7`/`D8`, then `D7 SEND_DA` /
+  `D5 JUMP_DA` to upload the unsigned-by-host DA1, then DA1 XML `BOOT-TO` to
+  DA2. There is **no `E2` DAA and no `E3` SLA** on the wire; the only
+  authentication is whatever the preloader download mode applies to the DA
+  image itself. The capture starts in this mode rather than showing how a
+  locked phone enters it.
+- **Preloader provenance contradiction (open):** the captured `0e8d:2000`
+  descriptors cannot come from the production preloader binary (which lacks
+  them). The flash preloader on the capture phone therefore behaves like the
+  factory preloader, even though `flash.pcapng` did not write any preloader
+  partition (DA2 wrote only `logo_a`) and the owner states the phone holds the
+  production preloader. Whether the phone had a factory preloader, a modified
+  image, or another stage is unresolved. Factory-preloader paths are excluded
+  by owner decision.
 
 ### 3. DA stage 1 (DA1)
 
@@ -90,8 +110,9 @@ this device.
 - Image authentication is not enforced for the flash: DA2 queries
   `FILE-SYS-OPERATION EXISTS` for `logo-verified.bin` and `logo.sig`, gets
   `NOT-EXISTS`, and still proceeds to `WRITE-PARTITIONS`.
-- This stage is where the preloader capture starts (via `BOOT-TO
-  src=MEM://0x5fe3ce0:0x50844`), so no BROM DAA/SLA traffic appears on its wire.
+- This stage is reached in `FLASHpre.pcapng` after a preloader-mode D7/D5 DA1
+  upload (`0x69c04`) and XML `BOOT-TO src=MEM://0x5fe3ce0:0x50844`; no BROM
+  DAA/SLA traffic appears because the session never entered BROM.
 
 ## BROM SLA: exactly what is checked [CAPTURE]/[FILE]
 
@@ -147,7 +168,9 @@ this device.
    session**: the BROM `0xE3` challenge-response. After `JUMP_DA` the host is
    never authenticated again.
 2. If the session starts in preloader download mode (as `FLASHpre.pcapng`
-   does), there is **no host authentication at all**.
+   does), there is **no host authentication at all**. That capture's
+   `0e8d:2000` descriptors identify a factory-style preloader, so this does not
+   prove a path into download mode on a stock production-preloader phone.
 3. Because `DA.SLA=DISABLED`, the DA2 writes partitions with no image
    signature check on this unit (`logo-verified.bin`/`logo.sig` are not
    required to exist). That is how a stock repair-kit flash works here; it

@@ -6,15 +6,17 @@ the leaked production and factory preloaders, the vendor DA container, and the
 MT6789 BootROM dump.
 
 **Device:** MediaTek MT6789 (hardware code `0x1208`), UFS storage, 4 GiB RAM,
-Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairFWKit`).
+Android firmware `OS1.0.7.0.ULUIDXM` (`FLASHpre.pcapng`: `OS1.0.3ULUIDXM-M5_RepairFWKit`).
 
 **Bottom line**
 
-1. Both captures show a genuine, authorized MediaTek V6 flash flow: BootROM DAA
-   (Download Agent Authentication) verified the signed DA1, BROM SLA
-   (Serial Link Authentication) issued a 16-byte challenge and the host answered
-   with a real 2048-bit RSA signature, then DA1 verified DA2. There is no trace
-   of HeapBait, Carbonara, Kamakiri or any other known exploit in either capture.
+1. `flash.pcapng` shows a genuine, authorized MediaTek V6 BROM flow: BootROM
+   DAA verified the signed DA1, BROM SLA issued a 16-byte challenge and the
+   host answered with a real 2048-bit RSA signature, then DA1 verified DA2.
+   `FLASHpre.pcapng` is an earlier preloader-download-mode capture
+   (`0e8d:2000`, exact factory descriptors): it runs D7/D5 DA1 upload and DA2
+   but has **no E2 DAA or E3 SLA** on the wire. There is no trace of HeapBait,
+   Carbonara, Kamakiri or any other known exploit in either capture.
 2. The BROM SLA response signs **only the 16-byte challenge** (raw PKCS#1 v1.5
    type-1 padding, e = 65537). It is not bound to a hash, SoC ID, ME ID or
    operation. That is the main structural weakness of the scheme: one valid
@@ -25,10 +27,13 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
    Unicorn emulation and on the owner's physical device. It is **not** a BROM
    bypass: the only jump target is the already-verified preloader.
 4. The chain below BootROM is where the weaknesses are: the preloader download
-   (USBDL) mode has no SLA at all (only DAA), the production preloader has USBDL
-   compiled out while the factory preloader still has it, and the DA2 in this
-   capture reports `DA.SLA=DISABLED` and writes `logo_a` without any image
-   authentication (`logo-verified.bin` / `logo.sig` do not exist).
+   (USBDL) mode has no SLA at all (only DA-image checking), the production
+   preloader has USBDL/descriptors compiled out while the factory preloader
+   still has them, and the DA2 in this capture reports `DA.SLA=DISABLED` and
+   writes `logo_a` without any image authentication (`logo-verified.bin` /
+   `logo.sig` do not exist). Captured download mode uses exact factory
+   descriptors, contradicting the production-preloader statement; provenance
+   is unresolved.
 5. A BootROM SLA verification bypass was found in **emulation** on 2026-12-27:
    a selector-5 subtype-7 policy package with duplicate type-1 TLV entries
    exploits a parser disagreement between `0x61e6` (last type-1 keyrec is hashed
@@ -44,14 +49,25 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
    MT6789 shares basecode with MT6855 (63 % identical bytes), with no weaker
    sibling. The 2026-12-28 all-in-one hardware suite (`brom_all_test.py`, 14
    tests) confirmed the E0/E8/E2 rejection boundaries and pre-SLA write policy
-   on silicon; no new BROM SLA bypass lead appeared, and `0xDA` persistence
-   across a true warm reset remains open because the RGU reset did not fire.
+   on silicon; no new BROM SLA bypass lead appeared. `0xDA` and
+   `security_ao` persistence across a true warm reset are **closed on
+   silicon** (canaries read zero after a full reset; see `05`).
+7. The 2026-12-29 re-analysis corrected both captures: `FLASHpre` starts in
+   factory-style preloader `0e8d:2000` mode with D7/D5 DA1/D5 and no E2/E3;
+   `flash` has no preloader mass-storage stage (`21c4:0cc7` is an unrelated
+   card reader), BROM appears directly at 39.3816 s, and DA2 writes only
+   `logo_a`. Both captures' `0e8d:2000` descriptors match the exact factory
+   preloader descriptor blob (VA `0x25fe00..0x25fe8f`), which production
+   preloader lacks. E1/E7 token buffers are read-only; `0x1033e4` is the
+   boot-engine SoC ID; `0x106bac==3` skips only selector-5 post-token compare
+   (no host write to engine `0xad4` found); `0x1033d4` derivation remains
+   unresolved; `0x8cd4` is only a generic fail-closed callback driver.
 
 ## Report map
 
 | File | Contents |
 |---|---|
-| `01-captures-and-flash-flow.md` | Device profile, full protocol timeline of both captures, mtkclient V6 accuracy, ALL-IN-ONE signature |
+| `01-captures-and-flash-flow.md` | Device profile, corrected timelines of both captures (BROM vs factory-style preloader download mode), descriptor proof, mtkclient V6 accuracy, ALL-IN-ONE signature |
 | `02-bootrom-structure.md` | MT6789 BootROM image, memory map, SRAM state, dispatch table, handlers, memory policy, eFuses |
 | `03-secure-boot-chain.md` | BROM -> preloader -> DA1 -> DA2 chain, SLA/DAA crypto details, production vs factory preloader, what each layer checks |
 | `04-findings-and-verdicts.md` | Every flaw lead tested (D6 gate, override word, E5/E0/E8 parsers, security_ao window, 0xFA/LD block), results and verdicts, open items |
@@ -59,7 +75,7 @@ Android firmware `OS1.0.7.0.ULUIDXM` (second capture: `OS1.0.3ULUIDXM-M5_RepairF
 | `06-references.md` | Every external source, dump provenance, and the scratch emulation scripts used |
 | `07-reinvestigation-addendum.md` | Additive re-investigation (2026-12-22): corrections, the `0xDA` pre-SLA SRAM window lead, and the `brom_da_test.py` hardware test |
 | `08-rom-packages-and-efuse-map.md` | Retail production and factory ROM packages (2026-12-27): `efuse.img` format, fuse field map from the production preloader, package vs capture comparison, SLA verdict |
-| `09-certificate-and-sla-verification-chain.md` | Compiled certificate/SLA verification chain (2026-12-27, updated 2026-12-29): artifact/key-block layout, fused `sbc_pub_key_hash` anchor, `0xE2`/`0xE0`/`0xE3` flows, `0x8f2a` selector table, `0x82c6`/`0x8768`, SLA gate logic, every prior bypass attempt and verdict, emulated split bypass + hardware upload-cap block, pre-SLA SRAM/log-buffer audit, keyrec free-region / subtype-5/7 placement audit / selector-2 closure (`layout_audit_subtype57.py`, `selector2_path_audit.py`), ROM-key-slot closure, and E2/E5 parser memory-safety audit (`e2_e5_parser_audit.py`) |
+| `09-certificate-and-sla-verification-chain.md` | Compiled certificate/SLA verification chain (updated 2026-12-29): artifact/key-block layout, fused `sbc_pub_key_hash` anchor, `0xE2`/`0xE0`/`0xE3` flows, `0x8f2a` selector table, `0x82c6`/`0x8768`, SLA gate logic, every prior bypass attempt and verdict, emulated split bypass + hardware upload-cap block, pre-SLA SRAM/log-buffer audit, keyrec free-region / subtype-5/7 placement audit / selector-2 closure, ROM-key-slot closure, E2/E5 parser memory-safety audit, and token/engine-state + crypto-wrapper audit (§16) |
 | `10-cryptographic-and-mathematical-reference.md` | Self-contained crypto/math reference (2026-12-29): all RSA/SHA-256/PSS/MGF1/bignum encodings and formulas (slot limb math, Montgomery n0', keyrec vs slot formats), K1/K2 and ROM-slot key catalog, every verification flow and gate, error-code map, path→key→pin→primitive→verdict correlation matrix, and the complete "closed leads / do not retry" list for future work |
 
 ## Artifact manifest
@@ -70,7 +86,7 @@ BootROM dump, which came from the public `Zenofex/SoC-BootROMs` repository.
 | File | Bytes | SHA-256 |
 |---|---:|---|
 | `flash.pcapng` (BROM capture, USBPcap) | 4,156,288 | `93cd233467ccc9892032788fb9a16f31ce868a45f01ae17a63bc3a427e2cf59e` |
-| `FLASHpre.pcapng` (preloader/DA2 capture) | 1,033,836 | `930f2973a31dc632c507ca4d7cc76bec8ae25257606ccfcd62487dc5699c50ed` |
+| `FLASHpre.pcapng` (preloader download-mode/DA2 capture) | 1,033,836 | `930f2973a31dc632c507ca4d7cc76bec8ae25257606ccfcd62487dc5699c50ed` |
 | `auth_sv5.auth` | 2,256 | `f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34` |
 | `preloader_rock.bin` (production) | 382,664 | `e533d127daffa41e96b38da7bb74e5a816adf5f7275bdc2834efbe82b5d27f58` |
 | `preloader_rock.bin` (factory) | 392,904 | `b28232a1fec01ad7f6cb24af8b85caa6dabee27276004c03b37e229e8cf78512` |
@@ -121,8 +137,10 @@ tag `MTK_DOWNLOAD_AGENT` at offset 0, DA1 at offset 188 (`0xbc`), DA2 at offset
   the device on hardware).
 - Emulation results are evidence about the ROM code, not a guarantee about
   silicon-level behaviour (fuse values, bus errors, random source quality).
-- No challenge freshness test across sessions was possible from one BROM
-  capture (the second capture starts in preloader/DA2, after BROM).
+- The second capture (`FLASHpre.pcapng`) is an earlier session that starts in
+  preloader download mode and never enters BROM, so no E3 challenge/signature
+  is available from it; BROM challenge freshness was instead tested on hardware
+  (6/6 distinct nonces, `04` L16).
 - The OS-level verified boot chain beyond DA2 was not part of any capture and
   is described only where public sources confirm the same `sec_boot` logic.
 
@@ -183,3 +201,26 @@ cap (`0xB00` = 2816 bytes) so it was refused before upload, with post-attempt
   unmapped `0x110000`). Output:
   `research/outputs/verification/e2_e5_parser_audit_2026-12-29.out`;
   details `09` section 15 and `04` L3/L5/L17. No BROM SLA bypass on silicon.
+
+## Addendum (2026-12-29, capture/preloader re-analysis)
+
+- `FLASHpre.pcapng` (2025-12-21) is earlier than `flash.pcapng` (2026-03-16) and
+  starts in `0e8d:2000` factory-style preloader download mode (exact factory
+  18+70-byte descriptors), runs handshake/FD/FC/E7/D8/D7/D5 DA1 and XML DA2,
+  and writes `pi_img_a`; no E2/E3 on wire. `flash.pcapng` has no preloader
+  mass-storage stage; dev4/dev5 are persistent card readers; BROM `0e8d:0003`
+  appears directly at 39.3816 s; DA2 writes only `logo_a`; reboot tail dev9
+  `0e8d:2000` at 64.8995 s has exact factory descriptors.
+- Preloader load base corrected to `0x200f10` (`VA = 0x200f10 + file_offset`),
+  entry `0x201000`/`0x201020`; factory descriptor blob VA
+  `0x25fe00..0x25fe8f`; runtime assembly `0x23e218`/`0x23e4bc`/`0x23e510`.
+  Production preloader lacks descriptors/CDC, so capture preloader provenance
+  remains contradictory/open.
+- Token/engine audit: E1/E7 are read-only exports (`0xfecc` 0x10 B from
+  `0x1033d4`; `0xfeee` 0x20 B from `0x1033e4`); `0x1033e4` is the boot-engine
+  SoC ID (`0xdb3e` -> `0xcc04`, fuse `0x80ec()==0`); `0x1033d4` derivation
+  unresolved; `0x106bac[0]` comes only from read-only MMIO
+  `0x10210000+0xad4`, and status 3 skips only selector-5 `0x63b2` post
+  token-compare (no prior check bypassed, no host write/status evidence).
+  `0x8cd4` is a generic staged crypto callback driver; `0x9310`/`0x9260` build
+  descriptors from `0x15960`. Details `01`, `02` §12, `09` §16, `04` L19.

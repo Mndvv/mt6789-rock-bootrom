@@ -924,3 +924,52 @@ E5/global writes.
   verifier, so this is DoS/read-only, not a bypass.
 - **Artifacts:** `research/scripts/bootrom/verification/e2_e5_parser_audit.py`,
   output `research/outputs/verification/e2_e5_parser_audit_2026-12-29.out`.
+
+## 16. Token/SoC-ID buffers, selector-5 token skip, and crypto-driver wrappers (2026-12-29) [STATIC][EMU]
+
+**Verdict:** the E1/E7 token buffers and the selector-5 token compare do not add
+a bypass. E1/E7 are read-only exports; the `[0x106bac]==3` skip removes only a
+post-check after all PSS/chain verification, and the engine status byte is not
+host-writable in the audited ROM.
+
+- **E1/E7 handlers:** `0xfecc` (cmd `0xE1`) sends `0x10` bytes from `0x1033d4`;
+  `0xfeee` (cmd `0xE7`) sends `0x20` bytes from `0x1033e4`. Both are pure
+  responses with no host-write path.
+- **`0x1033e4` (32-byte SoC ID):** populated once at boot by `0xdb3e` (single
+  caller `0xe824`). `0xdb3e` zeroes `0x106bac`, checks `0x80ec()` = fuse
+  `0x11c10060` bit15. On the owner's unit bit15=0, so it runs `0xc778`, fuse/
+  register checks (`0xc7b6`), `0xc924`, `0xca48`, then
+  `0xcc04(0x10210000, 0x1033e4)`. `0xc61a`/`0xc4f4`/`0xc664` route through
+  `0xc416` (`0x82` request, `0x20` output) and the engine; capture value
+  `c62ed214006ae7df1317146206ae12a5bb3e2f641a8f3fb407610b5264a62dd9` is real
+  and identical across boots. If bit15 were set, `0xdb3e` would only memset
+  `0x1033e4` and copy the 16-byte `0x1033d4`; that path is inactive here.
+- **`0x1033d4` (16-byte E1 token):** value
+  `628f2cf3048180fa2816fbd8002701ae`, identical across boot/capture/hardware.
+  Exact derivation remains unresolved; candidate engine wrappers are `0x5cf8`
+  and `0x9310` with ROM material `0x14a5c..0x14acb`, RAM handles
+  `0x105c3c`/`0x105c4c`, and fuse flags (`0x11c10130` bits 5/2). It is only
+  exported by E1 and compared post-verification by selector-2 `0x5f20`; no
+  verifier reads it as a key.
+- **`0x106bac` engine state:** `0x18`-byte struct, `[0]` written only by
+  `0xc7b6`/`0xcdc2` inside `0xdb3e`, from low byte of MMIO
+  `[0x10210000+0xad4]`. ROM-wide scan: loads of `0xad4` at
+  `0xc7ce`/`0xc816`/`0xc826`/`0xca80`/`0xccc8`, no stores. `0xc7b6`
+  validation: status 1 checks engine reg `0xa` bit9; status 3 accepts nibble
+  `0xc` or `3`; status 5 requires nibble `3` and bits8/9 clear; other values
+  (e.g. 7) return success without extra check. No evidence owner's unit status is
+  3 or that a host can force it.
+- **Selector-5 token skip:** `0xdb38()` returns `*(u32*)0x106bac`; single caller
+  `0x650e` in `0x63d4`. If value `==3`, `0x63d4` skips the 32-byte compare
+  `0x63b2` between package token and `[0x1033e4]` (`0x7071` on mismatch). Even
+  with the skip, all prior PSS signatures (`0x8768`/`0x8658`), key pins, and
+  hash checks must pass; skip cannot create a signature.
+- **Crypto wrapper semantics:** `0x8cd4` is a generic staged callback driver
+  over a descriptor (checks `+0x14`/`+0x1c`/`+0x20`, optional `+0x24`/`+0x28`,
+  flag byte `+0x2c`; returns fail-closed `>=0xff`). Wrappers `0x8e36`, `0x8e1e`,
+  `0x8e2a`, `0x8e7e` build/copy descriptors and invoke it. `0x9310`/`0x9314` ->
+  `0x9260` build a verify descriptor from table `0x15960` (copies `0x14` bytes)
+  and call `0x8e1e`/`0x8e2a`; `0x9310` callers `0x5d66`, `0x760e`, `0x7680`;
+  `0x5cf8` callers `0x5db4`, `0x68de`. None is an independent bignum verifier.
+- **Artifacts:** ROM disassembly `research/outputs/mt6789_dis.txt`; E2/E5
+  parser audit output; hardware logs under `research/outputs/hardware/`.

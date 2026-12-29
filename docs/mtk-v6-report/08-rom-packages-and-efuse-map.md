@@ -21,11 +21,14 @@ Production build metadata (`misc.production.txt`): `device=rock`,
 - `download_agent/DA_BR.bin` is byte-identical to the owner's upload
   (`9fbe2e9a...8ef3f3`).
 - The factory preloader in the engineering ROM is byte-identical to the uploaded
-  factory preloader (`b28232a1...f78512`, 392,904 bytes).
-- The production preloader in the ROM is 382,664 bytes and differs from the
-  uploaded production preloader (`e533d127...7f58`) in only 295 bytes:
-  a version string at `0x4d018` (`03.6...` → `10.1...`) and a 281-byte
-  signature block at `0x5d5a8..0x5d6c8`. Code is the same.
+  factory preloader (`b28232a1...f78512`, 392,904 bytes, `0x5fec8`), with USBDL
+  strings and the USB descriptor blob at file `0x5eef0..0x5ef7f` (VA
+  `0x25fe00..0x25fe8f`, load base `0x200f10`).
+- The production preloader in the ROM is 382,664 bytes (`0x5d6c8`) and differs
+  from the uploaded production preloader (`e533d127...d27f58`) in only 295
+  bytes: a version string at `0x4d018` (`03.6...` → `10.1...`) and a 281-byte
+  signature block at `0x5d5a8..0x5d6c8`. Code is the same; no USBDL strings or
+  USB/CDC descriptor block are present.
 - All other extracted images (`lk`, `tee`, `gz`, `md1img`, `dpm`, `rescue`,
   `scp`, `sspm`, `mcupm`, `spmfw`, `vbmeta`) differ between the two packages
   (separate builds); `oem_misc1.img` is identical.
@@ -124,11 +127,15 @@ signed object usable to pass the SLA challenge without the vendor key. The
 `da_efuse_blow` code is reachable only from an already-running preloader/DA and
 only blows fuses.
 
-The `0xE0` policy-package lead from the previous pass
-(`07-reinvestigation-addendum.md` and the `0xE0`/`0xE8` section of
-`04-findings-and-verdicts.md`) has now been tested on hardware: the fresh-session
-wrapper allowed the forged package upload (`pre-upload 0x0000`), and the real
-`0x63d4` verifier rejected it with `0x700e` after the `0x8f2a` cryptographic
-check; the post-attempt `0xD4` probe still returned `0x1d02` (see `05`). The
-package parser and verifier are reachable pre-SLA, so the remaining lead is the
-pre-verify E0/E8 parser surface (not a fake-engine verdict). No BROM SLA bypass.
+The `0xE0` policy-package and E2/E5 parser leads are now closed: the hardware
+run confirmed the fresh-session wrapper allowed the forged upload
+(`pre-upload 0x0000`) and the real `0x63d4` verifier rejected it with `0x700e`
+(`0xD4` probe still `0x1d02`, see `05`); the 2026-12-29 `e2_e5_parser_audit.py`
+found no write/control-flow primitive in E2/E5 parsing, only read-only OOB/DoS
+(`04` L3/L5/L15/L17, `09` section 15). No BROM SLA bypass on silicon.
+
+Capture/preloader caveat: both `FLASHpre.pcapng` and the `flash.pcapng` reboot
+tail enumerate `0e8d:2000` with descriptors that match the factory preloader
+blob exactly, while the production preloader has no descriptor/USBDL code. The
+captures therefore do not prove the phone's flash preloader provenance; that
+contradiction remains open (`01`, `03`, `04` L19).

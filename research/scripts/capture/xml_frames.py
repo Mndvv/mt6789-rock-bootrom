@@ -1,5 +1,5 @@
 import struct,sys,re
-sys.path.insert(0,'/tmp'); from parse_pcap import parse
+from parse_pcap import parse
 ifs,p=parse()
 def stream(ep, info, start_idx):
  out=[]

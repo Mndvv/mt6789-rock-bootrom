@@ -56,7 +56,8 @@ in `09-certificate-and-sla-verification-chain.md`; verdicts in
 | `0x102e0f`, `0x102e10`, `0x102e11` | one-shot bytes | E0/E8, E2, E3 |
 | `0x102c6c..` | E2 session struct | `+4` (`0x102c70`) = verified TLV5 subheader ptr; `+8` blob ptr; `+c` size; `+10` pin sentinel; `+14` E3 slot; `+18..` four 16-byte challenges |
 | `0x102c7c` | pin sentinel | `0x5a5a5a5a`/`0xa5a5a5a5` set by `0x65fc`/`0x5c2e` |
-| `0x1033d4`, `0x1033e4` | session tokens | `0xE1`/`0xE6`/`0xE7`; `0x1033d4` is the constant 16-byte E1 token (`628f2cf3048180fa2816fbd8002701ae` on this unit), `0x1033e4` the 32-byte selector-5 token-compare source |
+| `0x1033d4`, `0x1033e4` | session tokens | `0x1033d4` = constant 16-byte E1 token (`628f2cf3048180fa2816fbd8002701ae` on this unit), exported by `0xE1` (`0xfecc`, 0x10 B); `0x1033e4` = 32-byte boot-engine SoC ID (`c62ed214...a62dd9`), exported by `0xE7` (`0xfeee`, 0x20 B), initialized by `0xdb3e` -> `0xcc04`; selector-5 token-compare source |
+| `0x106bac` | `0x18` bytes | engine state struct written only at boot (`0xdb3e`): `[0]` from read-only engine MMIO `0x10210000+0xad4` via `0xc7b6`/`0xcdc2`; `0xdb38()` returns it; value 3 skips selector-5 post-token compare `0x63b2` only |
 
 ### 2.2 MMM package header / root / block4
 
@@ -229,9 +230,15 @@ Hot path primitives:
   textbook `pow(base, 65537, N)` with the encoding in section 2.4 (output top
   2 bytes skipped when copied to `0x106aac`). Full 0xfe output verified against
   Python across three tails; no bignum bug/flaw.
-- E3 (`0x8e7e` → `0x8e36` → `0x8e1e` → `0x8cd4`): raw RSA verify with key
+- E3 (`0x8e7e` -> `0x8e36` -> `0x8e1e` -> `0x8cd4`): raw RSA verify with key
   descriptor `0x8258(6)` = `0x15800`, key block at `subhdr+0x380` (K2),
   `workbuf=0x106aac`, `keylen=0x100`; fails closed on malformed lengths.
+  `0x8cd4` is a generic staged crypto callback driver (descriptor callback
+  pointers `+0x14`/`+0x1c`/`+0x20`, optional `+0x24`/`+0x28`, flag `+0x2c`,
+  fail-closed `>=0xff`), not itself a bignum verifier. `0x9310`/`0x9314` ->
+  `0x9260` build a verify descriptor from table `0x15960` (copies 0x14 bytes)
+  and invoke `0x8e1e`/`0x8e2a`; callers `0x5d66`/`0x760e`/`0x7680` (`0x9310`)
+  and `0x5db4`/`0x68de` (`0x5cf8`).
 
 ### 4.3 RSA-PSS (SHA-256, 32-byte salt)
 
@@ -542,7 +549,20 @@ return r2                          # 1 = SLA required, 0 = not required
     breaks it).
 16. **Factory preloader / below-BROM:** production preloader has USBDL
     compiled out; factory USBDL path excluded by owner and does not attack BROM
-    SLA; DA2 SLA disabled is post-BROM.
+    SLA; DA2 SLA disabled is post-BROM. Both captures show exact factory
+    `0e8d:2000` descriptors (18+70 B), so capture preloader provenance is
+    unresolved (`01`/`03`/`04` L19).
+17. **E1/E7 token buffers and selector-5 token skip:** E1/E7 handlers are
+    read-only exports (`0xfecc` 0x10 B from `0x1033d4`; `0xfeee` 0x20 B from
+    `0x1033e4`). `0x1033e4` is the boot-engine SoC ID (`0xdb3e` -> `0xcc04`,
+    fuse `0x80ec()==0`). `[0x106bac]==3` skips only selector-5 `0x63b2` post
+    token compare; `0x106bac[0]` comes from read-only MMIO `0x10210000+0xad4`
+    (loads only; no ROM store), and no host control/observed status 3 exists.
+    `0x1033d4` exact derivation remains unresolved but it is only compared, never
+    used as a key.
+18. **Crypto callback wrappers (`0x8cd4`, `0x9310`/`0x9260`):** generic
+    descriptor/callback plumbing, fail-closed, not an independent verifier or
+    bypass.
 
 ## 9. Genuinely untested / residual surface
 
@@ -558,7 +578,18 @@ return r2                          # 1 = SLA required, 0 = not required
   injection, hardware glitching. Not researched here; factory preloader USBDL
   is out of scope by owner decision.
 - Unproven hardware behavior of `0x1033e4` token compare (split package never
-  reached verifier on hardware because of `0xB00` cap).
+  reached verifier on hardware because of `0xB00` cap, so `0x7011` path
+  untested). `0x106bac==3` selector-5 skip is reachable only if the engine
+  status byte is 3; no evidence owner's unit reaches it and no host write to
+  `0xad4` exists.
+- **`0x1033d4` derivation semantics remain unresolved** (candidate `0x5cf8`/
+  `0x9310` engine wrappers with ROM material `0x14a5c..0x14acb`, RAM handles
+  `0x105c3c`/`0x105c4c`, fuse flags). It is exported by E1 and compared by
+  selector-2 `0x5f20` after verification; no verifier uses it as a key.
+- Capture preloader provenance contradiction: production preloader has no
+  USBDL/descriptor block, yet `FLASHpre` and `flash` reboot tail enumerate
+  `0e8d:2000` with exact factory descriptors; how the phone entered download
+  mode and which preloader image was present remain unproven.
 - The exact semantic use of slot bytes `+0x10..+0x10c` (not read by
   `0x9328`/`0xa1f4` path; likely precomputed data, not needed for the gate).
 
@@ -585,8 +616,12 @@ return r2                          # 1 = SLA required, 0 = not required
   `research/derived/e0_split_policy.bin` (3932-byte emulation-only split).
 - Hardware validation logs: `research/outputs/hardware/` (fuse_map,
   da_persist, e3_nonce, e0_sel2_romkey, brom_all_test suite logs).
-- Detailed control-flow: `09` sections 1–14; verdicts/lead history:
-  `04` L1–L18.
+- Capture re-analysis outputs: `research/outputs/pre_timeline.out`,
+  `pre_frames.out`, `pre_extract.out`, `pre_view.out`, `pre_view2.out`,
+  `xml_frames.txt`; preloader VA base/entry `0x200f10`/`0x201000`/`0x201020`;
+  factory descriptor blob VA `0x25fe00..0x25fe8f` (see `01`).
+- Detailed control-flow: `09` sections 1–16; verdicts/lead history:
+  `04` L1–L19.
 
 **Bottom line for new work:** every pre-SLA BROM path that could set
 `0x5b54()==0` or `[0x102ddc]=1` was traced to a key-pinned crypto verifier

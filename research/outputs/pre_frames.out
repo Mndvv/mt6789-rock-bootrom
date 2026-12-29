@@ -1,0 +1,102 @@
+host frames 196 rem 82249 dev frames 133 rem 11
+host frame len hist [((7,), 82), ((4096,), 80), ((3,), 22), ((247,), 2), ((118,), 2), ((145,), 1), ((234,), 1), ((2116,), 1)]
+dev frame len hist [((3,), 99), ((102,), 13), ((7,), 5), ((149,), 5), ((16,), 2), ((182,), 2), ((169,), 1), ((8,), 1)]
+==== HOST XML/ACK frames
+   2 len=    247 XML CMD:HOST-SUPPORTED-COMMANDS
+   4 len=    118 XML CMD:NOTIFY-INIT-HW
+   7 len=    145 XML CMD:SET-HOST-INFO
+   9 len=    234 XML CMD:BOOT-TO
+  11 len=      7 b'OK@0x0\x00'
+  13 len=      7 b'OK@0x0\x00'
+  15 len=      7 b'OK@0x0\x00'
+  17 len=      7 b'OK@0x0\x00'
+  19 len=      7 b'OK@0x0\x00'
+  21 len=      7 b'OK@0x0\x00'
+  23 len=      7 b'OK@0x0\x00'
+  25 len=      7 b'OK@0x0\x00'
+  27 len=      7 b'OK@0x0\x00'
+  29 len=      7 b'OK@0x0\x00'
+  31 len=      7 b'OK@0x0\x00'
+  33 len=      7 b'OK@0x0\x00'
+  35 len=      7 b'OK@0x0\x00'
+  37 len=      7 b'OK@0x0\x00'
+  39 len=      7 b'OK@0x0\x00'
+  41 len=      7 b'OK@0x0\x00'
+  43 len=      7 b'OK@0x0\x00'
+  45 len=      7 b'OK@0x0\x00'
+  47 len=      7 b'OK@0x0\x00'
+  49 len=      7 b'OK@0x0\x00'
+  51 len=      7 b'OK@0x0\x00'
+  53 len=      7 b'OK@0x0\x00'
+  55 len=      7 b'OK@0x0\x00'
+  57 len=      7 b'OK@0x0\x00'
+  59 len=      7 b'OK@0x0\x00'
+  61 len=      7 b'OK@0x0\x00'
+  63 len=      7 b'OK@0x0\x00'
+  65 len=      7 b'OK@0x0\x00'
+  67 len=      7 b'OK@0x0\x00'
+  69 len=      7 b'OK@0x0\x00'
+  71 len=      7 b'OK@0x0\x00'
+  73 len=      7 b'OK@0x0\x00'
+  75 len=      7 b'OK@0x0\x00'
+  77 len=      7 b'OK@0x0\x00'
+  79 len=      7 b'OK@0x0\x00'
+  81 len=      7 b'OK@0x0\x00'
+  83 len=      7 b'OK@0x0\x00'
+  85 len=      7 b'OK@0x0\x00'
+  87 len=      7 b'OK@0x0\x00'
+  89 len=      7 b'OK@0x0\x00'
+  91 len=      7 b'OK@0x0\x00'
+  93 len=      7 b'OK@0x0\x00'
+  95 len=      7 b'OK@0x0\x00'
+  97 len=      7 b'OK@0x0\x00'
+  99 len=      7 b'OK@0x0\x00'
+ 101 len=      7 b'OK@0x0\x00'
+ 103 len=      7 b'OK@0x0\x00'
+ 105 len=      7 b'OK@0x0\x00'
+ 107 len=      7 b'OK@0x0\x00'
+ 109 len=      7 b'OK@0x0\x00'
+ 111 len=      7 b'OK@0x0\x00'
+ 113 len=      7 b'OK@0x0\x00'
+ 115 len=      7 b'OK@0x0\x00'
+ 117 len=      7 b'OK@0x0\x00'
+ 119 len=      7 b'OK@0x0\x00'
+ 121 len=      7 b'OK@0x0\x00'
+ 123 len=      7 b'OK@0x0\x00'
+ 125 len=      7 b'OK@0x0\x00'
+ 127 len=      7 b'OK@0x0\x00'
+ 129 len=      7 b'OK@0x0\x00'
+ 131 len=      7 b'OK@0x0\x00'
+ 133 len=      7 b'OK@0x0\x00'
+ 135 len=      7 b'OK@0x0\x00'
+ 137 len=      7 b'OK@0x0\x00'
+ 139 len=      7 b'OK@0x0\x00'
+ 141 len=      7 b'OK@0x0\x00'
+ 143 len=      7 b'OK@0x0\x00'
+ 145 len=      7 b'OK@0x0\x00'
+ 147 len=      7 b'OK@0x0\x00'
+ 149 len=      7 b'OK@0x0\x00'
+ 151 len=      7 b'OK@0x0\x00'
+ 153 len=      7 b'OK@0x0\x00'
+ 155 len=      7 b'OK@0x0\x00'
+ 157 len=      7 b'OK@0x0\x00'
+ 159 len=      7 b'OK@0x0\x00'
+ 161 len=      7 b'OK@0x0\x00'
+ 163 len=      7 b'OK@0x0\x00'
+ 165 len=      7 b'OK@0x0\x00'
+ 167 len=      7 b'OK@0x0\x00'
+ 169 len=      7 b'OK@0x0\x00'
+ 171 len=      7 b'OK@0x0\x00'
+ 174 len=    247 XML CMD:HOST-SUPPORTED-COMMANDS
+ 176 len=    118 XML CMD:NOTIFY-INIT-HW
+ 179 len=    171 XML CMD:CAN-HIGHER-USB-SPEED
+ 181 len=    229 XML CMD:GET-SYS-PROPERTY :: <?xml version="1.0" encoding="utf-8"?> <da> <version>1.0</version> <command>CMD:GET-SYS-PROPERTY</command> <arg> <key>DA.SLA</key> <target_file>MEM://0x6b90020:0x200000</target_file> </arg> </da> 
+ 185 len=    198 XML CMD:GET-HW-INFO
+ 189 len=    246 XML CMD:EMMC-CONTROL
+ 193 len=    388 XML CMD:WRITE-PARTITIONS
+ 195 len=      7 b'OK@0x0\x00'
+==== DEV XML frames
+  96 len=    182 <?xml version="1.0" encoding="utf-8"?><host><version>1.0</version><command>CMD:END</command><arg><result>ERR!UNSUPPORTED</result><message>Unsupported command.</message></arg></host>
+ 103 len=    182 <?xml version="1.0" encoding="utf-8"?><host><version>1.0</version><command>CMD:END</command><arg><result>ERR!UNSUPPORTED</result><message>Unsupported command.</message></arg></host>
+host 4096 frames 80 total 327680
+sha of concat 8f4a7e632b006e437667c62cbab057929ce3ec4d48617eccc3cbb18e09f4bb5d

@@ -8,23 +8,47 @@
 | Hardware code | `0x1208` | `0xFD` (GET_HW_CODE) |
 | BL version words | `0x008a`, `0x00ca`, `0`, `0` | `0xFC` |
 | ME ID | 16 bytes | `0xE1` |
-| SoC ID | 32 bytes | `0xE7` |
-| Target config | `0x000000E7` | `0xD8` |
+| SoC ID | 32 bytes `c62ed214...a62dd9` | `0xE7` (both captures) |
+| Target config | `0x000000E7` (`flash`), `0x00000007` (`FLASHpre`) | `0xD8` |
 | Storage / RAM / battery | UFS, 4 GiB RAM, 4200 mV | DA2 `CMD:GET-HW-INFO` |
-| Firmware (BROM capture) | `OS1.0.7.0.ULUIDXM` | DA2 `LOG`/`WRITE-PARTITIONS` context |
-| Firmware (preloader capture) | `OS1.0.3ULUIDXM-M5_RepairFWKit` | DA2 `WRITE-PARTITIONS` host path |
+| Firmware (`flash.pcapng`) | `OS1.0.7.0.ULUIDXM` | DA2 `WRITE-PARTITIONS` host path `\\192.168.1.125\databackup\rom5\rock_id_global_images_OS1.0.7.0.ULUIDXM_14.0\images\MT6789_Android_scatter.xml` |
+| Firmware (`FLASHpre.pcapng`) | `OS1.0.3ULUIDXM-M5_RepairFWKit` | DA2 `WRITE-PARTITIONS` host path `D:\Oprek\OS1.0.3ULUIDXM-M5_RepairFWKit\images\MT6789_Android_scatter.xml` |
 
 `0xE7 = 0b1110_0111` sets bits 0, 1, 2, 5, 6, 7. In the BootROM `0xD8` handler
 (`0xff10`) each bit comes from a predicate call: bit0 `0x5b22` (SBC), bit1
 `0x5b54` (SLA), bit2 `0x5b7a` (DAA), bit5 `0xf622`, bit6 `0xf65e`, bit7 `0xf69a`,
 and bit4 `0x6f5c`/`0x6f30`. mtkclient decodes the set bits as SBC, SLA, DAA,
-root-cert, memory-read and memory-write enforcement. The second capture's DA2
-reports `0x07` for the BROM (SBC | SLA | DAA), with DA-level SLA disabled.
+root-cert, memory-read and memory-write enforcement. `flash.pcapng` shows full
+BROM config `0xE7`; `FLASHpre.pcapng` shows `0x07` (SBC | SLA | DAA) from the
+preloader USB path. In both captures DA2 reports `DA.SLA=DISABLED`.
 
-USB transport: the phone first enumerates as the **preloader mass-storage device
-`21c4:0cc7`** (bulk 0x02/0x81). Host repeatedly polls SCSI `USBS` for about
-39 s, then the device resets and re-enumerates as the **MTK BROM CDC device
-`0e8d:0003`** (bulk 0x01/0x81, interrupt 0x84), CDC line coding 115200 8N1.
+## Capture identities and USB device mapping [CAPTURE]
+
+| Capture | Start UTC | Span | Phone devices |
+|---|---|---|---|
+| `FLASHpre.pcapng` | 2025-12-21 09:13:53 | 7.482 s | dev52 `0e8d:2000` bulk CDC ACM from t=0; dev53 `0e8d:2000` control-only re-enumeration at 7.4295 s |
+| `flash.pcapng` | 2026-03-16 22:08:06 | 66.924 s | dev8 `0e8d:0003` BROM at 39.3816..60.4077 s; dev9 `0e8d:2000` control-only at 64.8995..64.9212 s |
+
+Important corrections to earlier report versions:
+
+- `FLASHpre.pcapng` is the **earlier** capture (2025-12-21), not the later one.
+  It starts directly in the factory-style preloader download mode `0e8d:2000`
+  (bulk OUT `0x01` / bulk IN `0x81`, interrupt `0x84`). It does **not** start at
+  DA2 and does **not** omit DA1: it performs handshake, `FD`/`FC`/`E7`/`D8`,
+  `D7 SEND_DA`, `D5 JUMP_DA`, DA1 XML setup, `BOOT-TO` download of DA2, then DA2.
+  There is **no `E2` DAA and no `E3` SLA** on the wire because this is not BROM.
+- `flash.pcapng` does not contain a preloader mass-storage stage. The persistent
+  bus-2 devices dev4 (`0bda:0129`) and dev5 (`21c4:0cc7`) are unrelated USB card
+  readers present throughout the capture. The phone's BROM (`0e8d:0003`, dev8)
+  appears directly at t=39.3816 s; handshake starts at 39.4064 s.
+- The `flash.pcapng` tail after `CMD:REBOOT` is: dev8 link drops at ~60.4077 s,
+  then dev9 enumerates as `0e8d:2000` at 64.8995 s with an 18-byte device
+  descriptor and a 70-byte config descriptor that are byte-for-byte the factory
+  preloader descriptor assembly (see below). Only 12 packets are seen; dev9
+  answers `a1 21` with `00 10 0e 00 00 00 08` and receives `21 22`; no BROM
+  handshake follows before capture end. The capture does **not** prove which
+  preloader image was in flash.
+
 BootROM handshake bytes: host `A0` -> `5F`, `0A` -> `F5`, `50` -> `AF`,
 `05` -> `FA`.
 
@@ -33,6 +57,9 @@ BootROM handshake bytes: host `A0` -> `5F`, `0A` -> `F5`, `50` -> `AF`,
 BROM commands before the jump (relative time in the capture):
 
 ```text
+39.3816  phone enumerates as MTK BROM CDC 0e8d:0003 (bulk 0x01/0x81, int 0x84)
+39.4064  handshake A0->5F, 0A->F5, 50->AF, 05->FA
+
 3. BROM identification and policy queries
    FD -> hw code 0x1208 (MT6789), status 0
    FC -> 0x008a, 0x00ca, 0, 0
@@ -75,15 +102,20 @@ BROM commands before the jump (relative time in the capture):
    CMD:BOOT-TO -> downloads DA stage 2, 0x50844 bytes (329,796)
      4096-byte blocks, each acknowledged with "OK@0"
 
-7. DA stage 2 (the V6 XML DA) starts
+7. DA stage 2 (the V6 XML DA) starts (~48.05 s)
    CMD:SET-RUNTIME-PARAMETER -> ERR!UNSUPPORTED
    CMD:HOST-SUPPORTED-COMMANDS -> ERR!UNSUPPORTED
    CMD:NOTIFY-INIT-HW -> OK (message "Unsupported command.")
-   CMD:SET-HOST-INFO -> OK
+   CMD:SET-HOST-INFO -> OK   (host timestamp 2026.03.17T05.09.05)
    CMD:GET-SYS-PROPERTY DA.SLA -> <item key="DA.SLA">DISABLED</item>
    CMD:GET-HW-INFO -> UFS, 4 GiB RAM, battery 4200 mV
    CMD:WRITE-PARTITIONS -> flash_list contains only logo_a -> logo.bin
 ```
+
+`GET-HW-INFO` response fields: `<storage>UFS</storage>`,
+`<ram_size>0x100000000</ram_size>`, `<battery_voltage>4200</battery_voltage>`,
+`<ufs_cid>484E385430363245484B58303339000000000000</ufs_cid>`,
+`<ufs_fwver>A002</ufs_fwver>`.
 
 DA2 then flashes `logo_a`:
 
@@ -95,7 +127,7 @@ DA2 then flashes `logo_a`:
    CMD:DOWNLOAD-FILE logo.bin (0x1CDAD0 bytes)
    CMD:WRITE-PARTITIONS logo_a
    CMD:END   -> OK
-   CMD:REBOOT -> OK          (capture ends ~66.9 s)
+   CMD:REBOOT -> OK          (~60.405 s; dev8 link error ~60.4077 s)
 ```
 
 Notes:
@@ -103,12 +135,21 @@ Notes:
 - The capture was taken with Windows USBPcap; the pcap itself truncates large
   payloads to 65,508 bytes, but the DA1 and DA2 XML payloads were fully
   reassembled from their block framing.
-- The DA1 serial number in `SET-HOST-INFO` is `20251221T161354`
-  (BROM capture: same host, the earlier run).
-- The flash writes only `logo_a`; no partition-table, RPMB, eFuse, `seccfg`,
-  unlock or bootloader-config write happens.
+- `flash.pcapng` writes **only** `logo_a`; packet sequence of `WRITE-PARTITIONS`
+  proves no preloader, partition-table, RPMB, eFuse, `seccfg`, unlock or
+  bootloader-config write happens.
 - `CMD:SECURITY-SET-FLASH-POLICY` and `CMD:SECURITY-SET-ALLINONE-SIGNATURE`
   are never sent.
+- Tail dev9 `0e8d:2000` descriptors are exact factory preloader runtime output:
+  dev desc from `0x25fe00`; the 70-byte config is the runtime concatenation of
+  factory blob fragments `0x25fe1b`, `0x25fe24`, `0x25fe74`, `0x25fe7c`,
+  `0x25fe2d`, `0x25fe40`, `0x25fe45`, `0x25fddb`, `0x25fde0`, `0x25fe60`
+  (HS copies at `0x25fe68`/`0x25fe84`). Production `preloader_rock.production.bin`
+  has no USBDL/descriptor strings, so the capture's tail stage behaves like the
+  factory preloader even though `preloader_rock.factory.bin` itself was not
+  flashed in `flash.pcapng` (and the owner's phone is supposed to hold the
+  production preloader). Provenance of the flash preloader is therefore
+  **unresolved**; see `03`.
 
 ## Is this an authorized, exploit-free flash? (question 2)
 
@@ -123,10 +164,9 @@ Yes. The evidence for an intended, authorized path:
 2. **BROM SLA was active and passed.** Device issued a 16-byte challenge and the
    host spent ~7.3 s computing a 256-byte signature with the entropy of a real
    RSA signature (not a dummy). BROM returned status `0`.
-3. **Session order is normal**: preloader mass-storage polling -> BROM
-   enumeration -> handshake -> policy queries -> auth -> DA upload. No pre-auth
-   BROM memory write, no malformed control transfer, no vendor-request abuse,
-   no BROM register-access command `0xDA`.
+3. **Session order is normal**: BROM enumeration -> handshake -> policy queries
+   -> auth -> DA upload. No pre-auth BROM memory write, no malformed control
+   transfer, no vendor-request abuse, no BROM register-access command `0xDA`.
 4. **No known exploit artifacts:**
    - No `CMD:SECURITY-SET-ALLINONE-SIGNATURE` -> no HeapBait pattern.
    - No crafted `BOOT-TO` into a DA1 memory address, no `DA_HASH_MISMATCH`
@@ -138,51 +178,116 @@ Yes. The evidence for an intended, authorized path:
 5. The flash result itself (logo_a written from logo.bin) is expected for an
    intentional flashing-tool run.
 
-## `FLASHpre.pcapng` — preloader/DA2 path, full timeline [CAPTURE]
+## `FLASHpre.pcapng` — preloader download mode, full timeline [CAPTURE]
 
-This is a **separate, later session** (different firmware folder, different
-partition, different host timestamp). It starts at the DA2 stage, not at BROM:
+This is the **earlier** session (2025-12-21, `OS1.0.3` repair kit). It does not
+start in BROM and does not start at DA2. At t=0 the phone is already in
+`0e8d:2000` with the exact factory CDC ACM device/config descriptors, and the
+MTK handshake/command protocol runs on that interface:
 
 ```text
-H> CMD:HOST-SUPPORTED-COMMANDS
-D> CMD:START
-H> CMD:BOOT-TO src=MEM://0x5fe3ce0:0x50844           <- straight to DA2 (0x50844 B)
-D> CMD:OK
-H> CMD:SET-HOST-INFO  (timestamp 20251221T161354, AO.BOOT-MODE=1)
-D> CMD:OK
-H> CMD:GET-SYS-PROPERTY DA.SLA
-D> CMD:END  res=OK  msg=...DISABLED...
-H> CMD:GET-HW-INFO
-D> CMD:END  res=OK
-H> CMD:WRITE-PARTITIONS  src=D:\Oprek\OS1.0.3ULUIDXM-M5_RepairFWKit\images\MT6789_Android_scatter.xml
-D> CMD:START
-D> CMD:START
-...
-   CMD:DOWNLOAD-FILE pi_img.bin
-   CMD:WRITE-PARTITIONS pi_img_a
-   CMD:END  -> OK
-   CMD:REBOOT -> OK
+t=0.0000  dev52 0e8d:2000: exact factory 18-byte device desc, 70-byte config
+t~0.65    host handshake on CDC bulk OUT 0x01 / IN 0x81
+          A0->5F, 0A->F5, 50->AF, 05->FA
+t~0.687   FD -> 0x1208, FC -> 0x8a/0xca, E7 -> 32-byte SoC ID
+          D8 -> target config 0x00000007
+          FD, FC, E7 repeated
+t~0.839   D7 SEND_DA address 0x00200000 length 0x00069C04 siglen 0x00000100
+          433,156-byte DA1 uploaded; no E2 auth, no E3 SLA issued
+t~1.108   D5 JUMP_DA -> 0x00200000
+t~1.36    DA1 XML begins (0x50844-byte DA2 via BOOT-TO)
+          H> SET-HOST-INFO time 20251221T161354
+          H> BOOT-TO src=MEM://0x5fe3ce0:0x50844
+t~1.76    DA2 XML begins
+          GET-SYS-PROPERTY DA.SLA -> DISABLED
+          GET-HW-INFO -> OK
+          EMMC-CONTROL -> OK
+          WRITE-PARTITIONS path ...\OS1.0.3ULUIDXM-M5_RepairFWKit\images\MT6789_Android_scatter.xml
+          checks pi_img.sig -> NOT-EXISTS, pi_img-verified.img -> NOT-EXISTS
+          DOWNLOAD-FILE pi_img_a pi_img.img (0xCD80 bytes)
+          WRITE-PARTITIONS pi_img_a
+          REBOOT -> OK (~2.73 s, dev52 ends 2.8655 s)
+t=7.4295  dev53 0e8d:2000 appears (same exact factory descriptors, control only)
+          GET_DESCRIPTOR device/config, SET_CONFIGURATION; a1 21 -> 00100e00000008;
+          21 22; capture ends 7.4820 s
 ```
 
-Meaning of the differences:
+Notes:
 
-| Item | `flash.pcapng` (BROM) | `FLASHpre.pcapng` (preloader) |
+- No `E2` (DAA) and no `E3` (SLA) bytes appear anywhere in `FLASHpre.pcapng`.
+  There is also no `BOOT-TO src=MEM://0x5fe3ce0:0x50844` *without* a preceding
+  D7/D5 DA1 stage; that earlier description was wrong.
+- The `FLASHpre` device descriptors are the same factory-style 18+70-byte pair as
+  `flash.pcapng` tail dev9. `FLASHpre` therefore demonstrates a working factory
+  preloader download mode with D7/D5 DA1 upload and no host authentication, but
+  it does not show how a locked production-preloader phone enters that mode.
+- `FLASHpre` writes `pi_img_a` (`pi_img.img`) only; no BROM/partition-table/eFuse
+  write.
+
+## `FLASHpre.pcapng` — comparison table [CAPTURE]
+
+| Item | `flash.pcapng` (BROM) | `FLASHpre.pcapng` (preloader mode) |
 |---|---|---|
-| Start point | BROM, full chain | DA2 only, `BOOT-TO src=MEM://0x5fe3ce0:0x50844` |
-| BROM `0xE2` DAA | sent and verified | not applicable (BROM already handed off) |
-| BROM `0xE3` SLA | challenge + 256-byte RSA signature | **not on the wire at all** |
-| DA1 stage | present (0x69c04) | skipped |
+| Date / start UTC | 2026-03-16 22:08:06 | 2025-12-21 09:13:53 |
+| Start point | BROM `0e8d:0003` at 39.3816 s | preloader `0e8d:2000` at t=0 |
+| BROM `0xE2` DAA | sent and verified | not applicable (not BROM) |
+| BROM `0xE3` SLA | challenge + 256-byte RSA signature | **not on the wire** |
+| Handshake / ID / config | A0.. / FD FC E7 D8 (`0xE7`) | A0.. / FD FC E7 D8 (`0x07`) |
+| DA1 stage | 0x69c04 via BROM D7/D5 | 0x69c04 via preloader D7/D5 |
 | DA2 | 0x50844, `DA.SLA=DISABLED` | 0x50844, `DA.SLA=DISABLED` |
 | Host firmware folder | `OS1.0.7.0.ULUIDXM` | `OS1.0.3ULUIDXM-M5_RepairFWKit` |
-| Partition written | `logo_a` (`logo.bin`) | `pi_img_a` (`pi_img.bin`) |
-| Image signature check | `logo-verified.bin`, `logo.sig` NOT-EXISTS, written anyway | no `pi_img.sig`, no verified-file check, written anyway |
-| Host timestamp | 20251221T161354 | 20251221T161354 (second run in the same session) |
+| Partition written | `logo_a` (`logo.bin`) | `pi_img_a` (`pi_img.img`) |
+| Image signature check | `logo-verified.bin`, `logo.sig` NOT-EXISTS, written anyway | `pi_img.sig`, `pi_img-verified.img` NOT-EXISTS, written anyway |
+| Host timestamp | `2026.03.17T05.09.05` | `20251221T161354` |
 
-Conclusion: the preloader capture shows the **same DA stack and same absence of
-DA-level authentication**, but with BROM SLA and DAA *not* involved at all,
-because the session began in the preloader's download mode. The security
-consequence is in `03` and `04`: preloader download mode enforces DAA only
-(the preloader verifies DA1/DA2) and performs no host authentication.
+Conclusion: `FLASHpre` shows the preloader download-mode stack and the same
+absence of DA-level authentication, with DAA/SLA not involved because the
+session never entered BROM. The security consequence is in `03` and `04`:
+preloader download mode performs no host authentication; what protects the
+preloader download path (if anything) is DA image verification, not SLA.
+
+## Factory preloader USB descriptor proof [FILE][CAPTURE]
+
+Both `flash.pcapng` tail dev9 and `FLASHpre` dev52/dev53 enumerate with the exact
+descriptor byte pair captured from the USB control endpoint:
+
+- 18-byte device descriptor: factory blob VA `0x25fe00` (file offset
+  `0x5eef0` under load base `0x200f10`).
+- 70-byte config descriptor: runtime concatenation of 10 non-contiguous factory
+  blob fragments: config `0x25fe1b`, data interface `0x25fe24`, bulk OUT
+  `0x25fe74`, bulk IN `0x25fe7c`, comm interface `0x25fe2d`, CDC header
+  `0x25fe40`, call-management `0x25fe45`, union `0x25fddb`, ACM `0x25fde0`,
+  interrupt EP `0x25fe60` (HS copies at `0x25fe68`/`0x25fe84`).
+
+Factory runtime descriptor init is VA `0x23e218` (file `0x3d308`); it builds
+descriptor nodes in RAM (`0x2f9404` root, `0x2f942c` config, interfaces
+`0x2f94a8/0x2f94b0/0x2f94b8/0x2f94c0/0x2f94dc`, endpoints `0x2f9438`),
+writes UTF-16 strings via `0x23e46c`, switches to high-speed endpoint arrays at
+`0x23e4bc`, then calls `0x23e510 -> 0x23dcfc`.
+
+Production `preloader_rock.production.bin` (382,664 B, sha256
+`e533d127...d27f58`) has no USBDL strings and no CDC/USB descriptor block.
+Factory `preloader_rock.factory.bin` (392,904 B, sha256
+`b28232a1...f78512`) has the complete descriptor blob and USBDL strings.
+
+Preloader load/entry mapping resolved (both builds):
+
+- MMM `FILE_INFO` root `[0x1c]` = load base `0x200f10` (not `0x200000`).
+- `VA = 0x200f10 + file_offset`.
+- root `[0x28]` = `0xf0` main offset; main starts at file `0xf0` / VA `0x201000`
+  with `00 00 00 00`, then Thumb branch at file `0xf4` / VA `0x201004`
+  (`ea000005`) -> file `0x110` / VA `0x201020`.
+- Startup code at VA `0x201020` loads `r6` from pool at file `0x2e8` =
+  `0x201000`; earlier `0x200110` target was a base-offset error.
+- Preloader MMM root: selector 5, `mlen=0xf0`, `tlen=0x66c`, total `0x5d6c8`
+  (prod) / `0x5fec8` (factory), `f24=0x80000`, `f30=0xf0`, `f34=0xc2600001`.
+
+Because the captured `0e8d:2000` descriptors cannot come from the production
+preloader binary (no descriptors), the capture's download-mode preloader looks
+factory-style. This contradicts the owner's statement that the phone carries the
+production preloader; whether the phone had a factory preloader, a modified
+preloader, or another stage in flash is unresolved. Factory-preloader paths are
+excluded from the BROM SLA research per owner.
 
 ## How accurate is mtkclient's V6 / SLA knowledge?
 
@@ -190,7 +295,7 @@ Checked against upstream `bkerler/mtkclient` at commit
 `f591dcffa90684ea6e6973c373dd06a8a0a5c640` (2026-11-25) and public write-ups
 (see `06-references.md`).
 
-**Accurate for this capture**
+**Accurate for `flash.pcapng`**
 
 - V6 detection path (`MTK_DA_v6` loader header -> XML mode) and the two-stage
   design.
@@ -211,14 +316,14 @@ Checked against upstream `bkerler/mtkclient` at commit
   desynchronize against this capture.
 - **DA XML SLA command set**: mtkclient's `xml_lib.py` assumes DA-level SLA uses
   `CMD:SECURITY-SET-FLASH-POLICY` with a 256-byte signature. The DA2 payload in
-  this capture advertises only `CMD:SECURITY-SET-ALLINONE-SIGNATURE` among its
+  `flash.pcapng` advertises only `CMD:SECURITY-SET-ALLINONE-SIGNATURE` among its
   security commands, and never uses either because `DA.SLA=DISABLED`.
 - **"V6" does not imply "DA SLA enabled"**: this capture has BROM SLA enabled
   (`0xE7`) but DA XML SLA disabled. mtkclient issue #364 shows other V6 devices
   with DA SLA enabled.
 - In `mtk_preloader.py` the non-BROM `handle_sla` branch returns `True` without
   sending anything (lines 858-859); target-config bit meanings are at
-  lines 675-702. This matches the observed preloader capture (no SLA on wire).
+  lines 675-702. This matches the observed `FLASHpre` capture (no SLA on wire).
 
 ## "ALL-IN-ONE signature" — what it is
 

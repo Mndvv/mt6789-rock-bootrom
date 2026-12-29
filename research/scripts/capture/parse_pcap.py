@@ -1,7 +1,10 @@
 import struct, sys, collections, datetime
-P='/vercel/sandbox/uploads/4bff9ab7-65ee-4eaa-be7b-32a6f3b1642c/original/flash.pcapng'
-def parse():
- data=open(P,'rb').read(); o=0; ifaces=[]; out=[]
+from pathlib import Path
+P=str(Path(__file__).resolve().parents[2] / 'inputs' / 'flash.pcapng')
+def _sec(raw, tsres):
+    return raw / (10 ** tsres) if isinstance(tsres, int) and tsres < 128 else raw * tsres
+def parse(path=P):
+ data=open(path,'rb').read(); o=0; ifaces=[]; out=[]
  while o+12<=len(data):
   bt,bl=struct.unpack_from('<II',data,o)
   if bl<12 or o+bl>len(data): break
@@ -15,12 +18,12 @@ def parse():
    ifaces.append({'lt':lt,'name':name,'tsres':tsres})
   elif bt==6:
    iid,th,tl,cap,orig=struct.unpack_from('<IIIII',data,o+8); body=data[o+28:o+28+cap]
-   if iid==1:
+   if iid<len(ifaces) and ifaces[iid]['lt'] in (220,249):
     hl=struct.unpack_from('<H',body,0)[0]
     irp,status,fn=struct.unpack_from('<QIH',body,2); info=body[16]; bus,dev=struct.unpack_from('<HH',body,17); ep=body[21]; tr=body[22]; dl=struct.unpack_from('<I',body,23)[0]
     payload=body[hl:]
-    ts=(th<<32|tl)/(10**ifaces[iid]['tsres'] if isinstance(ifaces[iid]['tsres'],int) and ifaces[iid]['tsres']<128 else 1/ifaces[iid]['tsres'])
-    out.append({'ts':ts,'irp':irp,'status':status,'fn':fn,'info':info,'bus':bus,'dev':dev,'ep':ep,'tr':tr,'dl':dl,'data':payload})
+    ts=_sec((th<<32)|tl, ifaces[iid]['tsres'])
+    out.append({'ts':ts,'iid':iid,'irp':irp,'status':status,'fn':fn,'info':info,'bus':bus,'dev':dev,'ep':ep,'tr':tr,'dl':dl,'data':payload,'name':ifaces[iid]['name']})
   o+=bl
  return ifaces,out
 if __name__=='__main__':

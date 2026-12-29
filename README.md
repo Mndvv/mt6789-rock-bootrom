@@ -5,16 +5,19 @@ MediaTek MT6789 ("v6" XML Download Agent) Android device with BootROM SLA (Seria
 Authentication) enabled, and whether its BootROM can be bypassed.
 
 Sources analysed: two USB packet captures (`flash.pcapng` = BROM path, `FLASHpre.pcapng` =
-preloader/DA2 path), the production and factory preloaders, the vendor DA container
+preloader-download-mode path), the production and factory preloaders, the vendor DA container
 (`DA_BR.bin`), the auth bundle (`auth_sv5.auth`), a public `mt6789.bootrom.bin` dump
 (compared against 13 older MediaTek BROM dumps), and the retail production and factory
 firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 
 ## Findings
 
-- **Both captures show a genuine, authorized V6 flash flow.** BROM DAA verified the signed DA1,
-  BROM SLA issued a 16-byte challenge answered by a real 2048-bit RSA signature, then DA1
-  verified DA2. No trace of HeapBait, Carbonara, Kamakiri or other known exploits.
+- **Both captures show genuine flash flows, but only `flash.pcapng` enters BROM.**
+  `flash.pcapng` shows BROM DAA verifying the signed DA1, BROM SLA issuing a 16-byte challenge
+  answered by a real 2048-bit RSA signature, then DA1 verifying DA2. `FLASHpre.pcapng` starts
+  in `0e8d:2000` preloader download mode (exact factory descriptors), runs D7/D5 DA1 upload and
+  DA2, and has no E2/E3 on the wire. No trace of HeapBait, Carbonara, Kamakiri or other known
+  exploits.
 - **SLA signs only the 16-byte challenge** (raw PKCS#1 v1.5, e = 65537), not a hash, SoC ID,
   ME ID or operation — the main structural weakness, since a signature is replayable if the
   challenge repeats.
@@ -24,9 +27,11 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
   write; `block`: after a rejected `0xD4` write, returns `0x1d0d`). It is **not** a BROM
   bypass — the only jump target is the already-verified preloader. The same gate shape exists
   in older BROMs (MT6768, MT6855, MT6895).
-- **Weaker layers sit below BootROM:** preloader USBDL mode has DAA but no SLA; the production
-  preloader disables USBDL while the factory preloader keeps it; DA2 reports `DA.SLA=DISABLED`
-  and writes `logo_a` without image verification.
+- **Weaker layers sit below BootROM:** preloader download mode (`0e8d:2000`) has no host
+  authentication at all (D7/D5 DA1 accepted after handshake; DA2 reports `DA.SLA=DISABLED`
+  and writes partitions without image verification). The production preloader has
+  USBDL/descriptors compiled out while the factory preloader keeps them; captured download
+  mode uses exact factory descriptors, so preloader provenance is unresolved.
 - **BROM SLA bypass found in emulation only (2026-12-27; hardware run 2026-12-28 blocked):**
   a selector-5 subtype-7 policy package with duplicate type-1 TLV entries exploits a parser
   disagreement (`0x61e6` hashes the last type-1 keyrec against the fuse; `0x8768` verifies
