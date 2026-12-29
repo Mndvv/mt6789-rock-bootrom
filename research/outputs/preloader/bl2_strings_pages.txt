@@ -1,0 +1,334 @@
+62fe1380 vm_preheap
+62fe138e Could not find pa for va 0x%lx
+62fe13ae unnamed
+62fe13b6 block devices:
+62fe13c7 %s, size %lld, bsize %zd, ref %d, label %s
+62fe13f2  (no erase geometry)
+62fe140b erase_region[%zu] : start %lld size %lld erase size %zu
+62fe1443 %s:%d: last ref, removing (%s)
+62fe1463 bdev_dec_ref
+62fe1470 panic (caller %p): 
+62fe1484 0x%08lx: 
+62fe148e          
+62fe14a0 0x%016llx: 
+62fe14ac 0x%08llx: 
+62fe14b7 %02hhx 
+62fe15b6 <null>
+62fe15bd General Error
+62fe15cb No Error
+62fe15d4 0123456789ABCDEF0123456789abcdefZ_DATA_ERROR or Z_MEM_ERROR
+62fe1611 [%s][Error]Logo entries not correct
+62fe1635 calculate_logo_offset
+62fe164b [%s][Error]Logo resolution not correct
+62fe1672 partition_publish: unable to open device
+62fe16a2 GPT: Could not read backup gpt from mmc
+62fe16cb GPT: Primary and backup signatures invalid
+62fe16f7 GPT: mmc read card failed reading partition entries.
+62fe172d [ATM] is disabled
+62fe1740 [ATM] enable flag = %d!
+62fe1759 platform/mediatek/common/devinfo/chip_id.c
+62fe1784 atag,chipid
+62fe1790 ret == 0
+62fe1799 platform_fdt_set_chipid
+62fe17b1 platform_atag_devinfo_data
+62fe17cc platform_fdt_set_model
+62fe17e3 SSSS:0x%x
+62fe17ee atag,devinfo
+62fe17fb devinfo dts write failed
+62fe1814 %s: read partition failed
+62fe182f get_efuse_writer_status
+62fe1847 platform/mediatek/common/devinfo/efuse.c
+62fe1877 platform/mediatek/common/dtb_ops/dtb.c
+62fe189e main_dtb_addr
+62fe18ac main_dtb_size
+62fe18ba dtbo_addr
+62fe18c4 dtbo_size
+62fe18ce merged_dtb
+62fe18d9 ufdt_install_blob() failed!
+62fe18f6 ufdt_apply_overlay() failed!
+62fe1914 after overlay, fdt size(%d)
+62fe1931 dtbo_idx is not inited!
+62fe194a dtbo parse fail
+62fe195b platform/mediatek/common/dtb_ops/dtbo.c
+62fe1983 dt_tbl_hdr_buffer
+62fe1995 dtbo_entry_idx_out
+62fe19a8 dtbo_offset
+62fe19b4 dt_table_header magic is not correct:0x%x
+62fe19df Set dtbo_entry_idx to 0: dtbo_entry_idx %d >= num_of_dtbo %d.
+62fe1a1e %s:%d: runs %s hook function
+62fe1a3f &9Fail to revise part name (%d)
+62fe1a60 Partition [%s], [%s] is not exist.
+62fe1a84 DT hdr detected (%zu)
+62fe1a9b mkimg hdr detected (%zu)
+62fe1ab5 non of known hdr detected
+62fe1ad0 fatal: buffer_len < total_len
+62fe1aef platform/mediatek/common/loader/load_image.c
+62fe1b1c img_auth_required = %d
+62fe1b34 [SEC] %s Cert Chain Verify Fail (0x%x)
+62fe1b5c [SEC] ARB Check Fail (0x%x)
+62fe1b79 [SEC] %s Header Auth Fail (0x%x)
+62fe1b9b failed to read @%llu (%d)
+62fe1bb6 [SEC] %s Image Auth Fail (0x%x)
+62fe1bd7 Load '%s' partition to 0x%p (%d bytes in %d ms)
+62fe1c08 partition magic error
+62fe1c1f %s image name found
+62fe1c34 printk.devkmsg=on
+62fe1c46 %s: Partition [%s] is not exist.
+62fe1c68 LOG_STORE_LK
+62fe1c75 SYS_CUR_PLLK
+62fe1c82 log_store_lk_init
+62fe1c94 log_store_sync_sram
+62fe1ca8 pllk log dump fail
+62fe1cbc logstore_shutdown_callback
+62fe1cd7 %s: sram log header is null, 0x%p:0x%p.
+62fe1d00 %s: read_emmc_config not correct.
+62fe1d23 logstore_sync_callback
+62fe1d3a %s:%d: [PART_UTILS] Could not read backup gpt from block device
+62fe1d7b get_gpt_header
+62fe1d8a %s:%d: [PART_UTILS] gpt failed on both primary and secondary
+62fe1dc8 %s:%d: [PART_UTILS] read entry failed
+62fe1def get_gpt_entry
+62fe1dfd %s:%d: [GPT_Update]write pheader, err(%d)
+62fe1e28 write_primary_gpt
+62fe1e3a %s:%d: [GPT_Update]write pentries, err(%d)
+62fe1e66 %s:%d: [GPT_Update]write sheader, err(%d)
+62fe1e91 write_secondary_gpt
+62fe1ea5 userdata
+62fe1eae [PART_UTILS] Need buffer with %d entries
+62fe1ed8 Failed to get partition table!
+62fe1ef8 Do not re-size the first partition: %s
+62fe1f20 find no partition named %s
+62fe1f3c [GPT_Update] Wrong Content Binary ent_count %u size %u need to be %lu
+62fe1f83 [GPT_Update] update pgt with gpt_offset(%u)
+62fe1fb0 Partition [preloader_a] is not exist.
+62fe1fd7 bio get bootdev type fialed
+62fe1ff4 [Part] illegal ptr %p size %d
+62fe2018 [Part_WP] bio get fialed
+62fe2032 [Part_WP]Input name is NULL
+62fe204f [Part_WP]Lack of memory!!!
+62fe206b [Part_WP]no find start %s end %s
+62fe208d [Part_WP](%s -> %s) %lu %u %u
+62fe20ac [Part_WP] bio set fialed
+62fe20c6 [Part_WP](%s) %lu %u %u
+62fe20df can pass NULL header(0x%p) and entry(0x%p)
+62fe210b [PART_UTILS] lack of memory for partition table
+62fe213c [PART_UTILS] gpt header get failed
+62fe2160 [PART_UTILS] get GPT failed
+62fe217d [PART_UTILS] %s guid parse failed
+62fe21a0 [PART_UTILS] dump partition table with ent(%d):
+62fe21d1 [GPT] %s (%llu, %llu) %s
+62fe21eb [PART_UTILS] lack of memory for partition header
+62fe300f sha256_tfa_init_internal
+62fe3028 sha256_tfa_process_internal
+62fe3044 sha256_tfa_done_internal
+62fe305d sha256hw_init fail, ret = 0x%x
+62fe307d sha256hw_process fail, ret = 0x%x
+62fe30a0 sha256hw_done fail, ret = 0x%x
+62fe30c0 %s crypto addr (0x%x) is not taken from mb (0x%llx)
+62fe30f5 [crypto_hw]
+62fe3101 vm_crypto_hw
+62fe310e %s err=%d, vm_crypto_hw (0x%p) expected (0x%x)
+62fe313e sha384_tfa_init_internal
+62fe3157 sha384_tfa_process_internal
+62fe3173 sha384_tfa_done_internal
+62fe318c sha384hw_init fail, ret = 0x%x
+62fe31ac sha384hw_process fail, ret = 0x%x
+62fe31cf sha384hw_done fail, ret = 0x%x
+62fe31ef [CC] lcs = 0x%x(
+62fe3211 Unknown
+62fe3219 [CC] not unique key, lcs = 0x%x
+62fe323a [CC] check = 
+62fe324e key_derive fails(0x%x)
+62fe3266 [Sec] We are going to enter ATF for smc call lte 
+62fe3299 Check lte cert pubk_hash[%d] %0x 
+62fe32bc set LTE pubk hash done
+62fe32d4 [Sec] We are back from ATF 
+62fe32f1 [SEC] No need to fill MD1 pubk hash.
+62fe3317 Check LTE default cert pubk_hash[%d] %0x 
+62fe3342 [sec] set LTE default MD pubk_hash...
+62fe3369 [sec] set LTE MD pubk_hash...done
+62fe338c [%s] Enable test otp.
+62fe33a3 [%s] The total OTP unit cannot be larger than %d
+62fe33d5 [%s] fail to get otp version
+62fe33f3 [%s] group: %d, start: %d, end: %d, ver: %d
+62fe3420 [%s] Get subgroup: %d otp ver failed, ret: 0x%x
+62fe3451 [%s] fail to get otp ver (start:%d, end:%d, ret: 0x%x)
+62fe3489 [%s] img sub group ver check, (group, key ver, cnt ver, otp)=(%d, %d, %d, %d)
+62fe34d7 ...fail (0x%x)
+62fe34ee [%s] %s not defined in sub_table, please check!
+62fe351f [%s] Read arb otp ver failed!
+62fe353e [%s] otp_ver(%d) >= da_ver(%d), do nothing!
+62fe356b [%s] da_ver: %d, is overflow set to max value 7
+62fe359c [%s] Write arb otp ver failed, ret: 0x%x
+62fe35c6 [%s] Read arb otp ver failed, ret: 0x%x
+62fe35ef [%s] write 0x%x, read 0x%x
+62fe360b boot_stage: %d, BOOT_STAGE_BL2_EXT: %d
+62fe3633 [%s] update misc group fail, ret = 0x%x
+62fe365c [%s] update misc sub group ok.
+62fe367c [%s] group %d bypass update ver
+62fe369d [%s] group: %d, %d -> %d.
+62fe36b8 [%s] update fail, ret = 0x%x
+62fe36d6 [%s] group %d update done
+62fe36f1 [avb] fail to get img ver, group: %d, ret = 0x%x
+62fe3723 [avb] fail to set min ver. group: %d, ret = 0x%x
+62fe3755 [avb] set ver %d to group %d done
+62fe3778 [avb] bypass update avb otp ver (group: %d)
+62fe37a5 fail to set rollback count (0x%x)
+62fe37c8 set rollback count pass, count = %d
+62fe37ed [%s] Get subgroup index failed, ret: 0x%x
+62fe3818 [%s] Misc group otp ver:
+62fe3832 [%s] sub_group: %d, sub_ver: %d
+62fe3853 [%s] img ver check, (group, key ver, cnt ver, otp)=(%d, %d, %d, %d)
+62fe3897 [%s] sub group: %d, arb ver update: %d -> %d
+62fe38c5 [%s] sub group: %d, arb ver: %d not change!
+62fe38f2 [%s] magic num is not match
+62fe390f [%s] read magic_num = 0x%x
+62fe392b [%s] correct = 0x%x
+62fe3940 [%s] read idx %d fail (0x%x)
+62fe395e [%s] write idx %d fail (0x%x)
+62fe397d [%s] write idx %d pass (otp = 0x%x)
+62fe39a2 Read results are different from written data.
+62fe39d1 -----------------------------
+62fe39f0 ERROR ERROR ERROR ERROR ERROR
+62fe3a0f Please contact MTK for help
+62fe3a2c [%s] init test flow fail. (0x%x)
+62fe3a4e [%s] init test flow pass
+62fe3a68 ANDROID!
+62fe3a71 m_rom_info_ver = %x
+62fe3a86 AND_ROMINFO_v
+62fe3a94 [%s] S-CHIP
+62fe3aa1 [%s] NS-CHIP
+62fe3aaf [%s] invalid sboot config '0x%x'
+62fe3ad1 platform/mediatek/mt6789/sboot/sec/sec_boot.c
+62fe3aff [%s] sec_func_init 
+62fe3b14 [%s] sec_func_init -- fail to search rominfo
+62fe3b42 SEC_INIT
+62fe3b4b Get seccfg info fail. (0x%x) (can be ignored)
+62fe3b7a [%s] fail to init OTP table
+62fe3b97 fail to set MD pubk hash
+62fe3bb1 [%s] %s cert chain vfy pass
+62fe3bce [%s] %s cert chain vfy fail (0x%x)
+62fe3bf2 [%s] hdr size (0x%x), (0x%x)
+62fe3c10 [%s] image %s header auth pass
+62fe3c30 [%s] image %s header auth fail. (0x%x)
+62fe3c58 [%s] image %s auth pass
+62fe3c71 [%s] image %s auth fail (0x%x)
+62fe3c91 [%s] malloc memory for heap failed!!
+62fe3cb7 [%s] cert1 verify failed!!
+62fe3cd3 [%s] ROOTFS_SIG_VFY Success
+62fe3cf0 [%s] ROOTFS_SIG_VFY Fail: %x
+62fe3d0e g_img_info.img_hdr_type = (0x%x)  
+62fe3d32 Image name length is too long 
+62fe3d52 Image name matched 
+62fe3d67 enter over flow 
+62fe3d79 verified boot signature: 1
+62fe3d95 [%s] img auth pass
+62fe3da9 [%s] img auth fail (0x%x)
+62fe3dc4 Image is not signed with socid!
+62fe3de5 Failed in asn1_get_oid!
+62fe3dfe Failed in asn1_get_next_obj
+62fe3e1b [SBC] sbc_en = %d
+62fe3e2e [SBC] sbc_en = 1
+62fe3e40 pubk_hash =
+62fe3e4d pubk_hash_fuse =
+62fe3e5f g_sec_oemkey =
+62fe3e6f pubk->n =
+62fe3e7a [%s] end of cert, not found:
+62fe3e98 [%s] g_sec_level = %u
+62fe3eaf [%s] Chip SOCID shouldn't be NULL
+62fe3ed2 [%s] Cert socid size wrong, may be not sign with socid.
+62fe3f0b Socid signed in image not match with device socid!
+62fe3f3f Image is signed for special device, please download common image!
+62fe3f82 [%s] %s, fail in seccfg hash calculation. (0x%x)
+62fe3fb4 SEC_CFG
+62fe3fbc sec_check_major_integrity_seccfg
+62fe3fdd [%s] %s, hacc encrpytion fail. (0x%x)
+62fe4004 [%s] %s
+62fe400d sec_backup
+62fe4018 sec_update
+62fe4023 sec_restore
+62fe402f [%s] Show seccfg status
+62fe4048 [%s] Major SECCFG_MAGIC_CORRECT 
+62fe406a [%s] Major SECCFG_VALID
+62fe4083 [%s] Major SECCFG_NOT_VALID 
+62fe40a1 [%s] Major SECCFG_MAGIC_INCORRECT 
+62fe40c5 [%s] Bak SECCFG_MAGIC_CORRECT 
+62fe40e5 [%s] Bak SECCFG_VALID 
+62fe40fd [%s] Bak SECCFG_NOT_VALID 
+62fe4119 [%s] Bak SECCFG_MAGIC_INCORRECT 
+62fe413b [%s] %s, Initializing seccfg major NV 
+62fe4163 sec_test_init_seccfg_major_NV
+62fe4181 [%s] %s, Initializing seccfg bak NV
+62fe41a6 sec_test_init_seccfg_bak_NV
+62fe41c2 [%s] %s, Initializing seccfg bak
+62fe41e4 sec_init_seccfg_bak
+62fe41f8 [%s] %s, clear bak fail.
+62fe4212 sec_get_seccfg
+62fe4221 [%s] %s, seccfg restore fail.
+62fe4240 [%s] read seccfg fail, err:0x%x
+62fe4261 [%s] seccfg not found! (0x%x)
+62fe4280 SEC_UNLOCK
+62fe428b [%s] seccfg not found!
+62fe42a3 [%s] fatal error!
+62fe42b6 AB2D3F3B37890C1A
+62fe42c7 secure
+62fe42ce unlocked
+62fe42d7 warranty
+62fe42e0 COMBO_BOOT
+62fe42eb UFS_BOOT
+62fe42f4 EMMC_BOOT
+62fe4304 BRTTBL
+62fe430b BOOTLOADER!
+62fe4317 NFIINFO
+62fe431f start dump lk masp atag 
+62fe4339 dump sw sbc:0x%x, sw sdl:0x%x , hw sbc: %d
+62fe4365 dump lock_state, 0x%x
+62fe437c dump rid, 0x%x, 0x%x, 0x%x, 0x%x
+62fe439e [SBC] Current sig type is not supported.
+62fe43c8 sig_info:
+62fe43d3 sig_type = 0x%x
+62fe43e4 pad_type = 0x%x
+62fe43f5 sig_size = 0x%x
+62fe4406 pl key cert pubk auth fail
+62fe4422 pl img pubk hash = 
+62fe4436 fuse pubk hash = 
+62fe4448 sbc_en = 0
+62fe4454 [SEC] img ver is not sync! (key: %d, cnt: %d)
+62fe4483 [SEC] img is rollbacked (img: %d, efuse: %d)
+62fe44b1 [SEC] img ver is too large (img: %d)
+62fe44d7 [SBC] sig_type = %d, img_ver = (%d, %d)
+62fe4500 [SBC] Current sig type is not supported
+62fe4529 sml_sync
+62fe4532 ccci_pattern != random_pattern!!
+62fe4554 storage read failed!!
+62fe456b protect2 ext4 magic not match!!
+62fe458c storage_read failed!!
+62fe45a3 protect2 is not clean-unmountted, journal recovery may not finish!!
+62fe45e8 sml pattern not match!!
+62fe4601 sml pattern not exist!!
+62fe461a protect1
+62fe4623 storage_write failed!!
+62fe463b platform/mediatek/mt6789/sboot/sec/sec_utils.c
+62fe466a [%s] Memory is not enough
+62fe4685 [%s] Failed to get current preloader name
+62fe46b0 [%s] Get current preloader name: %s
+62fe46d5 [%s] Partition [%s] does not exist.
+62fe46fa [%s] Partition [%s] read fail. offset(0x%lld) size(0x%x)
+62fe4734 [%s] Partition [%s] is not exist.
+62fe4757 [%s] enter seclib_write_image, err:0x%x
+62fe4780 [%s] Partition [%s] write fail. offset(0x%lld) size(0x%x)
+62fe47bb [%s] reach seclib_write_image end, ret:0x%x
+62fe4a35 D7q/;M
+62fe4ce8 1.2.840.113549.1.1.10
+62fe4d28 1.2.840.113549.1.1.1
+62fe4d68 2.16.886.2454.1.1
+62fe4da8 2.16.886.2454.1.2
+62fe4de8 2.16.886.2454.1.3
+62fe4e28 2.16.886.2454.2.1
+62fe4e68 2.16.886.2454.2.2
+62fe4ea8 2.16.886.2454.2.3
+62fe4ee8 2.16.886.2454.3.1
+62fe4f28 2.16.886.2454.3.2
+62fe4f68 2.16.886.2454.2.4
+62fe4fa8 2.16.886.2454.2.5
+62fe4fe8 1.2.840.113549.1.1.11

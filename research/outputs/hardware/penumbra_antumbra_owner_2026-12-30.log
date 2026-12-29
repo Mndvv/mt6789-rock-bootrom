@@ -1,0 +1,844 @@
+[DEBUG] CDC control interface 0 not claimed (incompatible driver is installed for this device)
+[DEBUG] Target config: 0x000000E7
+[DEBUG] HW Code: 0x1208
+[DEBUG] HW Sub Code: 0x8A00, HW Ver: 0xCA00, SW Ver: 0x0000
+[DEBUG] SoC ID: [C6, 2E, D2, 14, 00, 6A, E7, DF, 13, 17, 14, 62, 06, AE, 12, A5, BB, 3E, 2F, 64, 1A, 8F, 3F, B4, 07, 61, 0B, 52, 64, A6, 2D, D9]
+[DEBUG] MEID: [62, 8F, 2C, F3, 04, 81, 80, FA, 28, 16, FB, D8, 00, 27, 01, AE]
+[DEBUG] Read32: address=0x11C10060, size=1, aligned=4
+[DEBUG] Read32: address=0x11C10130, size=1, aligned=4
+[DEBUG] Sending signed token package, size: 2816
+[DEBUG] Target config: 0x000000E5
+[DEBUG] Sending DA, size: 433156
+[DEBUG] DA sent!
+[DEBUG] Received checksum: 0x9225
+[DEBUG] Jump to DA at 0x00200000
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x15C bytes)
+[DEBUG] [TX] Completed sending 0x15C bytes
+[DEBUG] Sent XML Command: CMD:SET-RUNTIME-PARAMETER
+  checksum_level: NONE
+  battery_exist: AUTO-DETECT
+  da_log_level: DEBUG
+  log_channel: UART
+  system_os: WINDOWS
+  [adv] initialize_dram: YES
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xF7 bytes)
+[DEBUG] [TX] Completed sending 0xF7 bytes
+[DEBUG] Sent XML Command: CMD:HOST-SUPPORTED-COMMANDS
+  host_capability: CMD:DOWNLOAD-FILE^1@CMD:FILE-SYS-OPERATION^1@CMD:PROGRESS-REPORT^1@CMD:UPLOAD-FILE^1@
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x6B bytes)
+[DEBUG] [TX] Completed sending 0x6B bytes
+[DEBUG] Sent XML Command: CMD:NOTIFY-INIT-HW
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] Received progress report command. Message: init-hw
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x7 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x91 bytes)
+[DEBUG] [TX] Completed sending 0x91 bytes
+[DEBUG] Sent XML Command: CMD:SET-HOST-INFO
+  info: Penumbra v2.0.0
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xB6 bytes)
+[DEBUG] [TX] Completed sending 0xB6 bytes
+[DEBUG] Sent XML Command: CMD:GET-SYS-PROPERTY
+  key: DA.SLA
+  target_file: MEM://0x0:0x200000
+[DEBUG] [RX] Packet header received: 0x10 bytes
+[DEBUG] Device does not support command: CMD:GET-SYS-PROPERTY
+  key: DA.SLA
+  target_file: MEM://0x0:0x200000
+[DEBUG] [RX] Packet header received: 0xB6 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [Carbonara] No protection patterns found, device potentially vulnerable
+[DEBUG] [Exploit] Found DA1 hash offset at 0x69AD4
+[DEBUG] Patching DA2 with VA: 0x40000000
+[DEBUG] Injecting Ext-Loader to DA2 at offset 0x5848
+[DEBUG] Patching get_policy function at offset 0x29560
+[DEBUG] Patching get_sbc function at offset 0x36200
+[DEBUG] [Exploit] DA hash type: Sha256
+[DEBUG] [Exploit] Computed DA2 hash: 9e1bdaf20f87d2288121c61b012f133b305d21fd84f787ddb216c2286a521603
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xDB bytes)
+[DEBUG] [TX] Completed sending 0xDB bytes
+[DEBUG] Sent XML Command: CMD:BOOT-TO
+  at_address: 0x269ad4
+  jmp_address: 0x269ad4
+  source_file: MEM://0x0:0x0
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xF4 bytes
+[DEBUG] Received CMD:DOWNLOAD-FILE command.
+[DEBUG]   Info: 2nd-DA
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x6 bytes)
+[DEBUG] [TX] Completed sending 0x6 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x20 bytes)
+[DEBUG] [TX] Completed sending 0x20 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] File download completed, 0x20 bytes sent.
+[DEBUG] [RX] Packet header received: 0xFA bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [Exploit] Sent Carbonara DA2 hash
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xDF bytes)
+[DEBUG] [TX] Completed sending 0xDF bytes
+[DEBUG] Sent XML Command: CMD:BOOT-TO
+  at_address: 0x40000000
+  jmp_address: 0x40000000
+  source_file: MEM://0x0:0x0
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xF4 bytes
+[DEBUG] Received CMD:DOWNLOAD-FILE command.
+[DEBUG]   Info: 2nd-DA
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xA bytes)
+[DEBUG] [TX] Completed sending 0xA bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x1000 bytes)
+[DEBUG] [TX] Completed sending 0x1000 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x844 bytes)
+[DEBUG] [TX] Completed sending 0x844 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] File download completed, 0x50844 bytes sent.
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xF7 bytes)
+[DEBUG] [TX] Completed sending 0xF7 bytes
+[DEBUG] Sent XML Command: CMD:HOST-SUPPORTED-COMMANDS
+  host_capability: CMD:DOWNLOAD-FILE^1@CMD:FILE-SYS-OPERATION^1@CMD:PROGRESS-REPORT^1@CMD:UPLOAD-FILE^1@
+[DEBUG] [RX] Packet header received: 0x10 bytes
+[DEBUG] Device does not support command: CMD:HOST-SUPPORTED-COMMANDS
+  host_capability: CMD:DOWNLOAD-FILE^1@CMD:FILE-SYS-OPERATION^1@CMD:PROGRESS-REPORT^1@CMD:UPLOAD-FILE^1@
+[DEBUG] [RX] Packet header received: 0xB6 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x6B bytes)
+[DEBUG] [TX] Completed sending 0x6B bytes
+[DEBUG] Sent XML Command: CMD:NOTIFY-INIT-HW
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] Received progress report command. Message: init-hw
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x7 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xA9 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xB6 bytes)
+[DEBUG] [TX] Completed sending 0xB6 bytes
+[DEBUG] Sent XML Command: CMD:GET-SYS-PROPERTY
+  key: DA.SLA
+  target_file: MEM://0x0:0x200000
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xFB bytes
+[DEBUG] Received CMD:UPLOAD-FILE command.
+[DEBUG]   Info: sys-prop
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x8 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x6B bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] File upload completed, 0x6B bytes received.
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] Command list at VA 0x4004DE5C
+[DEBUG] malloc at VA 0x40009A8C, free at VA 0x40009AE0
+[DEBUG] g_err_msg at VA 0x40063384
+[DEBUG] UART base address at 0x11002000
+[DEBUG] SEJ base address at 0x1000A000
+[DEBUG] MSDC0 base address at 0x11230000, UFSHCI base address at 0x11270000
+[DEBUG] Trying booting XML extensions...
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xDF bytes)
+[DEBUG] [TX] Completed sending 0xDF bytes
+[DEBUG] Sent XML Command: CMD:BOOT-TO
+  at_address: 0x68000000
+  jmp_address: 0x68000000
+  source_file: MEM://0x0:0x0
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xE9 bytes
+[DEBUG] Received CMD:DOWNLOAD-FILE command.
+[DEBUG]   Info: ext
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x9 bytes)
+[DEBUG] [TX] Completed sending 0x9 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x5 bytes)
+[DEBUG] [TX] Completed sending 0x5 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x10274 bytes)
+[DEBUG] [TX] Completed sending 0x10274 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] File download completed, 0x10274 bytes sent.
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x64 bytes)
+[DEBUG] [TX] Completed sending 0x64 bytes
+[DEBUG] Sent XML Command: CMD:EXT-ACK
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xEB bytes
+[DEBUG] Received CMD:UPLOAD-FILE command.
+[DEBUG]   Info: ACK
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x8 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xF8 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] File upload completed, 0xF8 bytes received.
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xA0 bytes)
+[DEBUG] [TX] Completed sending 0xA0 bytes
+[DEBUG] Sent XML Command: CMD:GET-HW-INFO
+  target_file: MEM://0x0:0x200000
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xFA bytes
+[DEBUG] Received CMD:UPLOAD-FILE command.
+[DEBUG]   Info: HW-INFO
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x9 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x251 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] File upload completed, 0x251 bytes received.
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] UFS storage detected.
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x111 bytes)
+[DEBUG] [TX] Completed sending 0x111 bytes
+[DEBUG] Sent XML Command: CMD:EXT-DA-CTX
+  tzcc_base: 0x10210000
+  ssr_base: 0x0
+  da2_base: 0x40000000
+  da2_size: 0x50844
+  storage: UFS
+  usb_log: no
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xA9 bytes)
+[DEBUG] [TX] Completed sending 0xA9 bytes
+[DEBUG] Sent XML Command: CMD:READ-PARTITION-TABLE
+  target_file: MEM://0x0:0x200000
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x102 bytes
+[DEBUG] Received CMD:UPLOAD-FILE command.
+[DEBUG]   Info: partition-table
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xA bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x1548 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] File upload completed, 0x1548 bytes received.
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] Starting readback of partition 'misc'
+[DEBUG] [RX] Packet header received: 0x66 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [TX] Sending chunk (0xB4 bytes)
+[DEBUG] [TX] Completed sending 0xB4 bytes
+[DEBUG] Sent XML Command: CMD:READ-PARTITION
+  partition: misc
+  target_file: misc.bin
+[DEBUG] [RX] Packet header received: 0x3 bytes
+[DEBUG] [RX] Packet header received: 0xED bytes
+[DEBUG] Received CMD:UPLOAD-FILE command.
+[DEBUG]   Info: misc
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x16 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x7 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] [RX] Packet header received: 0x80000 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] File upload completed, 0x80000 bytes received.
+[DEBUG] [RX] Packet header received: 0x95 bytes
+[DEBUG] [TX] Sending chunk (0x3 bytes)
+[DEBUG] [TX] Completed sending 0x3 bytes
+[DEBUG] Upload completed, 0x80000 bytes received.

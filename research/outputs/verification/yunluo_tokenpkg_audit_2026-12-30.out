@@ -1,0 +1,44 @@
+== tokpkg_sub7_final.bin len 2816 sha256 37e193785af5027c4aac0f1099607bc86dd92599912b4f376f8e53b6cc94f6ec
+   subtype=P[0x6c]=7 block4[0x30]=0x81
+   TLV: 0x70(type1,size0x144) 0x1b4(type1,size0x52c) 0x6e0(type3,size0x350) 0xa30(type4,size0x144)
+   token_off=0xa40 fixed_nodeC_token@0x8fc=0000000000000000000000000000000000000000000000000000000000000000
+   sig1                     True
+   sig2                     True
+   sig3                     True
+   hash_pin                 True
+   rom_a0_type              True
+   rom_a0_len               True
+   rom_a0_exp               True
+   rom_a0_mod               True
+   fixed_nodeC_token_zero   True
+   keyrec1 @0x80 sha256 9564419c17ff71a284abba2895b2d763f1ad9b900c49a9fa938a6a947cd30b2f
+   main hash pin 22ae841ebf8e4a127e6e9e7f21fdb74021e25bda724019a2a4d5a0997c574312
+   version pair (1, 31)
+   EMU match    r63d4=0x0 r5b54=0x0 sentinel=0x66556655 policy094=0x80000081 err=None/None
+       trace: 61e6->6176->61b0->61bc->5bc2->6020->8768->8658->8658->8658->63b2
+       5bc2 r0=0x0 r1=0x1f r2=0x1f
+       6020 r0=0x100bc4 r1=0x14b80 r2=0x1f
+       63b2 r0=0x101440 r1=0x0 r2=0xb00
+   EMU mismatch r63d4=0x7011 r5b54=0x1 sentinel=0x66556655 policy094=0x0 err=None/None
+       trace: 61e6->6176->61b0->61bc->5bc2->6020->8768->8658->8658->8658->63b2
+       5bc2 r0=0x0 r1=0x1f r2=0x1f
+       6020 r0=0x100bc4 r1=0x14b80 r2=0x1f
+       63b2 r0=0x101440 r1=0x0 r2=0xb00
+== tokpkg_sub7_ver2.bin len 2816 sha256 a7ac155ed70b9ffcca30b67463460b01e62cd608b685273dd3e3f1d05fbee19b
+   subtype=P[0x6c]=7 block4[0x30]=0x81
+   TLV: 0x70(type1,size0x144) 0x1b4(type1,size0x52c) 0x6e0(type3,size0x350) 0xa30(type4,size0x144)
+   token_off=0xa40 fixed_nodeC_token@0x8fc=0000000000000000000000000000000000000000000000000000000000000000
+   sig1                     True
+   sig2                     True
+   sig3                     True
+   hash_pin                 True
+   rom_a0_type              True
+   rom_a0_len               True
+   rom_a0_exp               True
+   rom_a0_mod               True
+   fixed_nodeC_token_zero   True
+   keyrec1 @0x80 sha256 9564419c17ff71a284abba2895b2d763f1ad9b900c49a9fa938a6a947cd30b2f
+   main hash pin 22ae841ebf8e4a127e6e9e7f21fdb74021e25bda724019a2a4d5a0997c574312
+   version pair (2, 223)
+
+VERDICT: yunluo selector-5 subtype-7 package passes the local signature/ROM-slot/eFuse checks and bypasses 0x63d4 only when the uncovered trailing token at 0xa40 equals 0x1033e4 (0xE7 SOC_ID).

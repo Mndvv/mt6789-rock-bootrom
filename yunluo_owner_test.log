@@ -1,0 +1,23 @@
+note: usb backend loaded: libusb-1.0
+waiting up to 120.0s for BROM USB 0e8d:0003 (or MediaTek/ACM serial)... plug the phone in now
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000 (connected -1 ms after device seen)
+target_config before: 0x000000e7 (SLA=True, D8 status 0x0000)
+  EFUSE_60 @0x11c10060 = 0x0000004e
+  EFUSE_120 @0x11c10120 = 0x00001000
+  EFUSE_130 @0x11c10130 = 0x00008440
+  EFUSE_10810 @0x11c10810 = 0x00000001
+package: final (C:\Users\Stark\Documents\brom_research\research\inputs\yunluo-unbrick\tokpkg_sub7_final.bin)
+  len 2816 sha256 37e193785af5027c4aac0f1099607bc86dd92599912b4f376f8e53b6cc94f6ec
+  TLV: 0x70(type1,size0x144) 0x1b4(type1,size0x52c) 0x6e0(type3,size0x350) 0xa30(type4,size0x144)
+  token_off=0xa40 version=(1,0x1f)
+0xE7 SOC_ID: len=32 status=0x0000 sha256=9181c24f88d60bbb3a01ba25868c6530bb39fd254856ca6b18991048522845d3
+patched token at 0xa40; patched blob sha256=d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7 xor16=0xab7d
+sending 0xE0 with 2816-byte policy package...
+  pre-upload status: 0x0000 (accepted)
+  upload checksum : 0xab7d (expected 0xab7d)
+  final status    : 0x0000 (accepted)
+
+target_config after: 0x000000e5 (SLA=False, D8 status 0x0000)
+RESULT: BROM SLA BYPASSED (E0 final status 0000; SLA bit1 cleared).
+note: 0x102e0f one-shot is consumed; replug the phone before another E0/E8 try.

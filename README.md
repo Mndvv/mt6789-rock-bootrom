@@ -32,29 +32,59 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
   and writes partitions without image verification). The production preloader has
   USBDL/descriptors compiled out while the factory preloader keeps them; captured download
   mode uses exact factory descriptors, so preloader provenance is unresolved.
-- **BROM SLA bypass found in emulation only (2026-12-27; hardware run 2026-12-28 blocked):**
-  a selector-5 subtype-7 policy package with duplicate type-1 TLV entries exploits a parser
-  disagreement (`0x61e6` hashes the last type-1 keyrec against the fuse; `0x8768` verifies
-  fixed-offset attacker keyrecs), returning `0x63d4 = 0`, the sentinel and `0x5b54() = 0` in
-  emulation. The 3932-byte package exceeds the `0xE0` upload cap (`0x101500 - 0x100a00 = 0xB00`,
-  2816 bytes) and the device rejected it with `0x700f` before upload; SLA stayed enforced
-  (`0xD4` -> `0x1d02`). See `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`
-  sections 10–12 and `research/scripts/bootrom/verification/e0_sigchain_audit.py`,
-  `layout_audit_subtype57.py`, `selector2_path_audit.py`.
+- **BROM SLA bypass live-verified on same SoC class (2026-12-29) and on the owner's device (2026-12-30); supersedes prior "no silicon bypass" conclusions:**
+  the public `meowchik69/yunluo-unbrick` project live-tested a `0xB00` selector-5
+  subtype-7 policy package on a Redmi Pad `yunluo` (MT6789/MT8781, `hwcode=0x1208`,
+  stock `OS1.0.9.0.ULYMIXM_14.0`) and obtained a clear BROM SLA bypass. The package
+  is genuine stock-signed material; only the uncovered trailing 32-byte token at
+  `0xa40` is rewritten with the live `0xE7` SOC_ID. `block4[0x30]` = `0x81` selects
+  the `0x61bc` ROM-slot keyrec branch (`0x6020` compares the overlapping last
+  type-1 keyrec at `0x1c4` to ROM slot A0), while fixed verifier `0x8768` checks
+  PSS sig1/sig2/sig3 under the fixed keyrecs at `0x80`/`0x28c`/`0x5ac`. Scanner
+  `0x61e6` records the last type-4 node at `0xa30` and sets `[ctx+0x10]=BLOB+0xa40`;
+  `0x63d4`/`0x63b2` compares that trailing token against `[0x1033e4]` while the
+  fixed nodeC token at `0x8fc` is zero. Token match returns `r63d4=0`, sets policy
+  `0x103094=0x80000081`, and makes `0x5b54()` return 0. On 2026-12-30 the owner's
+  MT6789/`hwcode=0x1208` unit reproduced it with `tokpkg_sub7_final.bin`
+  (sha256 `37e19378...4f6ec`): `0xE0` pre-upload/upload/final status `0000` with
+  matching checksum `0xab7d`, `0xD8` `0xe7 -> 0xe5` (SLA bit cleared), log
+  `research/outputs/hardware/brom_yunluo_owner_test_2026-12-30.log`. The yunluo
+  live run additionally recorded `auth_sv5.auth`/`SEND_DA`/`JUMP_DA` success;
+  owner same-session auth/DA was confirmed on 2026-12-30 through the patched
+  penumbra path: `SEND_AUTH(auth_sv5)` succeeded after token bypass, local
+  `DA_BR.bin` DA1 (`0x69c04`) booted at `0x200000`, Carbonara patched DA2
+  security policy and SBC, DA2 booted at `0x40000000`, extensions loaded, and
+  `pgpt` returned 73 UFS-LUA2 partitions (`05` result 11). Locally verified in
+  `yunluo_tokenpkg_audit.py`; the bypass does not need private keys. The separate
+  3932-byte duplicate-type-1 split package is still rejected pre-upload on the
+  owner's device with `0x700f` because it exceeds the `0xB00` cap (see
+  `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md` sections 10
+  and 18, `04` L14/L21, and `05` result 10).
+
 - **Older primitives remain closed:** register access `0xDA`, `0xE0` overwrite, `0xE5` TLV
   parser, `security_ao` window, override word and fuse bits are patched or grant nothing
   pre-SLA in emulation; MT6789 shares basecode with MT6855 with no weaker sibling.
+- **Preloader CERT2 ASN.1 type confusion (device-confirmed, 2026-12-29):** the production
+  preloader certificate verifier (`0x23d9de`/`0x23e48a`) checks RSA-PSS over cert2 inside a
+  tag-3 `BIT STRING` wrapper, while the post-verify parser (`0x23de9a`) skips the wrapper and
+  reads hashes from an appended second cert2 copy. A forged WRAP cert2 accepts modified
+  `lk`/`bl2_ext`/`aee` lk-combo records under the stock signature with
+  `img_auth_required=1`; `lk-patched.img` loads and boots. This is a preloader-stage
+  integrity bypass only - it does **not** bypass BROM SLA, expose production-preloader
+  USBDL, or establish unsigned ATF/`tee_a` writes. See `docs/mtk-v6-report/09-...md`
+  section 17.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `reports/mtk-v6-security-report.html` | Full self-contained report (printable to PDF) |
-| `docs/mtk-v6-report/` | Markdown source: captures & flash flow, BootROM structure, secure-boot chain, findings & verdicts, hardware validation, references, eFuse map, certificate & SLA verification chain (`09`) |
+| `docs/mtk-v6-report/` | Markdown source: captures & flash flow, BootROM structure, secure-boot chain, findings & verdicts, hardware validation, references, eFuse map, certificate & SLA verification chain (`09`, including production-preloader CERT2 exploit §17) |
 | `research/` | Complete archive of the investigation: inputs, derived payloads, scripts, emulation outputs, reference dumps (index in `research/README.md`) |
 | `brom_d6_test.py` | Raw-BROM hardware probe for the `0xD6` gate (pyusb `0e8d:0003` or `--port COMx`, auto-detect) |
 | `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
 | `brom_e0_test.py` | Raw-BROM hardware test for the `0xE0`/`0xE8` MMM policy-package path (legacy forged package, `split` bypass package, status probes) |
+| `brom_yunluo_test.py` | Guarded hardware test for the live-verified `yunluo-unbrick` `0xB00` trailing-token BROM bypass (`info`/`read-e7`/`run`; `run` needs `--execute`; `0xE0` is one-shot per session) |
 | `brom_all_test.py` | All-in-one raw-BROM diagnostic suite (17 tests: policy map, `fuse_map` D1 eFuse dump, `0xD6`, `0xE0`/`0xE8` variants + cap boundary, `0xE2`, `0xE3` nonce sampler, `0xDA` read/persist, `ao_persist`) with `--style rgu|full` |
 
 ## `brom_d6_test.py`
@@ -87,6 +117,83 @@ rejected it before upload with `0x700f` on 2026-12-28 because the `0xE0` wrapper
 uploads at `0xB00` (2816) bytes (`0x101500 - 0x100a00`); SLA stayed enforced (`0xD4` still
 `0x1d02`). Replug the phone before each E0 attempt (`0x102e0f` is one-shot).
 
+The `0xB00` cap is not a dead end by itself: the public `yunluo-unbrick` lead uses a
+`0xB00` genuine stock-signed selector-5 subtype-7 package whose trailing token at
+`0xa40` is patched with the live `0xE7` SOC_ID (see addendum 2026-12-30 and
+`research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`). The 3932-byte
+split package above remains rejected with `0x700f`.
+
+## `brom_yunluo_test.py` (guarded BROM SLA bypass test)
+
+Tests the public `yunluo-unbrick` `0xB00` trailing-token bypass on a fresh BROM
+session. It is read-only until `run --execute` sends the one-shot `0xE0`
+package; it never flashes or writes eFuse.
+
+```
+python brom_yunluo_test.py info                              # offline package audit
+python brom_yunluo_test.py read-e7 --wait 60                 # D8/eFuses/0xE7 only; no 0xE0
+python brom_yunluo_test.py run --execute --wait 60           # patch token@0xa40, send one 0xE0
+python brom_yunluo_test.py run --execute --wait 60 --auth research/inputs/auth_sv5.auth
+```
+
+`run` reads live `0xE7` SOC_ID, patches the trailing token at `0xa40`, checks
+eFuse preconditions (`EFUSE_60` bits 15/17 clear, `EFUSE_130` low 2 bits and bit4
+clear), sends one `0xB00` `0xE0` package, then checks final status `0000` and
+`0xD8` SLA bit clear. It selects `tokpkg_sub7_final.bin` when
+`EFUSE_10810 != 0xffffffff`, else `tokpkg_sub7_ver2.bin`. `--auth` optionally
+sends `SEND_AUTH` only after a confirmed bypass to check same-session auth
+acceptance. Optional `--da FILE` (with `--auth`) sends the local stock DA1
+region from `DA_BR.bin` via `SEND_DA`, and `--jump-da` then sends `JUMP_DA`;
+none of these options flashes.
+
+**Safety:** `0xE0` has a one-shot byte (`0x102e0f`) per BROM session. Use a fresh
+BROM session; replug the phone before any retry. Do not pass `--execute` until
+ready to consume that attempt. The script prints SOC_ID SHA-256 only unless
+`--show-socid` is given.
+
+## Penumbra SLA-bypass patch (`penumbra-mt6789-sla.patch`)
+
+`penumbra-mt6789-sla.patch` adds the same yunluo token-package bypass to
+[shomykohai/penumbra](https://github.com/shomykohai/penumbra) (`HEAD e4eecb1`).
+Apply it to the penumbra source tree with `git apply`. It adds:
+- `DeviceBuilder::with_sla_token_pkg()` and `PlProtocol::send_token_pkg()`.
+- A global `--sla-token-pkg FILE` / `--token-pkg FILE` CLI flag.
+- Pre-`SEND_AUTH` replacement of the 32-byte trailing token with the live `0xE7`
+  SOC_ID, verification of upload/final status and checksum, and a `0xD8` check
+  that SLA bit 1 cleared. It is gated to `hwcode == 0x1208` and checks the
+  yunluo eFuse preconditions before consuming `0xE0`. If the bypass fails it
+  stops before `SEND_AUTH`, `SEND_DA`, or `JUMP_DA`.
+- A stable-Rust replacement for upstream's two `cfg_select!` uses so it builds
+  with Rust 1.93.1.
+
+After the bypass succeeds, normal penumbra DA1/DA2 handling takes over. Safe
+read-only partition table check (no flash/eFuse writes):
+
+```
+cargo run --release --no-default-features -- \
+  --da <repo>/research/inputs/DA_BR.bin \
+  --auth <repo>/research/inputs/auth_sv5.auth \
+  --sla-token-pkg <repo>/research/inputs/yunluo-unbrick/tokpkg_sub7_final.bin \
+  pgpt
+```
+
+Live result 2026-12-30 (`hwcode=0x1208`): bypass, `SEND_AUTH`, DA1, Carbonara
+DA2 policy/SBC patch, DA2, XML extensions, and 73-partition GPT all worked.
+Logs: `research/outputs/hardware/penumbra_pgpt_owner_2026-12-30.log` and
+`research/outputs/hardware/penumbra_antumbra_owner_2026-12-30.log` (detail log
+also shows a `misc` 0x80000-byte partition readback).
+An earlier attempt hung after DA1 `CMD:PROGRESS-REPORT init-hw`; root cause was
+penumbra sending `CMD:SET-HOST-INFO` before `CMD:NOTIFY-INIT-HW`. The patch now
+sends `NOTIFY-INIT-HW` first (matching SP Flash Tool/mtkclient and the capture,
+where device replies `OK!EOT` then `CMD:END`) and uses a 60 s progress timeout.
+Flash writes are not live-tested yet, but Carbonara patched DA2 security policy
+(return 0) and SBC (return 0) and DA extensions are loaded; use a same-content
+read/write/readback test before real image flashing.
+
+Use a fresh BROM session for every run. `pgpt` enters DA mode, so it sends
+`SEND_DA`/`JUMP_DA` only after the token package is accepted and SLA bit 1 is
+clear. A hung DA1 may need a power cycle.
+
 ## ROM packages addendum (2026-12-27)
 
 See `docs/mtk-v6-report/08-rom-packages-and-efuse-map.md` and
@@ -101,7 +208,8 @@ See `docs/mtk-v6-report/08-rom-packages-and-efuse-map.md` and
   `Disable_Rom_Cmd`, `md1_sbc_en`, `c2k_sbc_en`, `sbc_pub_key_hash`,
   `sec_ctrl_lock`, `sbc_pubk_hash_lock`). It runs only from an already-running
   preloader/DA and only blows fuses; the BROM reads hardware fuses, not the UFS
-  `efuse` partition. No BROM SLA bypass.
+  `efuse` partition. No BROM SLA bypass (2026-12-27 state; superseded by the
+  `yunluo-unbrick` `0xB00` package in the 2026-12-30 addendum below).
 
 ## Verification chain addendum (2026-12-27, round 4)
 
@@ -120,10 +228,18 @@ duplicate type-1 TLV package (3932 bytes) bypasses the verification chain in
 Unicorn emulation (`0x63d4 = 0`, `0x5b54 = 0`), but the `0xE0` wrapper caps
 uploads at `0x101500 - 0x100a00 = 0xB00` and rejects it with `0x700f` before
 upload; the device returned `0x700f` with post-`0xD4` still `0x1d02`, and the
-footprint analysis found no way to shrink the package or extend the upload into
-the ASCII-only `0x101500` log buffer (`09` sections 10–11). Verdict unchanged:
-**no BROM SLA bypass on silicon**, with the E0/E8 parser and verifier a
-confirmed pre-SLA attack surface.
+footprint analysis found no shrink path for that 3932-byte split package (`09`
+sections 10-11).
+
+**Update 2026-12-30:** the conclusion "no BROM SLA bypass on silicon" is
+superseded by the public `yunluo-unbrick` lead, which live-verified a `0xB00`
+selector-5 subtype-7 package on an MT6789/hwcode `0x1208` unit; the owner's
+device then reproduced the bypass with `0xE0` final status `0000` and `0xD8`
+`0xe7 -> 0xe5` (see `09` section 18, `05` result 10, and
+`research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`). The 3932-byte
+split package's `0x700f` result above remains valid for that separate package.
+Open items now focus on same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA` on the
+owner's unit and later preloader/DA flashing work.
 
 ## Evidence levels
 
@@ -208,6 +324,19 @@ E0/E8 sub-parser campaign (2026-12-28, emulation, 527 cases): only the four
 package. Script `research/scripts/bootrom/verification/e0_subparser_fuzz.py`,
 output `research/outputs/verification/e0_subparser_fuzz_2026-12-28.out`.
 Remaining BROM SLA surface: static audit of `0xb2cc` / `0x8658`.
+
+## Tribute to `yunluo-unbrick`
+
+This research owes a special debt to the public
+[`meowchik69/yunluo-unbrick`](https://github.com/meowchik69/yunluo-unbrick)
+project (commit `f61bb9f`). Its live-verified `0xB00` subtype-7 trailing-token
+bypass on a Redmi Pad `yunluo` (MT6789/MT8781, `hwcode=0x1208`) overturned this
+repository's earlier conclusion that no hardware-viable BROM SLA bypass existed.
+The project published the technique (`docs/TECHNICAL_WRITEUP.md`,
+`docs/LIVE_RUN_2026-12-29.md`) and the genuine stock-signed package material
+(`assets/tokpkg_sub7_final.bin`, `assets/tokpkg_sub7_ver2.bin`) that made the
+local audit and guarded owner-device test possible. Credit for the original
+discovery and live proof belongs to the yunluo-unbrick author and project.
 
 ## Limits
 

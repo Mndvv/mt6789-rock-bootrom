@@ -1,0 +1,396 @@
+ffff000050f05030: adrp     x8, #0xffff000050f7d000
+ffff000050f05034: add      x8, x8, #0xff5  ; "OKAY"
+ffff000050f05038: mov      x1, x0
+ffff000050f0503c: mov      x0, x8
+ffff000050f05040: b        #0xffff000050f04e90
+ffff000050f05044: stp      x29, x30, [sp, #-0x10]!
+ffff000050f05048: mov      x29, sp
+ffff000050f0504c: adrp     x0, #0xffff000050f7e000
+ffff000050f05050: add      x0, x0, #0x2f  ; "fastboot mode idle for a while. Trigger system reboot now...
+"
+ffff000050f05054: bl       #0xffff000050f5c6f8
+ffff000050f05058: mov      w0, #1
+ffff000050f0505c: mov      w1, #1
+ffff000050f05060: bl       #0xffff000050f1777c
+ffff000050f05064: adrp     x0, #0xffff000050f7e000
+ffff000050f05068: adrp     x8, #0xffff000050fe2000
+ffff000050f0506c: mov      w9, #4
+ffff000050f05070: add      x0, x0, #0x6d  ; "fastboot: set state to STATE_RETURN
+"
+ffff000050f05074: str      w9, [x8, #0x50]
+ffff000050f05078: b        #0xffff000050f5c6f8
+ffff000050f0507c: sub      sp, sp, #0x80
+ffff000050f05080: stp      x29, x30, [sp, #0x20]
+ffff000050f05084: stp      x28, x27, [sp, #0x30]
+ffff000050f05088: stp      x26, x25, [sp, #0x40]
+ffff000050f0508c: stp      x24, x23, [sp, #0x50]
+ffff000050f05090: stp      x22, x21, [sp, #0x60]
+ffff000050f05094: stp      x20, x19, [sp, #0x70]
+ffff000050f05098: add      x29, sp, #0x20
+ffff000050f0509c: mov      w20, w1
+ffff000050f050a0: adrp     x1, #0xffff000050f7e000
+ffff000050f050a4: mov      x21, x0
+ffff000050f050a8: adrp     x0, #0xffff000050f7e000
+ffff000050f050ac: add      x1, x1, #0x9f  ; "fastboot_init"
+ffff000050f050b0: add      x0, x0, #0x92  ; "%s:%d: %s()
+"
+ffff000050f050b4: mov      w2, #0x1d7
+ffff000050f050b8: mov      x3, x1
+ffff000050f050bc: mov      x19, x30
+ffff000050f050c0: bl       #0xffff000050f5c6f8
+ffff000050f050c4: adrp     x9, #0xffff000050fe2000
+ffff000050f050c8: adrp     x8, #0xffff000050fe2000
+ffff000050f050cc: str      x21, [x9, #0x70]
+ffff000050f050d0: str      w20, [x8, #0x78]
+ffff000050f050d4: bl       #0xffff000050f03684
+ffff000050f050d8: cmp      w0, #1
+ffff000050f050dc: adrp     x25, #0xffff000050fe2000
+ffff000050f050e0: b.lt     #0xffff000050f05110
+ffff000050f050e4: str      w0, [x25, #0x7c]
+ffff000050f050e8: adrp     x0, #0xffff000050fe2000
+ffff000050f050ec: add      x0, x0, #0x80
+ffff000050f050f0: bl       #0xffff000050f0ff8c
+ffff000050f050f4: ldr      w3, [x25, #0x7c]
+ffff000050f050f8: adrp     x0, #0xffff000050f7e000
+ffff000050f050fc: adrp     x1, #0xffff000050f7e000
+ffff000050f05100: add      x0, x0, #0xad  ; "%s:%d: Init. fastboot idle timer. Timeout value:%d ms
+"
+ffff000050f05104: add      x1, x1, #0x9f  ; "fastboot_init"
+ffff000050f05108: mov      w2, #0x1de
+ffff000050f0510c: bl       #0xffff000050f5c6f8
+ffff000050f05110: bl       #0xffff000050f04c28
+ffff000050f05114: cbz      x0, #0xffff000050f05850
+ffff000050f05118: mov      x20, x0
+ffff000050f0511c: mrs      x8, daif
+ffff000050f05120: tbnz     w8, #7, #0xffff000050f05130
+ffff000050f05124: msr      daifset, #2
+ffff000050f05128: mov      w22, #1
+ffff000050f0512c: b        #0xffff000050f05134
+ffff000050f05130: mov      w22, wzr
+ffff000050f05134: adrp     x26, #0xffff000050fa3000
+ffff000050f05138: adrp     x27, #0xffff000050fa3000
+ffff000050f0513c: add      x26, x26, #0x288
+ffff000050f05140: mov      w8, #1
+ffff000050f05144: add      x27, x27, #0x280
+ffff000050f05148: str      x8, [x26, #8]
+ffff000050f0514c: ldr      x24, [x26]
+ffff000050f05150: cmp      x24, x27
+ffff000050f05154: b.eq     #0xffff000050f05808
+ffff000050f05158: ldr      x23, [x24, #0x10]
+ffff000050f0515c: add      x26, x24, #8
+ffff000050f05160: ldr      x21, [x23]
+ffff000050f05164: mov      x0, x21
+ffff000050f05168: bl       #0xffff000050f5d4a8
+ffff000050f0516c: mov      x2, x0
+ffff000050f05170: mov      x0, x21
+ffff000050f05174: mov      x1, x20
+ffff000050f05178: bl       #0xffff000050f5d560
+ffff000050f0517c: cbnz     w0, #0xffff000050f0514c
+ffff000050f05180: adrp     x8, #0xffff000050fa3000
+ffff000050f05184: str      xzr, [x8, #0x290]
+ffff000050f05188: cbz      w22, #0xffff000050f05194
+ffff000050f0518c: msr      daifclr, #2
+ffff000050f05190: ldr      x23, [x24, #0x10]
+ffff000050f05194: adrp     x27, #0xffff000050fe2000
+ffff000050f05198: str      x23, [x27, #0x68]
+ffff000050f0519c: cbz      x23, #0xffff000050f05820
+ffff000050f051a0: ldr      x8, [x23, #8]
+ffff000050f051a4: blr      x8
+ffff000050f051a8: tbnz     w0, #0x1f, #0xffff000050f05798
+ffff000050f051ac: ldr      x8, [x27, #0x68]
+ffff000050f051b0: ldr      x8, [x8, #0x18]
+ffff000050f051b4: blr      x8
+ffff000050f051b8: adrp     x19, #0xffff000050f7d000
+ffff000050f051bc: add      x19, x19, #0xfbf  ; "usb"
+ffff000050f051c0: adrp     x21, #0xffff000050fe2000
+ffff000050f051c4: mov      w22, #1
+ffff000050f051c8: b        #0xffff000050f051ec
+ffff000050f051cc: adrp     x0, #0xffff000050f7e000
+ffff000050f051d0: add      x0, x0, #0x233  ; "fastboot: oops!
+"
+ffff000050f051d4: bl       #0xffff000050f5c6f8
+ffff000050f051d8: mov      x0, x28
+ffff000050f051dc: bl       #0xffff000050f5b488
+ffff000050f051e0: ldr      w8, [x21, #0x50]
+ffff000050f051e4: cmp      w8, #4
+ffff000050f051e8: b.eq     #0xffff000050f0576c
+ffff000050f051ec: ldr      x23, [x27, #0x68]
+ffff000050f051f0: ldr      x20, [x23]
+ffff000050f051f4: mov      x0, x20
+ffff000050f051f8: bl       #0xffff000050f5d4a8
+ffff000050f051fc: mov      x2, x0
+ffff000050f05200: mov      x0, x20
+ffff000050f05204: mov      x1, x19
+ffff000050f05208: bl       #0xffff000050f5d560
+ffff000050f0520c: cbnz     w0, #0xffff000050f05224
+ffff000050f05210: ldr      x8, [x23, #0x40]
+ffff000050f05214: mov      w0, #0xbba0
+ffff000050f05218: movk     w0, #0xd, lsl #16
+ffff000050f0521c: blr      x8
+ffff000050f05220: cbnz     w0, #0xffff000050f05844
+ffff000050f05224: mov      w0, #0x40
+ffff000050f05228: mov      w1, #0x40
+ffff000050f0522c: strh     wzr, [sp, #0x18]
+ffff000050f05230: str      xzr, [sp, #0x10]
+ffff000050f05234: bl       #0xffff000050f5b398
+ffff000050f05238: cbz      x0, #0xffff000050f0573c
+ffff000050f0523c: mov      x28, x0
+ffff000050f05240: adrp     x0, #0xffff000050f7e000
+ffff000050f05244: add      x0, x0, #0xfc  ; "fastboot: processing commands
+"
+ffff000050f05248: bl       #0xffff000050f5c6f8
+ffff000050f0524c: ldr      w8, [x21, #0x50]
+ffff000050f05250: sub      w9, w8, #3
+ffff000050f05254: cmp      w9, #2
+ffff000050f05258: b.lo     #0xffff000050f0575c
+ffff000050f0525c: add      x20, x28, #6
+ffff000050f05260: b        #0xffff000050f052dc
+ffff000050f05264: adrp     x2, #0xffff000050f7d000
+ffff000050f05268: adrp     x3, #0xffff000050f7d000
+ffff000050f0526c: adrp     x4, #0xffff000050f7e000
+ffff000050f05270: mov      w1, #0x40
+ffff000050f05274: add      x2, x2, #0xfe4  ; "%s%s"
+ffff000050f05278: add      x3, x3, #0xff0  ; "FAIL"
+ffff000050f0527c: add      x4, x4, #0x223  ; "unknown command"
+ffff000050f05280: mov      x26, x0
+ffff000050f05284: bl       #0xffff000050f5ba44
+ffff000050f05288: ldr      x8, [x27, #0x68]
+ffff000050f0528c: mov      w9, #2
+ffff000050f05290: str      w9, [x21, #0x50]
+ffff000050f05294: mov      x0, x26
+ffff000050f05298: ldr      x23, [x8, #0x30]
+ffff000050f0529c: bl       #0xffff000050f5d4a8
+ffff000050f052a0: mov      x1, x0
+ffff000050f052a4: mov      w2, #0x1388
+ffff000050f052a8: mov      x0, x26
+ffff000050f052ac: blr      x23
+ffff000050f052b0: mov      x0, x26
+ffff000050f052b4: bl       #0xffff000050f5b488
+ffff000050f052b8: adrp     x0, #0xffff000050f9a000
+ffff000050f052bc: adrp     x1, #0xffff000050f7e000
+ffff000050f052c0: add      x0, x0, #0xe74  ; "%s
+"
+ffff000050f052c4: add      x1, x1, #0x223  ; "unknown command"
+ffff000050f052c8: bl       #0xffff000050f5c6f8
+ffff000050f052cc: ldr      w8, [x21, #0x50]
+ffff000050f052d0: sub      w9, w8, #3
+ffff000050f052d4: cmp      w9, #1
+ffff000050f052d8: b.ls     #0xffff000050f0575c
+ffff000050f052dc: ldr      w1, [x25, #0x7c]
+ffff000050f052e0: cbz      w1, #0xffff000050f052fc
+ffff000050f052e4: adrp     x0, #0xffff000050fe2000
+ffff000050f052e8: adrp     x2, #0xffff000050f05000
+ffff000050f052ec: add      x0, x0, #0x80
+ffff000050f052f0: add      x2, x2, #0x44
+ffff000050f052f4: mov      x3, xzr
+ffff000050f052f8: bl       #0xffff000050f10118
+ffff000050f052fc: ldr      x8, [x27, #0x68]
+ffff000050f05300: mov      w1, #0x40
+ffff000050f05304: mov      x0, x28
+ffff000050f05308: ldr      x8, [x8, #0x28]
+ffff000050f0530c: blr      x8
+ffff000050f05310: ldr      x8, [x27, #0x68]
+ffff000050f05314: mov      w26, w0
+ffff000050f05318: ldr      x23, [x8]
+ffff000050f0531c: mov      x0, x23
+ffff000050f05320: bl       #0xffff000050f5d4a8
+ffff000050f05324: mov      x24, x0
+ffff000050f05328: mov      x0, x23
+ffff000050f0532c: mov      x1, x19
+ffff000050f05330: mov      x2, x24
+ffff000050f05334: bl       #0xffff000050f5d560
+ffff000050f05338: tbz      w26, #0x1f, #0xffff000050f05340
+ffff000050f0533c: cbz      w0, #0xffff000050f05758
+ffff000050f05340: adrp     x1, #0xffff000050f7e000
+ffff000050f05344: mov      x0, x23
+ffff000050f05348: add      x1, x1, #0x11b  ; "pcie"
+ffff000050f0534c: mov      x2, x24
+ffff000050f05350: bl       #0xffff000050f5d560
+ffff000050f05354: cmp      w26, #0
+ffff000050f05358: b.gt     #0xffff000050f05360
+ffff000050f0535c: cbz      w0, #0xffff000050f052cc
+ffff000050f05360: ldr      w8, [x25, #0x7c]
+ffff000050f05364: cbz      w8, #0xffff000050f05374
+ffff000050f05368: adrp     x0, #0xffff000050fe2000
+ffff000050f0536c: add      x0, x0, #0x80
+ffff000050f05370: bl       #0xffff000050f10130
+ffff000050f05374: adrp     x0, #0xffff000050f7e000
+ffff000050f05378: add      x0, x0, #0x120  ; "fastboot: %s[len:%d]
+"
+ffff000050f0537c: mov      x1, x28
+ffff000050f05380: mov      w2, w26
+ffff000050f05384: strb     wzr, [x28, w26, sxtw]
+ffff000050f05388: bl       #0xffff000050f5c6f8
+ffff000050f0538c: adrp     x8, #0xffff000050fe2000
+ffff000050f05390: ldr      x1, [x8, #0x70]
+ffff000050f05394: adrp     x8, #0xffff000050fe2000
+ffff000050f05398: ldr      w2, [x8, #0xb0]
+ffff000050f0539c: adrp     x0, #0xffff000050f7e000
+ffff000050f053a0: add      x0, x0, #0x136  ; "fastboot:[download_base:%p][download_size:0x%x]
+"
+ffff000050f053a4: bl       #0xffff000050f5c6f8
+ffff000050f053a8: adrp     x1, #0xffff000050f8a000
+ffff000050f053ac: mov      w2, #5
+ffff000050f053b0: mov      x0, x28
+ffff000050f053b4: add      x1, x1, #0x89a  ; "erase"
+ffff000050f053b8: bl       #0xffff000050f5d560
+ffff000050f053bc: cbz      w0, #0xffff000050f053d8
+ffff000050f053c0: adrp     x1, #0xffff000050f7e000
+ffff000050f053c4: mov      w2, #5
+ffff000050f053c8: mov      x0, x28
+ffff000050f053cc: add      x1, x1, #0x167  ; "flash"
+ffff000050f053d0: bl       #0xffff000050f5d560
+ffff000050f053d4: cbnz     w0, #0xffff000050f0541c
+ffff000050f053d8: add      x0, sp, #0x10
+ffff000050f053dc: mov      x1, x20
+ffff000050f053e0: bl       #0xffff000050f5d3e4
+ffff000050f053e4: adrp     x8, #0xffff000050fa3000
+ffff000050f053e8: ldr      x26, [x8, #0x298]
+ffff000050f053ec: cbz      x26, #0xffff000050f0541c
+ffff000050f053f0: adrp     x23, #0xffff000050fa3000
+ffff000050f053f4: add      x23, x23, #0x2a0
+ffff000050f053f8: mov      x0, x26
+ffff000050f053fc: bl       #0xffff000050f5d4a8
+ffff000050f05400: mov      x2, x0
+ffff000050f05404: add      x0, sp, #0x10
+ffff000050f05408: mov      x1, x26
+ffff000050f0540c: bl       #0xffff000050f5d560
+ffff000050f05410: cbz      w0, #0xffff000050f0555c
+ffff000050f05414: ldr      x26, [x23], #8
+ffff000050f05418: cbnz     x26, #0xffff000050f053f8
+ffff000050f0541c: adrp     x8, #0xffff000050fe2000
+ffff000050f05420: ldr      x26, [x8, #0x58]
+ffff000050f05424: cbz      x26, #0xffff000050f05450
+ffff000050f05428: str      w22, [x21, #0x50]
+ffff000050f0542c: ldr      x23, [x26, #8]
+ffff000050f05430: ldr      w24, [x26, #0x10]
+ffff000050f05434: mov      x0, x28
+ffff000050f05438: mov      x1, x23
+ffff000050f0543c: mov      x2, x24
+ffff000050f05440: bl       #0xffff000050f5d03c
+ffff000050f05444: cbz      w0, #0xffff000050f0548c
+ffff000050f05448: ldr      x26, [x26]
+ffff000050f0544c: cbnz     x26, #0xffff000050f05428
+ffff000050f05450: adrp     x0, #0xffff000050f7e000
+ffff000050f05454: add      x0, x0, #0x20a  ; "[unknown command]*[%s]*
+"
+ffff000050f05458: mov      x1, x28
+ffff000050f0545c: bl       #0xffff000050f5c6f8
+ffff000050f05460: ldr      w8, [x21, #0x50]
+ffff000050f05464: cmp      w8, #1
+ffff000050f05468: b.ne     #0xffff000050f052b8
+ffff000050f0546c: mov      w0, #0x40
+ffff000050f05470: mov      w1, #0x40
+ffff000050f05474: bl       #0xffff000050f5b398
+ffff000050f05478: cbnz     x0, #0xffff000050f05264
+ffff000050f0547c: adrp     x0, #0xffff000050f7d000
+ffff000050f05480: add      x0, x0, #0xfc3  ; "fastboot: can't allocate memory
+"
+ffff000050f05484: bl       #0xffff000050f5c6f8
+ffff000050f05488: b        #0xffff000050f052b8
+ffff000050f0548c: adrp     x0, #0xffff000050f7e000
+ffff000050f05490: add      x2, x28, x24
+ffff000050f05494: add      x0, x0, #0x195  ; "fastboot:[cmd:%s]-[arg:%s]
+"
+ffff000050f05498: mov      x1, x23
+ffff000050f0549c: bl       #0xffff000050f5c6f8
+ffff000050f054a0: mov      w8, #4
+ffff000050f054a4: add      x0, sp, #0xc
+ffff000050f054a8: stp      w8, w22, [sp, #8]
+ffff000050f054ac: bl       #0xffff000050f6de48
+ffff000050f054b0: add      x0, sp, #8
+ffff000050f054b4: bl       #0xffff000050f2886c
+ffff000050f054b8: ldr      w8, [sp, #0xc]
+ffff000050f054bc: cbz      w8, #0xffff000050f054c8
+ffff000050f054c0: ldr      w8, [x26, #0x14]
+ffff000050f054c4: cbz      w8, #0xffff000050f054d0
+ffff000050f054c8: ldr      w8, [x26, #0x18]
+ffff000050f054cc: cbz      w8, #0xffff000050f054f0
+ffff000050f054d0: ldr      w8, [sp, #8]
+ffff000050f054d4: cmp      w8, #3
+ffff000050f054d8: b.eq     #0xffff000050f054f0
+ffff000050f054dc: adrp     x1, #0xffff000050f7e000
+ffff000050f054e0: mov      x0, x28
+ffff000050f054e4: add      x1, x1, #0x1b1  ; "flash:boot_para"
+ffff000050f054e8: bl       #0xffff000050f5d3bc
+ffff000050f054ec: cbnz     w0, #0xffff000050f05510
+ffff000050f054f0: adrp     x10, #0xffff000050fe2000
+ffff000050f054f4: ldr      w9, [x26, #0x10]
+ffff000050f054f8: ldr      x1, [x10, #0x70]
+ffff000050f054fc: adrp     x10, #0xffff000050fe2000
+ffff000050f05500: ldr      x8, [x26, #0x20]
+ffff000050f05504: ldr      w2, [x10, #0xb0]
+ffff000050f05508: add      x0, x28, x9
+ffff000050f0550c: blr      x8
+ffff000050f05510: ldr      w8, [x21, #0x50]
+ffff000050f05514: cmp      w8, #1
+ffff000050f05518: b.ne     #0xffff000050f052cc
+ffff000050f0551c: ldr      w8, [sp, #0xc]
+ffff000050f05520: cmp      w8, #1
+ffff000050f05524: b.ne     #0xffff000050f05530
+ffff000050f05528: ldr      w8, [x26, #0x14]
+ffff000050f0552c: cbz      w8, #0xffff000050f05694
+ffff000050f05530: ldr      w8, [x26, #0x18]
+ffff000050f05534: ldr      w24, [sp, #8]
+ffff000050f05538: cbz      w8, #0xffff000050f055f8
+ffff000050f0553c: cmp      w24, #3
+ffff000050f05540: b.eq     #0xffff000050f055f8
+ffff000050f05544: mov      w0, #0x40
+ffff000050f05548: mov      w1, #0x40
+ffff000050f0554c: bl       #0xffff000050f5b398
+ffff000050f05550: cbz      x0, #0xffff000050f05654
+ffff000050f05554: mov      x26, x0
+ffff000050f05558: b        #0xffff000050f05630
+ffff000050f0555c: mov      w0, #0x40
+ffff000050f05560: mov      w1, #0x40
+ffff000050f05564: str      w22, [x21, #0x50]
+ffff000050f05568: str      xzr, [sp, #0x10]
+ffff000050f0556c: strh     wzr, [sp, #0x18]
+ffff000050f05570: bl       #0xffff000050f5b398
+ffff000050f05574: cbz      x0, #0xffff000050f055d4
+ffff000050f05578: adrp     x24, #0xffff000050f7e000
+ffff000050f0557c: adrp     x2, #0xffff000050f7d000
+ffff000050f05580: adrp     x3, #0xffff000050f7d000
+ffff000050f05584: add      x24, x24, #0x16d  ; "Error: This image isn't allow download
+"
+ffff000050f05588: mov      w1, #0x40
+ffff000050f0558c: add      x2, x2, #0xfe4  ; "%s%s"
+ffff000050f05590: add      x3, x3, #0xff0  ; "FAIL"
+ffff000050f05594: mov      x4, x24
+ffff000050f05598: mov      x26, x0
+ffff000050f0559c: bl       #0xffff000050f5ba44
+ffff000050f055a0: ldr      x8, [x27, #0x68]
+ffff000050f055a4: mov      w9, #2
+ffff000050f055a8: str      w9, [x21, #0x50]
+ffff000050f055ac: mov      x0, x26
+ffff000050f055b0: ldr      x23, [x8, #0x30]
+ffff000050f055b4: bl       #0xffff000050f5d4a8
+ffff000050f055b8: mov      x1, x0
+ffff000050f055bc: mov      w2, #0x1388
+ffff000050f055c0: mov      x0, x26
+ffff000050f055c4: blr      x23
+ffff000050f055c8: mov      x0, x26
+ffff000050f055cc: bl       #0xffff000050f5b488
+ffff000050f055d0: b        #0xffff000050f055e8
+ffff000050f055d4: adrp     x0, #0xffff000050f7d000
+ffff000050f055d8: add      x0, x0, #0xfc3  ; "fastboot: can't allocate memory
+"
+ffff000050f055dc: bl       #0xffff000050f5c6f8
+ffff000050f055e0: adrp     x24, #0xffff000050f7e000
+ffff000050f055e4: add      x24, x24, #0x16d  ; "Error: This image isn't allow download
+"
+ffff000050f055e8: adrp     x0, #0xffff000050f9a000
+ffff000050f055ec: add      x0, x0, #0xe74  ; "%s
+"
+ffff000050f055f0: mov      x1, x24
+ffff000050f055f4: b        #0xffff000050f052c8
+ffff000050f055f8: adrp     x1, #0xffff000050f80000
+ffff000050f055fc: mov      w2, #4
+ffff000050f05600: mov      x0, x28
+ffff000050f05604: add      x1, x1, #0x2ca  ; "boot"
+ffff000050f05608: bl       #0xffff000050f5d560
+ffff000050f0560c: mov      w23, w0
+ffff000050f05610: mov      w0, #0x40
+ffff000050f05614: mov      w1, #0x40
+ffff000050f05618: bl       #0xffff000050f5b398
+ffff000050f0561c: cmp      w24, #4

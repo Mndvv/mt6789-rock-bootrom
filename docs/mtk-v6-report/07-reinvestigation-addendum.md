@@ -285,7 +285,8 @@ so the package upload proceeds pre-SLA. `0x1d0d` fires only when
 `0x80a8()!=0` and `0x65ea()==0`. The hardware run sent the forged package,
 got pre-upload status `0x0000`, then final status `0x700e` from `0x63d4`
 (`0x8f2a` verifier failure), and a post-attempt `0xD4` probe still returned
-`0x1d02`. No BROM SLA bypass exists; the E0/E8 parser and verifier are a
+`0x1d02`. At that point no BROM SLA bypass existed for the forged package
+(superseded 2026-12-30, see correction below); the E0/E8 parser and verifier are a
 confirmed pre-SLA attack surface.
 
 Correction (2026-12-28): an emulation-only duplicate type-1 TLV package did
@@ -293,7 +294,8 @@ bypass the E0 verifier in Unicorn (`04` L14, `09` section 10), but it is 3932
 bytes and the device rejected it before upload with `0x700f` because the E0
 receive window is capped at `0xB00` (2816) bytes. SLA remained enforced
 (`0xD4` -> `0x1d02`), and no hardware-viable shrink or staging path was found
-(`09` section 11). The verdict remains: no BROM SLA bypass on silicon.
+(`09` section 11). The 2026-12-28 verdict was no BROM SLA bypass on silicon for
+that split construction; this was superseded 2026-12-30 (see correction below).
 
 Hardware status update (2026-12-28, `brom_all_test.py suite`, `05` result 5):
 the pre-SLA `0xDA` windows are readable on the phone and all zero after a power
@@ -309,3 +311,11 @@ The ROM's own reboot path (`0xbfc8`) also writes `[0x10007008]=0x1971` and
 `[0x10007004]`; use `--style full` (now supported by `brom_all_test.py`) or
 `brom_da_test.py persist --style full`, and require an observed USB
 disconnect/reboot before reading window 1.
+
+Correction (2026-12-30): the "no BROM SLA bypass exists" statements above were
+based on the forged-package and 3932-byte split-package results only. They are
+superseded by the public `meowchik69/yunluo-unbrick` live run (MT6789/hwcode
+`0x1208`, 2026-12-29): a genuine stock-signed `0xB00` selector-5 subtype-7
+package with only its trailing 32-byte token at `0xa40` patched to the live
+`0xE7` SOC_ID passes `0xE0` and clears the `0xD8` SLA bit. See `09` section 18
+and `04` L21; the 3932-byte split package remains rejected with `0x700f`.

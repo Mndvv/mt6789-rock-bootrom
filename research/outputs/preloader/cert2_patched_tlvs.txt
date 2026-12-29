@@ -1,0 +1,67 @@
+==== /home/stark/rock-lk-oss/lk-patched.img len 1943 head 038203ca00308203c530820274a00302
+@0000 BITSTR len=970 unused=0 head=308203c530820274 full=308203c530820274a0030201020209008dcc21f6bcc0525c300d06092a864886
+@03ce SEQ len=965
+  @03d2 SEQ len=628
+    @03d6 tag=a0 len=3 020102
+    @03db tag=02 len=9 008dcc21f6bcc0525c
+    @03e6 SEQ len=13
+      @03e8 OID len=9 42.840.113549.1.1.11
+      @03f3 tag=05 len=0 
+    @03f5 SEQ len=53
+      @03f7 SET len=11
+        @03f9 SEQ len=9
+          @03fb OID len=3 85.4.6
+          @0400 tag=13 len=2 4155
+      @0404 SET len=19
+        @0406 SEQ len=17
+          @0408 OID len=3 85.4.8
+          @040d tag=0c len=10 536f6d652d5374617465
+      @0419 SET len=17
+        @041b SEQ len=15
+          @041d OID len=3 85.4.10
+          @0422 tag=0c len=8 4d6564696174656b
+    @042c SEQ len=30
+      @042e tag=17 len=13 3135303630343033313434345a
+      @043d tag=17 len=13 3335303630343033313434345a
+    @044c SEQ len=53
+      @044e SET len=11
+        @0450 SEQ len=9
+          @0452 OID len=3 85.4.6
+          @0457 tag=13 len=2 4155
+      @045b SET len=19
+        @045d SEQ len=17
+          @045f OID len=3 85.4.8
+          @0464 tag=0c len=10 536f6d652d5374617465
+      @0470 SET len=17
+        @0472 SEQ len=15
+          @0474 OID len=3 85.4.10
+          @0479 tag=0c len=8 4d6564696174656b
+    @0483 SEQ len=290
+      @0487 SEQ len=13
+        @0489 OID len=9 42.840.113549.1.1.1
+        @0494 tag=05 len=0 
+      @0496 BITSTR len=271 unused=0 head=3082010a02820101 full=3082010a0282010100d1ad50ec0469fbcf848762d6dab06f65ad24e320e2dce2
+    @05a9 OID len=7 96.886.2454.3.1
+    @05b2 tag=02 len=1 00
+    @05b5 OID len=7 96.886.2454.2.1
+    @05be BITSTR len=33 unused=0 head=599acc13636123e5 full=599acc13636123e55fe23e775d241208ee1a3dbae051bb3f49a1be51685cac60
+    @05e1 OID len=7 96.886.2454.2.2
+    @05ea tag=02 len=1 01
+    @05ed OID len=7 96.886.2454.2.4
+    @05f6 BITSTR len=33 unused=0 head=7847f39b4ca135dd full=7847f39b4ca135dd2dff6c841503cff3ae188d86bc063b8303d0696c7bdc1117
+    @0619 OID len=7 96.886.2454.2.6
+    @0622 BITSTR len=2 unused=0 head=00 full=00
+    @0626 OID len=7 96.886.2454.3.2
+    @062f tag=02 len=1 01
+    @0632 OID len=7 96.886.2454.2.7
+    @063b tag=13 len=1 30
+    @063e OID len=7 96.886.2454.2.9
+    @0647 tag=02 len=1 00
+  @064a SEQ len=70
+    @064c OID len=9 42.840.113549.1.1.10
+    @0657 SEQ len=57
+      @0659 tag=a0 len=15 300d06096086480165030402010500
+      @066a tag=a1 len=28 301a06092a864886f70d010108300d060960864801650304
+      @0688 tag=a2 len=3 020120
+      @068d tag=a3 len=3 020101
+  @0692 BITSTR len=257 unused=0 head=193cc5fa18e0ebfe full=193cc5fa18e0ebfe3205593260ee5a6ef04580fe1349bdd59675f79d2c66e44f

@@ -91,9 +91,14 @@ Observed layout of the MMM policy/auth blobs (`auth_sv5.auth` = 2256 B =
       (fuse-hash pinned by `0x5cb8`).
   - `MMM\x02` (top byte = 2): `u16[+4] == 0x34`, selector must be 5.
     - `+0x30` word: bit 7 selects the `0x6176` ROM-slot keyrec compare branch
-      (see section 7.4); low value `1` in normal split packages.
+      (see section 7.4); low value `1` in the 3932-byte split package,
+      `0x81` (bit7 set) in the yunluo `0xB00` package.
     - Tail begins at `P = main_len` (subtype-7 demo `0x6c`), with fixed nodes
-      at `P+4`, `P+0x530`, `P+0x880` (section 7.2).
+      at `P+4`, `P+0x530`, `P+0x880` (section 7.2). For selector 5, the scanner
+      `0x61e6` sets `[ctx+0x10]` to the last type-4 TLV entry's `+0x10`
+      (fixed nodeC token at `P+0x890` for ordinary 4-entry layouts; trailing
+      token at `0xa40` in the yunluo `0xB00` layout), and `0x63d4`/`0x63b2`
+      compares that 32-byte window with `[0x1033e4]`.
 
 ### 2.3 Key block / keyrec format (`0x20c` bytes)
 
@@ -385,8 +390,11 @@ return r2                          # 1 = SLA required, 0 = not required
     - With top nibble `0xc` + bit25=1: standard PSS via `0xb2cc`; same key
       barrier.
   - Post-check on success: `0x5f20(state+0x10)` compares 16 bytes with
-    `[0x1033d4]`; mismatch `0x700b`. For selector 5, `0x63b2` compares 32
-    bytes with `[0x1033e4]` unless `0xdb38()==3`; mismatch `0x7071`.
+    `[0x1033d4]`; mismatch `0x700b`. For selector 5, `0x63d4` calls `0x63b2`
+    with the pointer at `[ctx+0x10]` (set by `0x61e6` to the last type-4
+    entry's `+0x10`) and compares 32 bytes with `[0x1033e4]` unless
+    `0xdb38()==3`; mismatch `0x7071` (outer `0x63d4` may return `0x7011` on
+    full-chain failure).
 
 ### 5.5 `0xE0` selector-5 subtype-5/7 (`MMM\x02`, block4 0x34)
 
@@ -413,8 +421,10 @@ return r2                          # 1 = SLA required, 0 = not required
     PSS sig2 at `fp+0x250` (tag 0x44); main-hash pin at `fp+0x230`
     = `SHA256(blob[0:main_len])` (`main_len` = P; standard 0x6c).
   - nodeC = `P+0x880`: keyrec3 at `fp+0x10`, sig3 region `{nodeC, 0x44}`, PSS
-    sig3 at `nodeC+0x44` (tag 0x45); token compare `nodeC+0x10..+0x30` vs
-    `[0x1033e4]` (skipped if `0xdb38()==3`).
+    sig3 at `nodeC+0x44` (tag 0x45); fixed nodeC bytes `+0x10..+0x30` are
+    zero in the yunluo package. The actual post-verify token compare uses the
+    scanner pointer `[ctx+0x10]` (last type-4 entry's `+0x10`) vs
+    `[0x1033e4]`, skipped if `0xdb38()==3` (see section 2.2 and 5.5 note).
   - Subtype 5 uses the same offsets with nodeA/nodeC shorter by 8 bytes each.
   - `0x8768` calls `0x8658` for each PSS signature with keyrec1/2/3 and fixed
     regions; standard PSS (`emBits=0x800`, 0x100 sig length); success sets
@@ -429,11 +439,32 @@ return r2                          # 1 = SLA required, 0 = not required
   placement (S=0x28c = keyrec2) which forces sig2 under the stock key, and
   keyrec free regions cannot host the stock keyrec header/modulus. No
   ≤ 0xB00 placement exists.
-- **`block4[0x30]` bit7 branch:** replaces fuse pin with ROM slot compare as
-  above (2608-byte package fits), but then sig1 is verified under ROM key A0
-  (public only) → `0x700e`. Root34 key idx 0/1 (`0x157e8`) expects
-  `[keyrec+4]==0x80/0x40` while `0x6020` requires `[4]==0x100`, so no
-  format-confusion shortcut.
+- **Parser disagreement / `0xB00` trailing-token bypass (yunluo, 2026-12-29/30):**
+  the genuine stock-signed yunluo package (`tokpkg_sub7_final.bin`, 0xB00 B,
+  sha256 `37e19378...4f6ec`) sets `block4[0x30]=0x81` and uses TLV entries
+  `0x70(type1,0x144) -> 0x1b4(type1,0x52c) -> 0x6e0(type3,0x350) ->
+  0xa30(type4,0x144)`; scanner `0x61e6` records the last type-4 node at
+  `0xa30` and sets `[ctx+0x10]=BLOB+0xa40`. Fixed verifier `0x8768` checks
+  sig1/sig2/sig3 under fixed keyrecs at `0x80`/`0x28c`/`0x5ac` (main-hash
+  pin at `0x7cc`, fixed nodeC token at `0x8fc` zero). `0x63d4`/`0x63b2`
+  then compares the uncovered trailing 32-byte token at `0xa40` with live
+  `[0x1033e4]` (0xE7 SOC_ID). Patch that token to the live SOC_ID and the
+  `0xB00` package passes: `0xE0` status `0000`, `0xD8` `0xe7 -> 0xe5`,
+  `r63d4=0`, `0x5b54()=0`, policy `0x103094=0x80000081`, sentinel
+  `0x66556655`; mismatch token gives `0x7011`, `5b54=1`, policy wiped.
+  Live-verified on same-class hardware (matrix section 7; `09` section 18).
+- **`block4[0x30]` bit7 branch (corrected):** `0x6176` with bit7 set
+  calls `0x61bc`; `0x5bc2()` returns ROM slot A0 (`0x14b80`) and
+  `0x6020(r6+0x10, slot)` compares the overlapping last type-1 node's
+  keyrec (yunluo at `0x1c4`: type 4, len 0x100, exponent `00 01 00 01`,
+  limb-swapped modulus) with ROM slot A0. This removes the fuse-hash pin
+  and 0x52c trailing-node clone (2608 B package fits 0xB00). The earlier
+  claim that sig1 is then verified under ROM key A0 was wrong: fixed
+  `0x8768` verifies sig1 under the separate fixed keyrec at `0x80`, so a
+  genuine stock-signed package works with only the trailing token patched
+  (no private key). Root34 key idx 0/1 (`0x157e8`) still expects
+  `[keyrec+4]==0x80/0x40` while `0x6020` requires `[4]==0x100`, so that
+  descriptor variant gives no format-confusion shortcut.
 
 ### 5.6 E5 `0xE5` → `0x100ae`/`0x7186` and boot-time table-B
 
@@ -489,8 +520,8 @@ return r2                          # 1 = SLA required, 0 = not required
 | E0 selector-2 stock | `MMM\x01`, block4 0x250, root sel 2; b40 bit7 clear | K1 at `block4+0x44` | `0x5cb8` SHA-256 fuse pin | PSS/software/hardware via desc; token post-check vs `[0x1033d4]` | Requires K1 private key; forged PSS rejected `0x700e` |
 | E0 selector-2 ROM-key | b40 bit7 set; root34 top nibble !=0xc | ROM slot A0 `0x14b80` | none (public ROM key) | `0x157e8` raw bignum RSA-2048 e=65537; compare `0x106aac[0:0x20]` vs `SHA256(blob[0:main_len])` (main_len 0x288); output `to_msb_bytes(y)[2:]` | Dead: needs ROM A0 private key |
 | E0 selector-2 PSS variant | root34 top nibble 0xc, bit25=1 | desc `0x8258(idx)` (on-unit idx6=0x15800) | same pin / ROM key | Standard PSS `0xb2cc` (emBits 2047, hLen/sLen 32) | No weaker check; dead |
-| E0 selector-5 normal | `MMM\x02` 0x34, root sel 5, subtype 5/7 | fixed keyrec1/2/3 at `P+...`; `0x61e6` last type-1 entry must hash-pin K1 | `0x5cb8` SHA-256 fuse pin on last type-1 keyrec1; `0x5fea` node checks | Three PSS-SHA256 sigs under keyrec1/2/3; main hash pin; token | Forgeable only via split parser disagreement; 3932 B > `0xB00` cap → `0x700f` [HW] |
-| E0 selector-5 block4[0x30] bit7 | `MMM\x02`; block4[0x30] bit7 set | `0x61e6` compares keyrec1 to ROM slot A0 via `0x6020`/`0x5bc2` | no fuse pin for that step; ROM slot public | `0x8768`/`0x8658` PSS sig1 under same keyrec1 = ROM A0 | Fits 2608 B but requires ROM A0 signature → `0x700e` |
+| E0 selector-5 normal (fuse-pinned) | `MMM\x02` 0x34, root sel 5, subtype 5/7 | fixed keyrec1/2/3 at `P+...`; `0x61e6` last type-1 entry must hash-pin K1 | `0x5cb8` SHA-256 fuse pin on last type-1 keyrec1; `0x5fea` node checks | Three PSS-SHA256 sigs under keyrec1/2/3; main hash pin; token compare via `[ctx+0x10]` | Normal fuse-pinned path; split 3932 B > `0xB00` cap -> `0x700f` [HW]; yunluo bit7 row below is the live bypass |
+| E0 selector-5 block4[0x30] bit7 (yunluo `0xB00`) | `MMM\x02`; block4[0x30]=0x81 | overlapping last type-1 keyrec at `0x1c4` compared to ROM slot A0 via `0x5bc2`/`0x6020`; fixed keyrecs `0x80`/`0x28c`/`0x5ac` for PSS | no fuse pin on keyrec check; `0x6020` matches ROM A0; fixed nodeC token `0x8fc` zero | `0x8768` PSS sig1 under `0x80` (not ROM A0), sig2/sig3; main hash pin; `0x63b2` compares trailing token `0xa40` vs `[0x1033e4]` | Genuine stock-signed; patch token with live `0xE7` SOC_ID -> `r63d4=0`, `5b54=0`, policy `0x80000081`, sentinel `0x66556655`; live-verified same-class, owner test pending |
 | E5 MMM path | cmd `0xE5` buffer `0x102200` ≤0x440; root ver 10 sel 2; TLV3/TLV11 | TLV3+8 (`0x20c` block) | `0x706a`: `0x800e()==0` forces `0x5c2e` SHA-256 fuse pin; ROM-slot branch fuse-disabled | `0x8f2a` wrapper mode 3; same stock-key verify | No new bypass |
 | Boot table-B | boot `0x11a9e`/`0x6d32`/`0x6cfe` | `0x5bd8()`=ROM B0 `0x153b0` | none (indices from fuses; `0x804e=0`) | same RSA-2048 (selector 2 path) | Boot-only, not host; dead |
 | E0 selector-1/3 | root sel 1 or 3 | n/a | `0x10750` rejects before key selection | — | `0x7014`; unreachable (hash-only branch closed) |
@@ -508,17 +539,23 @@ return r2                          # 1 = SLA required, 0 = not required
 4. **E0 selector-1 hash-only branch:** unreachable; `0x10750` only allows
    (MMM\x01, 0x250, sel 2) or (MMM\x02, 0x34, sel 5); sel 1/3 → `0x7014`.
 5. **E0 split-package (duplicate TLV type-1):** emulated bypass only; 3932 B
-   violates `0xB00` cap; no ≤0xB00 placement (keyrec free region / subtype 5/7
+   violates `0xB00` cap; no <=0xB00 placement (keyrec free region / subtype 5/7
    placement audit); log ring buffer ASCII-only, no second stock copy; no
-   launch of trailing clone outside blob.
+   launch of trailing clone outside blob. **Scope:** this split construction
+   only; the separate yunluo `0xB00` trailing-token package is live-verified
+   (matrix row above; `09` section 18).
 6. **E0 selector-2 ROM-key slot (`0x157e8`):** standard textbook RSA-2048
    e=65537 (full 0xfe match); no padding gate but needs ROM A0 private key;
    six ROM moduli clean (gcd/Fermat/small-factor/MR); not in mtkclient/web.
 7. **Selector-2 PSS bit25 variant:** standard PSS `0xb2cc`; no weaker check.
-8. **Selector-5 `block4[0x30]` bit7 → `0x61bc` / `0x5bc2`/`0x6020`:** removes
-   fuse pin and 0x52c size problem but sig1 verifies under ROM A0 (public);
-   descriptor `0x157e8` format conflict (`[4]==0x80` vs `0x6020` `[4]==0x100`)
-   gives no confusion shortcut.
+8. **Selector-5 block4[0x30] bit7 -> `0x61bc` / `0x5bc2`/`0x6020` (corrected):**
+   the earlier claim that sig1 must verify under ROM key A0 was wrong. The
+   branch removes the fuse pin and the 0x52c trailing-node requirement (2608 B
+   fits `0xB00`); fixed `0x8768` verifies sig1 under the keyrec at `0x80`, not
+   the overlapping ROM-A0-matching keyrec at `0x1c4`. The yunluo stock-signed
+   `0xB00` package passes with only trailing token `0xa40` patched to
+   `[0x1033e4]`; the `0x157e8` descriptor format conflict only affects that
+   variant. Not closed; live-verified same-class, owner test pending.
 9. **Table-B `0x5bd8`:** boot-init only; not host-reachable; same RSA hardness.
 10. **E5 `0x7186`/`0x706a`:** on this unit fuse bit2 (`0x800e`) = 0 forces
     fuse-hash pin; ROM-slot branch fuse-disabled; same stock key.
@@ -552,14 +589,16 @@ return r2                          # 1 = SLA required, 0 = not required
     SLA; DA2 SLA disabled is post-BROM. Both captures show exact factory
     `0e8d:2000` descriptors (18+70 B), so capture preloader provenance is
     unresolved (`01`/`03`/`04` L19).
-17. **E1/E7 token buffers and selector-5 token skip:** E1/E7 handlers are
-    read-only exports (`0xfecc` 0x10 B from `0x1033d4`; `0xfeee` 0x20 B from
-    `0x1033e4`). `0x1033e4` is the boot-engine SoC ID (`0xdb3e` -> `0xcc04`,
-    fuse `0x80ec()==0`). `[0x106bac]==3` skips only selector-5 `0x63b2` post
-    token compare; `0x106bac[0]` comes from read-only MMIO `0x10210000+0xad4`
-    (loads only; no ROM store), and no host control/observed status 3 exists.
-    `0x1033d4` exact derivation remains unresolved but it is only compared, never
-    used as a key.
+17. **E1/E7 token buffers and selector-5 token pointer (corrected):** E1/E7
+    handlers are read-only exports (`0xfecc` 0x10 B from `0x1033d4`; `0xfeee`
+    0x20 B from `0x1033e4`). `0x1033e4` is the boot-engine SoC ID (`0xdb3e` ->
+    `0xcc04`, fuse `0x80ec()==0`). `[0x106bac]==3` skips only selector-5
+    `0x63b2` post token compare; `0x106bac[0]` comes from read-only MMIO
+    `0x10210000+0xad4` (loads only; no ROM store), and no host control/observed
+    status 3 exists. The `0x63b2` compare takes the pointer at `[ctx+0x10]`
+    (last type-4 entry +0x10), which is the yunluo `0xB00` trailing-token
+    bypass. `0x1033d4` exact derivation remains unresolved but it is only
+    compared, never used as a key.
 18. **Crypto callback wrappers (`0x8cd4`, `0x9310`/`0x9260`):** generic
     descriptor/callback plumbing, fail-closed, not an independent verifier or
     bypass.
@@ -577,11 +616,13 @@ return r2                          # 1 = SLA required, 0 = not required
 - Non-BROM layers: production preloader/DA1/DA2, secure boot, RGU/fault
   injection, hardware glitching. Not researched here; factory preloader USBDL
   is out of scope by owner decision.
-- Unproven hardware behavior of `0x1033e4` token compare (split package never
-  reached verifier on hardware because of `0xB00` cap, so `0x7011` path
-  untested). `0x106bac==3` selector-5 skip is reachable only if the engine
-  status byte is 3; no evidence owner's unit reaches it and no host write to
-  `0xad4` exists.
+- Hardware behavior of `0x1033e4` token compare: the public yunluo repo
+  live-verified the `0xB00` trailing-token package on same-class hardware
+  (`09` section 18); the owner's own unit has not yet run it, so the live
+  `0xE7` SOC_ID read + `0xa40` patch + one `0xE0` test is pending.
+  `0x106bac==3` selector-5 skip is reachable only if the engine status byte
+  is 3; no evidence owner's unit reaches it and no host write to `0xad4`
+  exists.
 - **`0x1033d4` derivation semantics remain unresolved** (candidate `0x5cf8`/
   `0x9310` engine wrappers with ROM material `0x14a5c..0x14acb`, RAM handles
   `0x105c3c`/`0x105c4c`, fuse flags). It is exported by E1 and compared by
@@ -609,7 +650,12 @@ return r2                          # 1 = SLA required, 0 = not required
     `0x7186` 425 cases, ranged write watch, OOB read detection).
   - `layout_audit_subtype57.py` (≤0xB00 placement proof),
     `selector2_path_audit.py`, `e0_subparser_fuzz.py` (+ outputs).
+  - `yunluo_tokenpkg_audit.py` + `research/outputs/verification/
+    yunluo_tokenpkg_audit_2026-12-30.out` (yunluo `0xB00` final/ver2
+    packages: PSS x3, hash pin, ROM-slot `0x6020`, token match/mismatch).
 - Inputs: `research/inputs/auth_sv5.auth`,
+  `research/inputs/yunluo-unbrick/tokpkg_sub7_final.bin`,
+  `research/inputs/yunluo-unbrick/tokpkg_sub7_ver2.bin`,
   `research/inputs/rom-packages/efuse.production.img` (fuse hash at
   `0x1c:0x3c`), `research/inputs/bootrom/mt6789.bootrom.bin`.
   Derived: `research/derived/brom_sla_sig.bin` (E3 signature),
@@ -620,14 +666,24 @@ return r2                          # 1 = SLA required, 0 = not required
   `pre_frames.out`, `pre_extract.out`, `pre_view.out`, `pre_view2.out`,
   `xml_frames.txt`; preloader VA base/entry `0x200f10`/`0x201000`/`0x201020`;
   factory descriptor blob VA `0x25fe00..0x25fe8f` (see `01`).
-- Detailed control-flow: `09` sections 1–16; verdicts/lead history:
-  `04` L1–L19.
+- Detailed control-flow: `09` sections 1-18; verdicts/lead history:
+  `04` L1-L21. `09` section 17 documents the separate production-preloader
+  CERT2 ASN.1 type confusion (WRAP cert2, `lk`/`bl2_ext`/`aee` combo records,
+  device-confirmed under `img_auth_required=1`); it is below the BROM and does
+  not alter the BROM SLA conclusions here.
 
-**Bottom line for new work:** every pre-SLA BROM path that could set
-`0x5b54()==0` or `[0x102ddc]=1` was traced to a key-pinned crypto verifier
-(K1 SHA-256 fuse pin, K2 inside K1-signed E2 main, or public universal ROM key
-slots whose private keys are absent). The only emulated bypass is the
-3932-byte split selector-5 package, blocked by the `0xB00` upload cap. Do not
-re-investigate the closed leads in section 8 without a new primitive
-(e.g., a real memory-safety bug in E2/E5 parsers or a leaked ROM/K1/K2 private
-key).
+**Bottom line for new work:** most pre-SLA BROM paths that could set
+`0x5b54()==0` or `[0x102ddc]=1` are closed at key-pinned crypto verifiers
+(K1 SHA-256 fuse pin, K2 inside K1-signed E2 main, or public ROM key slots
+whose private keys are absent). However, the yunluo `0xB00` selector-5
+subtype-7 package bypasses the chain without private keys by placing the
+32-byte SOC_ID token at the uncovered trailing type-4 entry (`0xa40`):
+`0x61e6` sets `[ctx+0x10]=BLOB+0xa40`, fixed `0x8768` checks genuine stock
+nodes under fixed keyrecs, `0x61bc`/`0x6020` matches the overlapping last
+type-1 keyrec to ROM slot A0, and `0x63b2` compares the trailing token to
+live `[0x1033e4]`. Patch the token with live `0xE7` SOC_ID before one `0xE0`
+attempt; live-verified on same-class `yunluo`, owner-device test pending.
+The 3932-byte duplicate-type-1 split package remains blocked by the `0xB00`
+cap. The preloader CERT2 exploit (`09` section 17) is a separate below-BROM
+integrity bypass for the lk combo; it does not itself bypass BROM SLA or
+expose production-preloader USBDL.

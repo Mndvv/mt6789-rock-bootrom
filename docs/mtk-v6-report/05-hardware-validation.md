@@ -377,3 +377,83 @@ Interpretation `[HW]`:
 - Combined with `0xDA` (result 6) and the E3 nonce samples (result 7), every
   cross-boot state-staging idea on this unit is closed. The AO persistence lead
   (`04` L15) is retired.
+
+## Hardware result 10 (2026-12-30) - owner-device BROM SLA bypass (`brom_yunluo_test.py`)
+
+The owner ran the public `yunluo-unbrick` `0xB00` trailing-token package
+through the guarded harness on their MT6789 unit (`brom_yunluo_test.py run
+--execute --wait 120`). Log:
+`research/outputs/hardware/brom_yunluo_owner_test_2026-12-30.log`
+(1384 B, sha256 `79440e6e3c32fe35492608b3711c7f53574854ee7f234a85614132c1dd2a90a1`).
+
+```text
+handshake ok: 5ff5affa
+hwcode=0x1208 status=0x0000
+target_config before: 0x000000e7 (SLA=True, D8 status 0x0000)
+  EFUSE_60 @0x11c10060 = 0x0000004e
+  EFUSE_120 @0x11c10120 = 0x00001000
+  EFUSE_130 @0x11c10130 = 0x00008440
+  EFUSE_10810 @0x11c10810 = 0x00000001
+package: final ...tokpkg_sub7_final.bin
+  len 2816 sha256 37e193785af5027c4aac0f1099607bc86dd92599912b4f376f8e53b6cc94f6ec
+  TLV: 0x70(type1,size0x144) 0x1b4(type1,size0x52c) 0x6e0(type3,size0x350) 0xa30(type4,size0x144)
+  token_off=0xa40 version=(1,0x1f)
+0xE7 SOC_ID: len=32 status=0x0000 sha256=9181c24f88d60bbb3a01ba25868c6530bb39fd254856ca6b18991048522845d3
+patched token at 0xa40; patched blob sha256=d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7 xor16=0xab7d
+sending 0xE0 with 2816-byte policy package...
+  pre-upload status: 0x0000 (accepted)
+  upload checksum : 0xab7d (expected 0xab7d)
+  final status    : 0x0000 (accepted)
+
+target_config after: 0x000000e5 (SLA=False, D8 status 0x0000)
+RESULT: BROM SLA BYPASSED (E0 final status 0000; SLA bit1 cleared).
+```
+
+Independent re-check of the saved log: `target_config` bit 1 is set before
+(`0xe7 & 2`) and cleared after (`0xe5 & 2 == 0`); both D8 statuses are `0x0000`;
+the eFuse words equal the known owner `fuse_map` values and yunluo live values;
+the uploaded package hash matches `tokpkg_sub7_final.bin`; the upload checksum
+equals the script's expected `xor16` (`0xab7d`); pre-upload and final statuses
+are both `0x0000`. This confirms the yunluo mechanism on the owner's device
+(`05`/`04` L21/`09` section 18). It does not yet test same-session
+`SEND_AUTH`/`SEND_DA`/`JUMP_DA` on this unit, and no flash/eFuse write was
+performed.
+
+## Hardware result 11 (2026-12-30) - full penumbra chain and GPT read
+
+Owner ran patched penumbra (`penumbra-mt6789-sla.patch`, `--no-default-features`,
+`--da research/inputs/DA_BR.bin --auth research/inputs/auth_sv5.auth
+--sla-token-pkg research/inputs/yunluo-unbrick/tokpkg_sub7_final.bin pgpt -v -l debug`).
+Logs:
+- `research/outputs/hardware/penumbra_pgpt_owner_2026-12-30.log`
+  (sha256 `b3f0f9056c640401eb078fad6a1ed0d3ce539adbd6360efc3ac85146f34151de`)
+- `research/outputs/hardware/penumbra_antumbra_owner_2026-12-30.log`
+  (sha256 `01f4aad213744fb9b1abb2bdd4f055d43ae5263c1c9efe1226f0bdb786d15935`)
+
+Sequence confirmed on device (`hwcode=0x1208`, handshake `5ff5affa`):
+- Token package accepted, `target_config 0xE7 -> 0xE5` (SLA false).
+- `SEND_AUTH` accepted (`auth_sv5.auth`), DA1 `0x69C04` uploaded/jumped to
+  `0x00200000`.
+- DA1 init order: `SET-RUNTIME-PARAMETER`, `HOST-SUPPORTED-COMMANDS`,
+  `NOTIFY-INIT-HW` -> `CMD:PROGRESS-REPORT init-hw` -> host OK -> `OK!EOT` ->
+  `CMD:END`, then `SET-HOST-INFO`, `GET-SYS-PROPERTY DA.SLA`.
+- Penumbra `exploits` feature active: injected Ext-Loader, patched DA2 security
+  policy (return 0), patched SBC disabled.
+- DA2 booted at `0x40000000`; XML DA extensions uploaded at `0x68000000`
+  (`0x1FA18` bytes); `GET-HW-INFO` reported UFS; 73 partitions returned.
+- Detail log also records `misc` partition readback 0x80000 bytes (UPLOAD-FILE
+  + completion).
+
+Earlier 2026-12-30 attempt timed out after DA1 `CMD:PROGRESS-REPORT init-hw`;
+root cause was penumbra's `SET-HOST-INFO` sent before `NOTIFY-INIT-HW`. The
+capture (`research/outputs/xml_frames.txt` DEV frames 8-10) and mtkclient
+`Library/DA/xmlflash/xml_lib.py::setup_hw_init` both order `NOTIFY-INIT-HW`
+before `SET-HOST-INFO`, and device replies `OK!EOT` then `CMD:END` to the
+progress report. Patch reorders those commands and raises the progress wait
+timeout to 60 s.
+
+Writing status: not yet live-tested. Carbonara patched DA2 security-policy and
+SBC helpers to return 0 and extensions are loaded, so the write path is
+unlocked at DA level; next step is same-content read/write/readback test (e.g.
+`readflash misc`, then `writeflash misc`, then `readflash` + hash compare)
+before flashing real images.

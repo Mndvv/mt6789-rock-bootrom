@@ -1,0 +1,44 @@
+
+=== stock: cert1 d9de ===
+  fb22 sel=0 ptr=0x40000204 len=0x574 off=0x204 sha=da1e94c9a3b04ffb
+  fb40 L=0x100 inp=0x2f86bc mod=0x2f8430
+  fb60 h=da1e94c9a3b04ffb ok=True
+[stock] d9de rc=0x0 pol1 0x100/0x3 mod=d1ad50ec0469fbcf sel=0x0 state=0x1/0xffffffff
+=== stock: cert2 e48a ===
+  de9a r0=0x2f99c0 r1=0x2f99c4 mode=0xc 8428=0x40000200 842c=0x3c9
+  e116 enter r0=0x0 8428=0x40000200 842c=0x3c9
+  fb22 sel=0 ptr=0x40000204 len=0x278 off=0x204 sha=6a5905aa1e07b2f3
+  fb40 L=0x100 inp=0x2f86bc mod=0x2f8430
+  fb60 h=6a5905aa1e07b2f3 ok=True
+  after e116 r0=0x0
+  de9a r0=0x2f99fc r1=0x2f9a2c mode=0xa 8428=0x40000200 842c=0x3c9
+  de9a r0=0x2f99c8 r1=0x2f99f8 mode=0x5 8428=0x40000200 842c=0x3c9
+  de9a r0=0x2f9a30 r1=0x2f9a34 mode=0x6 8428=0x40000200 842c=0x3c9
+  de9a r0=0x2f9a38 r1=0x2f9a3c mode=0x9 8428=0x40000200 842c=0x3c9
+[stock] e48a rc=0x0
+[stock] pol2+8  501263e15f4e06895228f2f9357ff254bd8fa4a8daf43bcf7a27d31174f60cce
+[stock] pol2+3c 7847f39b4ca135dd2dff6c841503cff3ae188d86bc063b8303d0696c7bdc1117
+[stock] pol2+70 01000000010000000100000001000000
+[stock] sel=0x0 state=0xffffffff/0xffffffff 8428=0x40000200 842c=0x3c9
+
+=== wrap: cert1 d9de ===
+  fb22 sel=0 ptr=0x40000204 len=0x574 off=0x204 sha=da1e94c9a3b04ffb
+  fb40 L=0x100 inp=0x2f86bc mod=0x2f8430
+  fb60 h=da1e94c9a3b04ffb ok=True
+[wrap] d9de rc=0x0 pol1 0x100/0x3 mod=d1ad50ec0469fbcf sel=0x0 state=0x1/0xffffffff
+=== wrap: cert2 e48a ===
+  de9a r0=0x2f99c0 r1=0x2f99c4 mode=0xc 8428=0x40000200 842c=0x797
+  e116 enter r0=0x0 8428=0x40000200 842c=0x797
+  fb22 sel=0 ptr=0x40000209 len=0x278 off=0x209 sha=6a5905aa1e07b2f3
+  fb40 L=0x100 inp=0x2f86bc mod=0x2f8430
+  fb60 h=6a5905aa1e07b2f3 ok=True
+  after e116 r0=0x0
+  de9a r0=0x2f99fc r1=0x2f9a2c mode=0xa 8428=0x40000200 842c=0x797
+  de9a r0=0x2f99c8 r1=0x2f99f8 mode=0x5 8428=0x40000200 842c=0x797
+  de9a r0=0x2f9a30 r1=0x2f9a34 mode=0x6 8428=0x40000200 842c=0x797
+  de9a r0=0x2f9a38 r1=0x2f9a3c mode=0x9 8428=0x40000200 842c=0x797
+[wrap] e48a rc=0x0
+[wrap] pol2+8  599acc13636123e55fe23e775d241208ee1a3dbae051bb3f49a1be51685cac60
+[wrap] pol2+3c 7847f39b4ca135dd2dff6c841503cff3ae188d86bc063b8303d0696c7bdc1117
+[wrap] pol2+70 01000000010000000100000001000000
+[wrap] sel=0x0 state=0xffffffff/0xffffffff 8428=0x40000200 842c=0x797

@@ -60,6 +60,19 @@ Comparison baseline: the recursive `mediatek/` folder of `Zenofex/SoC-BootROMs`
 - edk2-mtk MT6789 SoC package (DeepWiki) — https://deepwiki.com/linux-mediatek/edk2-mtk/3.4-mt6789-soc-package-%28helio-g99%29
 - Gist (MTK notes) — https://gist.github.com/TheGammaSqueeze/c00af43c1c1294ad7c09aa287914b5c7
 
+## Tribute to `yunluo-unbrick`
+
+This report owes a special debt to the public
+[`meowchik69/yunluo-unbrick`](https://github.com/meowchik69/yunluo-unbrick)
+project (commit `f61bb9f`). Its live-verified `0xB00` selector-5 subtype-7
+trailing-token BROM SLA bypass on a Redmi Pad `yunluo` (MT6789/MT8781,
+`hwcode=0x1208`) superseded the earlier conclusion that no hardware-viable
+bypass existed, and its published package material enabled the local audit and
+guarded owner-device test (`09` section 18). Credit for the original discovery
+and live proof belongs to the yunluo-unbrick author and project; this
+repository only audited the mechanism locally and prepared a controlled test
+for the owner's device.
+
 ## Workspace artifacts
 
 - `brom_d6_test.py` (repository root) — hardware test for the `0xD6` gate; see `05`.

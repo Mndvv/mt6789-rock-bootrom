@@ -1,0 +1,214 @@
+===== b481
+00b481: lsrs       r5, r6, #2                          
+00b483: asrs       r6, r0, #0x11                       
+00b485: lsls       r6, r0, #0x15                       
+00b487: strb       r6, [r0, #1]                        
+00b489: cmp        r0, #0x22                           
+00b48b: lsls       r6, r0, #1                          
+00b48d: lsls       r1, r4, #0x1c                       
+===== b4b3
+00b4b3: strb       r0, [r4]                            
+00b4b5: strb       r7, [r0, #1]                        
+00b4b7: lsrs       r5, r6, #0x12                       
+00b4b9: adds       r6, r0, #5                          
+00b4bb: bhs        #0xb54b                             
+00b4bd: lsls       r1, r5, #3                          
+00b4bf: lsls       r0, r2, #8                          
+00b4c1: movs       r0, #0x46                           
+00b4c3: lsls       r6, r0, #1                          
+00b4c5: ldrb       r0, [r6, #0x13]                     
+00b4c7: movs       r1, #0xe9                           
+00b4c9: cmp        r0, #0x46                           
+00b4cb: lsls       r6, r0, #1                          
+00b4cd: lsrs       r0, r6, #0x1b                       
+00b4cf: lsls       r2, r5, #3                          
+00b4d1: strb       r0, [r4]                            
+00b4d3: asrs       r5, r7, #2                          
+00b4d5: lsrs       r5, r6, #0x12                       
+00b4d7: strb       r6, [r0, #1]                        
+00b4d9: movs       r0, #0x22                           
+00b4db: lsls       r6, r0, #1                          
+00b4dd: lsls       r1, r4, #0x1c                       
+00b4df: ldm        r5, {r4, r5, r6, r7}                
+00b4e1: movs       r0, #0xf9                           
+===== b4d5
+00b4d5: lsrs       r5, r6, #0x12                       
+00b4d7: strb       r6, [r0, #1]                        
+00b4d9: movs       r0, #0x22                           
+00b4db: lsls       r6, r0, #1                          
+00b4dd: lsls       r1, r4, #0x1c                       
+00b4df: ldm        r5, {r4, r5, r6, r7}                
+00b4e1: movs       r0, #0xf9                           
+00b4e3: lsls       r6, r0, #1                          
+00b4e5: asrs       r0, r6, #0x1b                       
+00b4e7: lsls       r0, r5, #3                          
+00b4e9: asrs       r0, r4, #0x20                       
+00b4eb: lsrs       r5, r7, #2                          
+00b4ed: asrs       r6, r0, #5                          
+00b4ef: subs       r6, r0, r1                          
+00b4f1: asrs       r6, r0, #1                          
+00b4f3: lsls       r5, r6, #2                          
+00b4f5: lsls       r2, r5, #0xc                        
+00b4f7: lsls       r0, r2, #3                          
+00b4f9: str        r0, [r6, #0x2c]                     
+00b4fb: lsls       r1, r5, #3                          
+00b4fd: asrs       r0, r4, #0x20                       
+00b4ff: mov        sp, r7                              
+00b501: lsrs       r2, r6, #0xb                        
+00b503: asrs       r0, r0, #0x20                       
+===== b4ed
+00b4ed: asrs       r6, r0, #5                          
+00b4ef: subs       r6, r0, r1                          
+00b4f1: asrs       r6, r0, #1                          
+00b4f3: lsls       r5, r6, #2                          
+00b4f5: lsls       r2, r5, #0xc                        
+00b4f7: lsls       r0, r2, #3                          
+00b4f9: str        r0, [r6, #0x2c]                     
+00b4fb: lsls       r1, r5, #3                          
+00b4fd: asrs       r0, r4, #0x20                       
+00b4ff: mov        sp, r7                              
+00b501: lsrs       r2, r6, #0xb                        
+00b503: asrs       r0, r0, #0x20                       
+00b505: asrs       r5, r7, #2                          
+00b507: asrs       r6, r0, #1                          
+00b509: lsls       r5, r6, #2                          
+===== b507
+00b507: asrs       r6, r0, #1                          
+00b509: lsls       r5, r6, #2                          
+===== bad5
+00bad5: asrs       r5, r6, #2                          
+00bad7: strh       r0, [r7, #2]                        
+00bad9: lsls       r7, r0, #8                          
+00badb: mov        r8, sl                              
+00badd: lsls       r2, r6, #0x1f                       
+00badf: lsrs       r0, r0, #0x18                       
+00bae1: str        r5, [r7, r2]                        
+00bae3: str        r0, [r5, r1]                        
+00bae5: lsls       r1, r6, #2                          
+00bae7: lsls       r0, r4, #8                          
+00bae9: lsls       r0, r2, #2                          
+00baeb: lsls       r0, r2, #0xa                        
+00baed: lsls       r6, r0, #5                          
+00baef: lsls       r0, r2, #0xe                        
+00baf1: cmp        r1, #0x46                           
+00baf3: lsls       r0, r1, #1                          
+00baf5: uxtb       r0, r6                              
+00baf7: lsls       r4, r7, #3                          
+00baf9: lsrs       r0, r4, #0x18                       
+00bafb: mov        sp, r7                              
+00bafd: lsrs       r2, r6, #0xb                        
+00baff: lsrs       r0, r0, #0x18                       
+00bb01: lsls       r5, r7, #2                          
+00bb03: strb       r0, [r4]                            
+00bb05: adds       r0, #0x47                           
+00bb07: strh       r5, [r6, #0x3c]                     
+00bb09: adds       r0, r6, #2                          
+00bb0b: lsls       r6, r0, #1                          
+00bb0d: str        r0, [r4, r4]                        
+00bb0f: lsls       r0, r5, #5                          
+00bb11: lsls       r5, r4, #0xc                        
+00bb13: ldm        r5, {r0, r1, r5}                    
+===== bb03
+00bb03: strb       r0, [r4]                            
+00bb05: adds       r0, #0x47                           
+00bb07: strh       r5, [r6, #0x3c]                     
+00bb09: adds       r0, r6, #2                          
+00bb0b: lsls       r6, r0, #1                          
+00bb0d: str        r0, [r4, r4]                        
+00bb0f: lsls       r0, r5, #5                          
+00bb11: lsls       r5, r4, #0xc                        
+00bb13: ldm        r5, {r0, r1, r5}                    
+00bb15: lsls       r1, r5, #0xf                        
+00bb17: lsls       r0, r2, #1                          
+00bb19: subs       r0, r2, #6                          
+00bb1b: lsls       r5, r1, #0x15                       
+00bb1d: lsls       r3, r2, #0xe                        
+00bb1f: ldm        r5!, {r1, r2, r6}                   
+00bb21: lsls       r1, r5, #7                          
+00bb23: asrs       r1, r0, #8                          
+00bb25: cmp        r0, #0x68                           
+00bb27: lsls       r6, r0, #1                          
+00bb29: b          #0xb50d                             
+00bb2b: lsls       r4, r7, #3                          
+00bb2d: lsls       r0, r5, #0x18                       
+00bb2f: lsls       r1, r2, #0x1f                       
+00bb31: movs       r1, #0xb0                           
+===== bb43
+00bb43: lsls       r5, r6, #2                          
+00bb45: lsls       r0, r4, #8                          
+00bb47: lsls       r6, r0, #0xd                        
+00bb49: lsls       r6, r0, #9                          
+00bb4b: lsls       r0, r2, #2                          
+00bb4d: lsls       r0, r2, #6                          
+00bb4f: asrs       r0, r2, #6                          
+00bb51: lsls       r0, r1, #1                          
+00bb53: strh       r0, [r6, #0x1e]                     
+00bb55: lsls       r4, r7, #3                          
+00bb57: lsrs       r0, r4, #0x18                       
+00bb59: asrs       r5, r7, #2                          
+00bb5b: strh       r5, [r6, #0x34]                     
+00bb5d: lsrs       r0, r6, #2                          
+00bb5f: lsls       r0, r3, #2                          
+00bb61: lsls       r3, r5, #0x10                       
+00bb63: lsls       r0, r2, #0xf                        
+00bb65: movs       r4, r4                              
+00bb67: cmp        r0, #0x21                           
+00bb69: lsls       r1, r6, #6                          
+00bb6b: lsls       r0, r4, #0x10                       
+00bb6d: mov        r8, ip                              
+00bb6f: lsrs       r2, r6, #0xb                        
+00bb71: lsls       r0, r0, #0x18                       
+===== bb5b
+00bb5b: strh       r5, [r6, #0x34]                     
+00bb5d: lsrs       r0, r6, #2                          
+00bb5f: lsls       r0, r3, #2                          
+00bb61: lsls       r3, r5, #0x10                       
+00bb63: lsls       r0, r2, #0xf                        
+00bb65: movs       r4, r4                              
+00bb67: cmp        r0, #0x21                           
+00bb69: lsls       r1, r6, #6                          
+00bb6b: lsls       r0, r4, #0x10                       
+00bb6d: mov        r8, ip                              
+00bb6f: lsrs       r2, r6, #0xb                        
+00bb71: lsls       r0, r0, #0x18                       
+00bb73: asrs       r0, r6, #2                          
+00bb75: lsls       r5, r7, #2                          
+00bb77: ldm        r5, {r5}                            
+00bb79: lsls       r1, r5, #0x13                       
+00bb7b: movs       r4, r2                              
+00bb7d: movs       r1, r4                              
+00bb7f: ldm        r5!, {r0, r4, r7}                   
+00bb81: lsls       r1, r5, #0xb                        
+00bb83: lsls       r0, r6, #0x10                       
+00bb85: lsrs       r0, r1, #0xd                        
+00bb87: lsls       r6, r0, #5                          
+00bb89: lsls       r1, r2, #2                          
+00bb8b: cbz        r0, #0xbc0b                         
+===== bb91
+00bb91: lsls       r6, r0, #5                          
+00bb93: lsls       r0, r1, #1                          
+00bb95: rors       r0, r6                              
+00bb97: lsls       r5, r7, #2                          
+00bb99: movs       r1, #0                              
+00bb9b: cmp        r5, #0x10                           
+00bb9d: stc2l      p13, c0, [sb], #0x104               
+00bba1: asrs       r6, r0, #0x11                       
+00bba3: ble        #0xbc33                             
+00bba5: movs       r0, #0xf8                           
+00bba7: lsls       r0, r0, #2                          
+00bba9: ldr        r5, [sp, #0x9c]                     
+00bbab: lsls       r6, r1, #1                          
+00bbad: lsls       r3, r5, #0x10                       
+00bbaf: strb       r0, [r2, #3]                        
+00bbb1: eors       r0, r5                              
+00bbb3: lsls       r0, r6, #7                          
+00bbb5: strb       r0, [r0]                            
+00bbb7: lsls       r0, r4, #5                          
+00bbb9: strb       r0, [r4, #3]                        
+00bbbb: strb       r0, [r5, #1]                        
+00bbbd: movs       r0, #0x60                           
+00bbbf: lsls       r4, r7, #1                          
+00bbc1: lsls       r7, r0, #0x1c                       
+00bbc3: ldrsh      r5, [r2, r7]                        
+00bbc5: ldrh       r2, [r5, #6]                        
+00bbc7: lsls       r0, r6, #0x11                       

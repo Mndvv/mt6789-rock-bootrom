@@ -1,0 +1,60 @@
+===== patched 0xffff000050f08030 0xffff000050f08380
+ffff000050f08030 stp      x29, x30, [sp, #-0x10]!
+ffff000050f08034 adrp     x0, #0xffff000050f08000
+ffff000050f08038 mov      x29, sp
+ffff000050f0803c ldr      x0, [x0, #0x68]
+ffff000050f08040 bl       #0xffff000050f08118
+ffff000050f08044 adrp     x0, #0xffff000050f08000
+ffff000050f08048 mov      w3, #0
+ffff000050f0804c mov      w2, #1
+ffff000050f08050 ldr      x1, [x0, #0x70]
+ffff000050f08054 adrp     x0, #0xffff000050f08000
+ffff000050f08058 ldr      x0, [x0, #0x78]
+ffff000050f0805c bl       #0xffff000050f08188
+ffff000050f08060 ldp      x29, x30, [sp], #0x10
+ffff000050f08064 b        #0xffff000050f080d8
+ffff000050f08068 adr      x6, #0xffff000050ee90ce
+===== patched 0xffff000050f229c8 0xffff000050f22c60
+ffff000050f229c8 adrp     x0, #0xffff000050f22000
+ffff000050f229cc ldr      x0, [x0, #0x9d8]
+ffff000050f229d0 b        #0xffff000050f22a30
+ffff000050f229d4 nop      
+ffff000050f229d8 adr      x24, #0xffff000050f06f5a
+===== patched 0xffff000050f25658 0xffff000050f25900
+ffff000050f25658 stp      x29, x30, [sp, #-0x10]!
+ffff000050f2565c adrp     x0, #0xffff000050f25000
+ffff000050f25660 mov      x29, sp
+ffff000050f25664 ldr      x0, [x0, #0x680]
+ffff000050f25668 bl       #0xffff000050f256d8
+ffff000050f2566c bl       #0xffff000050f25688
+ffff000050f25670 mov      w0, #0
+ffff000050f25674 ldp      x29, x30, [sp], #0x10
+ffff000050f25678 ret      
+ffff000050f2567c nop      
+ffff000050f25680 adr      x0, #0xffff000050f0a19a
+===== patched 0xffff000050f04a30 0xffff000050f04a60
+ffff000050f04a30 mov      w1, #0x80000
+ffff000050f04a34 mov      w2, #0x8ffff
+ffff000050f04a38 mov      w19, #0x8ffff
+ffff000050f04a3c bl       #0xffff000050f047cc
+ffff000050f04a40 bl       #0xffff000050f25658
+ffff000050f04a44 orr      w2, w19, #0x10000
+ffff000050f04a48 mov      w0, #1
+ffff000050f04a4c mov      w1, #0x90000
+ffff000050f04a50 bl       #0xffff000050f047cc
+ffff000050f04a54 bl       #0xffff000050f48fd0
+ffff000050f04a58 orr      w2, w19, #0x20000
+ffff000050f04a5c mov      w0, #1
+===== patched 0xffff000050f0d990 0xffff000050f0d9c0
+ffff000050f0d990 cmp      w8, #0x63
+ffff000050f0d994 b.ne     #0xffff000050f0d9a0
+ffff000050f0d998 bl       #0xffff000050f08030
+ffff000050f0d99c b        #0xffff000050f0d9c8
+ffff000050f0d9a0 adrp     x0, #0xffff000050f80000
+ffff000050f0d9a4 adrp     x1, #0xffff000050f80000
+ffff000050f0d9a8 add      x0, x0, #0xdc1
+ffff000050f0d9ac add      x1, x1, #0xddc
+ffff000050f0d9b0 mov      w2, #0x2dc
+ffff000050f0d9b4 bl       #0xffff000050f229c8
+ffff000050f0d9b8 adrp     x0, #0xffff000050fa3000
+ffff000050f0d9bc add      x0, x0, #0x910

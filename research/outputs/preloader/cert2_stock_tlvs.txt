@@ -1,0 +1,66 @@
+==== /home/stark/rock-lk-oss/lk.img len 969 head 308203c530820274a003020102020900
+@0000 SEQ len=965
+  @0004 SEQ len=628
+    @0008 tag=a0 len=3 020102
+    @000d tag=02 len=9 008dcc21f6bcc0525c
+    @0018 SEQ len=13
+      @001a OID len=9 42.840.113549.1.1.11
+      @0025 tag=05 len=0 
+    @0027 SEQ len=53
+      @0029 SET len=11
+        @002b SEQ len=9
+          @002d OID len=3 85.4.6
+          @0032 tag=13 len=2 4155
+      @0036 SET len=19
+        @0038 SEQ len=17
+          @003a OID len=3 85.4.8
+          @003f tag=0c len=10 536f6d652d5374617465
+      @004b SET len=17
+        @004d SEQ len=15
+          @004f OID len=3 85.4.10
+          @0054 tag=0c len=8 4d6564696174656b
+    @005e SEQ len=30
+      @0060 tag=17 len=13 3135303630343033313434345a
+      @006f tag=17 len=13 3335303630343033313434345a
+    @007e SEQ len=53
+      @0080 SET len=11
+        @0082 SEQ len=9
+          @0084 OID len=3 85.4.6
+          @0089 tag=13 len=2 4155
+      @008d SET len=19
+        @008f SEQ len=17
+          @0091 OID len=3 85.4.8
+          @0096 tag=0c len=10 536f6d652d5374617465
+      @00a2 SET len=17
+        @00a4 SEQ len=15
+          @00a6 OID len=3 85.4.10
+          @00ab tag=0c len=8 4d6564696174656b
+    @00b5 SEQ len=290
+      @00b9 SEQ len=13
+        @00bb OID len=9 42.840.113549.1.1.1
+        @00c6 tag=05 len=0 
+      @00c8 BITSTR len=271 unused=0 head=3082010a02820101 full=3082010a0282010100d1ad50ec0469fbcf848762d6dab06f65ad24e320e2dce2
+    @01db OID len=7 96.886.2454.3.1
+    @01e4 tag=02 len=1 00
+    @01e7 OID len=7 96.886.2454.2.1
+    @01f0 BITSTR len=33 unused=0 head=501263e15f4e0689 full=501263e15f4e06895228f2f9357ff254bd8fa4a8daf43bcf7a27d31174f60cce
+    @0213 OID len=7 96.886.2454.2.2
+    @021c tag=02 len=1 01
+    @021f OID len=7 96.886.2454.2.4
+    @0228 BITSTR len=33 unused=0 head=7847f39b4ca135dd full=7847f39b4ca135dd2dff6c841503cff3ae188d86bc063b8303d0696c7bdc1117
+    @024b OID len=7 96.886.2454.2.6
+    @0254 BITSTR len=2 unused=0 head=00 full=00
+    @0258 OID len=7 96.886.2454.3.2
+    @0261 tag=02 len=1 01
+    @0264 OID len=7 96.886.2454.2.7
+    @026d tag=13 len=1 30
+    @0270 OID len=7 96.886.2454.2.9
+    @0279 tag=02 len=1 00
+  @027c SEQ len=70
+    @027e OID len=9 42.840.113549.1.1.10
+    @0289 SEQ len=57
+      @028b tag=a0 len=15 300d06096086480165030402010500
+      @029c tag=a1 len=28 301a06092a864886f70d010108300d060960864801650304
+      @02ba tag=a2 len=3 020120
+      @02bf tag=a3 len=3 020101
+  @02c4 BITSTR len=257 unused=0 head=193cc5fa18e0ebfe full=193cc5fa18e0ebfe3205593260ee5a6ef04580fe1349bdd59675f79d2c66e44f

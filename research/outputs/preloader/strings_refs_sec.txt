@@ -1,0 +1,180 @@
+selected strings 415
+0x244aa7 0x43b97 '[PMIC ERROR]NO EFUSE!! %d' refs ['0x2061a4', '0x231b10'] n 2
+0x24511f 0x4420f 'step A2 : Standard USB Host!' refs [] n 0
+0x24b723 0x4a813 '%scheck header, err(signature 0x%llx!=0x%llx)' refs ['0x226194'] n 1
+0x24c142 0x4b232 '[%s] gz seclib_get_pubk_hash fail, ret=%d' refs ['0x228c58'] n 1
+0x24c20d 0x4b2fd '[%s] gz uart: 0x%x' refs ['0x228c88'] n 1
+0x24daac 0x4cb9c '%s:get uart flag= 0x%x' refs ['0x22ab4c'] n 1
+0x24de9b 0x4cf8b 'before bldr_handshake' refs ['0x22b744'] n 1
+0x24deb1 0x4cfa1 'bldr_handshake' refs ['0x22b778'] n 1
+0x24dec0 0x4cfb0 'sec_boot_check' refs ['0x22b77c'] n 1
+0x24dfb2 0x4d0a2 'seclib_brom_meta_mode' refs ['0x22b748'] n 1
+0x24dfc8 0x4d0b8 '%s META DIS' refs ['0x22b768'] n 1
+0x24dff5 0x4d0e5 'USB handshake' refs ['0x22b770'] n 1
+0x24e003 0x4d0f3 '%s BR META BOOT' refs ['0x22b75c'] n 1
+0x24e028 0x4d118 '%s BR ADVMETA BOOT' refs ['0x22b754'] n 1
+0x24fd1a 0x4ee0a '[%s] img_auth_required = %x' refs ['0x232a5c'] n 1
+0x24fd51 0x4ee41 '[%s] cert chain vfy fail...' refs ['0x232a68'] n 1
+0x24fe1f 0x4ef0f '[%s] part: %s img: %s cert vfy(%d ms)' refs ['0x232a78'] n 1
+0x24ffad 0x4f09d '[USB] MDCIRQ 0x10000280 before: %x' refs [] n 0
+0x24ffd1 0x4f0c1 '[USB] MDCIRQ 0x10000280 after: %x' refs ['0x232d64'] n 1
+0x24fff6 0x4f0e6 '%s USB cable in' refs [] n 0
+0x25000f 0x4f0ff '[USB] Switch to UART mode!!' refs [] n 0
+0x25002c 0x4f11c '[%s] VUSB33 is on' refs [] n 0
+0x25003f 0x4f12f 'platform_vusb_on' refs [] n 0
+0x250050 0x4f140 '[%s] Failed to turn on VUSB33!' refs [] n 0
+0x250181 0x4f271 'META_COM TYPE: %d' refs ['0x2338d4'] n 1
+0x250194 0x4f284 'META_COM ID: %d' refs ['0x2338d8'] n 1
+0x2501a5 0x4f295 'META_COM PORT: %d' refs ['0x2338dc'] n 1
+0x2501b8 0x4f2a8 'META LOG DISABLE: %d' refs ['0x2338e0'] n 1
+0x2501ce 0x4f2be 'FAST META GPIO: %d' refs ['0x2338e4'] n 1
+0x250621 0x4f711 '%s UART META Connected, Switch log port to UART2...' refs ['0x233980'] n 1
+0x25075d 0x4f84d 'UART DYNAMIC SWITCH' refs ['0x233d94'] n 1
+0x250937 0x4fa27 'EFUSE Self Blow' refs ['0x2342a8'] n 1
+0x250c76 0x4fd66 '%s USB/charger boot!' refs ['0x23425c'] n 1
+0x250c8c 0x4fd7c 'check Boot status-usb_accessory_in' refs ['0x234260'] n 1
+0x253187 0x52277 '[%s] seccfg load fail' refs ['0x238684'] n 1
+0x25324a 0x5233a '[%s] seccfg write fail' refs [] n 0
+0x253297 0x52387 'seccfg' refs ['0x2387dc'] n 1
+0x2532b5 0x523a5 '[%s] seccfg part not found' refs ['0x2387e8'] n 1
+0x253316 0x52406 'EFUSE' refs ['0x2388a0'] n 1
+0x2536b0 0x527a0 '[%s] Force brom download recovery success' refs ['0x238d80'] n 1
+0x256442 0x55532 '[%s] cert img_hdr_type = 0x%x' refs [] n 0
+0x256461 0x55551 '[%s] cert verify, part = %s, img = %s...' refs [] n 0
+0x2565c5 0x556b5 '[%s] Find socid in cert2, check with device socid!' refs [] n 0
+0x256753 0x55843 '[%s] seclib_img_auth_load_sig ' refs [] n 0
+0x256826 0x55916 "[%s] invalid susbdl config '0x%x'" refs [] n 0
+0x257224 0x56314 'seclib_dbgport_config' refs [] n 0
+0x2573e1 0x564d1 '[EFUSE] Error: reinit fail' refs [] n 0
+0x2573fd 0x564ed '[EFUSE] EFUSE lock' refs [] n 0
+0x257411 0x56501 '[EFUSE] EFUSE unlock' refs [] n 0
+0x257427 0x56517 '[EFUSE] EFUSE BPKEY set success' refs [] n 0
+0x257448 0x56538 '[EFUSE] Error: EFUSE BPKEY set fail' refs [] n 0
+0x25746d 0x5655d '[EFUSE] Start Check ...' refs [] n 0
+0x257486 0x56576 '[EFUSE] Writer disable' refs [] n 0
+0x25749e 0x5658e '[EFUSE] battery voltage (%x) is too low' refs [] n 0
+0x2574c7 0x565b7 "[EFUSE] Error: Can't init partition or storage" refs [] n 0
+0x2574f7 0x565e7 '[EFUSE] Start Blow Flow ...' refs [] n 0
+0x257514 0x56604 '[EFUSE] After Blow Flow ...' refs [] n 0
+0x257531 0x56621 '[EFUSE] Error: Efuse partition erase fail' refs [] n 0
+0x25755c 0x5664c '[EFUSE] Blow Flow finish, clear data' refs [] n 0
+0x257582 0x56672 '[EFUSE] Blow Flow finish, need to check result(%x)' refs [] n 0
+0x2575e7 0x566d7 '[EFUSE] Enter da_efuse_blow' refs [] n 0
+0x257604 0x566f4 '[EFUSE] Get efuse image, Start Check ...' refs [] n 0
+0x25762e 0x5671e '[EFUSE] Config data[%d] (0x%x) = 0x%x' refs [] n 0
+0x257655 0x56745 '[EFUSE] efuse image magic key is incorrect!' refs [] n 0
+0x257682 0x56772 '[EFUSE] ===Efuse data before blow ====' refs [] n 0
+0x2576aa 0x5679a '[EFUSE] ===Efuse data after blow ====' refs [] n 0
+0x2576d1 0x567c1 '[EFUSE] Finish Blow: Success' refs [] n 0
+0x2576ef 0x567df '[EFUSE] Finish Blow: Failed, result(%x)' refs [] n 0
+0x257718 0x56808 '[EFUSE] efuse image damaged...' refs [] n 0
+0x257738 0x56828 '[EFUSE] ====start debug function' refs [] n 0
+0x25775a 0x5684a '[EFUSE] ====efuse debug function: lock volt test' refs [] n 0
+0x25778c 0x5687c '[EFUSE] debug function: delay %d sec for lock_voltage test' refs [] n 0
+0x2577c8 0x568b8 '[EFUSE] ====efuse debug function: write' refs [] n 0
+0x2577f1 0x568e1 '[EFUSE] Unlock Blow Failed ...' refs [] n 0
+0x257811 0x56901 '[EFUSE] before efuse write: [0x%x] = 0x%x' refs [] n 0
+0x25783c 0x5692c '[EFUSE] efuse write timeout: address = 0x%x, data = 0x%x' refs [] n 0
+0x257876 0x56966 '[EFUSE] ====efuse debug function: verify' refs [] n 0
+0x2578a0 0x56990 '[EFUSE] efuse verify vcore_vlot: [%d]= %d' refs [] n 0
+0x2578cb 0x569bb '[EFUSE] efuse verify read: [0x%x] = 0x%x' refs [] n 0
+0x2578f5 0x569e5 '[EFUSE] efuse debug verify failed: address = 0x%x, read_data = 0x%x, blow_data = 0x%x' refs [] n 0
+0x25794c 0x56a3c '[EFUSE] ====efuse debug function: set read volt' refs [] n 0
+0x25797d 0x56a6d '[EFUSE] efuse debug function Failed ...' refs [] n 0
+0x2579a6 0x56a96 '[EFUSE] efuse debug function PASS ...' refs [] n 0
+0x2579cd 0x56abd '[EFUSE] ====efuse blow func End, ret = 0x%x ' refs [] n 0
+0x2579fb 0x56aeb '[EFUSE] Error: TIMEOUT, mask[%x], data[%x]' refs [] n 0
+0x257a26 0x56b16 '[EFUSE] Error: read storage failed' refs [] n 0
+0x257a4a 0x56b3a '[EFUSE] initial efuse log partition success!' refs [] n 0
+0x257a78 0x56b68 '[EFUSE] Error: initial log partition fail!' refs [] n 0
+0x257aa4 0x56b94 '[EFUSE] idx[0x%x] = 0x%x' refs [] n 0
+0x257abe 0x56bae '[EFUSE] efuse_blow_all: _exit_with_log, ret = 0x%x' refs [] n 0
+0x257af2 0x56be2 '[EFUSE] chip init status: reblow(%x), broken(%x), hwecc(%x), hw_auto_ecc_dis(%x), sw_auto_ecc_dis(%x)' refs [] n 0
+0x257b59 0x56c49 '[EFUSE] CALC CHECK: EKCST[0x%x], DM_FLAG[0x%x]' refs [] n 0
+0x257b89 0x56c79 '[EFUSE] WARNING: by pass misc check' refs [] n 0
+0x257bae 0x56c9e '[EFUSE] Error: ackey related enable' refs [] n 0
+0x257bd3 0x56cc3 '[EFUSE] ackey %x, buf[%d]=0' refs [] n 0
+0x257bf0 0x56ce0 '[EFUSE] Error: sbc related enable' refs [] n 0
+0x257c13 0x56d03 '[EFUSE] sbc: %x, buf[%d]=0' refs [] n 0
+0x257c2f 0x56d1f '[EFUSE] SBC blow data != 0, buf[%d] = %x' refs [] n 0
+0x257c59 0x56d49 '[EFUSE] Error: sbc_key_hash is incorrect' refs [] n 0
+0x257c83 0x56d73 '[EFUSE] hash[%d]: 0x%x, 0x%x' refs [] n 0
+0x257ca1 0x56d91 '[EFUSE] sbc_key_hash is correct' refs [] n 0
+0x257cc2 0x56db2 '[EFUSE] Error: custk related enable' refs [] n 0
+0x257ce7 0x56dd7 '[EFUSE] custk: %x, buf[%d]=0' refs [] n 0
+0x257d05 0x56df5 '[EFUSE] Error: multi-bit ecc region' refs [] n 0
+0x257d2a 0x56e1a '[EFUSE] Error: idx(%x): %x, idx(%x): %x' refs [] n 0
+0x257d53 0x56e43 '[EFUSE] idx(%x): cannot revert [0x%x=>0x%x]' refs [] n 0
+0x257d80 0x56e70 '[EFUSE] Set env' refs [] n 0
+0x257d91 0x56e81 '[EFUSE] Error: Set vcore blow fail' refs [] n 0
+0x257db5 0x56ea5 '[EFUSE] idx(%x): S_EFUSE_MARK_RUNTIME_BYPASS' refs [] n 0
+0x257de3 0x56ed3 '[EFUSE] idx(%x): S_EFUSE_MARK_SKIP' refs [] n 0
+0x257e07 0x56ef7 "[EFUSE] idx(%x): hasn't been blown ever" refs [] n 0
+0x257e30 0x56f20 '[EFUSE] idx(%x): was blown before [0x%x=>0x%x]' refs [] n 0
+0x257e60 0x56f50 '[EFUSE] idx(%x): has been blown partly(0x%x)' refs [] n 0
+0x257e8e 0x56f7e '[EFUSE] idx(%x): Stat(%x) ready to write' refs [] n 0
+0x257eb8 0x56fa8 '[EFUSE] Peek: node num %x' refs [] n 0
+0x257ed3 0x56fc3 '[EFUSE] Error: pos = 0' refs [] n 0
+0x257eeb 0x56fdb '[EFUSE] Error: pos = %x (total %x)' refs [] n 0
+0x257f0f 0x56fff '[EFUSE] reblow IC' refs [] n 0
+0x257f22 0x57012 '[EFUSE] D(%x): (%x)' refs [] n 0
+0x257f37 0x57027 '[EFUSE] Log: log_addr = 0x%x' refs [] n 0
+0x257f55 0x57045 '[EFUSE] Error: read log block fail' refs [] n 0
+0x257f79 0x57069 '[EFUSE] Log: step status, buf[0x%x] = 0x%x' refs [] n 0
+0x257fa5 0x57095 '[EFUSE] Log: node status, buf[0x%x] = 0x%x' refs [] n 0
+0x257fd1 0x570c1 '[EFUSE] Error: write log offset[0x%x] fail' refs [] n 0
+0x257ffd 0x570ed '[EFUSE] data=%x, %x, %x' refs [] n 0
+0x258016 0x57106 '[EFUSE] idx[0x%x] success to write' refs [] n 0
+0x25803a 0x5712a '[EFUSE] idx[0x%x] failed to write.' refs [] n 0
+0x25805e 0x5714e '[EFUSE] idx[0x%x]: status[%x]' refs [] n 0
+0x25807d 0x5716d "[EFUSE] Error: idx(%x): don't need to blow" refs [] n 0
+0x2580a9 0x57199 '[EFUSE] ECC NA: idx[0x%x], data[0x%x]' refs [] n 0
+0x2580d0 0x571c0 '[EFUSE] OECC: idx[0x%x], data[0x%x]' refs [] n 0
+0x2580f5 0x571e5 '[EFUSE] MECC_WRITE: idx[0x%x], data[0x%x]' refs [] n 0
+0x258120 0x57210 '[EFUSE] MECC_CHECK: idx[0x%x]' refs [] n 0
+0x25813f 0x5722f '[EFUSE] Error: idx[0x%x] Lost ECC setting' refs [] n 0
+0x25816a 0x5725a '[EFUSE] Error: Set vcore high fail' refs [] n 0
+0x25818e 0x5727e '[EFUSE] Error: 1st vcore high verify fail' refs [] n 0
+0x2581b9 0x572a9 '[EFUSE] Error: Set vcore low fail' refs [] n 0
+0x2581dc 0x572cc '[EFUSE] Error: 2nd vcore low verify fail' refs [] n 0
+0x258206 0x572f6 '[EFUSE] Error: set vcore high fail' refs [] n 0
+0x25822a 0x5731a '[EFUSE] Error: idx[0x%x] verify failed: 0x%x != 0x%x' refs [] n 0
+0x258260 0x57350 '[EFUSE] idx[0x%x] verify --> partially blown: [0x%x != 0x%x]' refs [] n 0
+0x25829e 0x5738e '[EFUSE] idx[0x%x] verify pass, readback[0x%x]' refs [] n 0
+0x2582cd 0x573bd '[EFUSE] index=%x, group_index=%x' refs [] n 0
+0x2582ef 0x573df '[EFUSE] Disable I(%x):(%x)' refs [] n 0
+0x25830b 0x573fb '[EFUSE] broken IC' refs [] n 0
+0x25831e 0x5740e '[EFUSE] Error: Img hash is incorrect' refs [] n 0
+0x258344 0x57434 '[EFUSE] Image footer hash[%d]: 0x%x' refs [] n 0
+0x258369 0x57459 '[EFUSE] Img hash is correct' refs [] n 0
+0x258386 0x57476 '[EFUSE] Check Config data Error ' refs [] n 0
+0x2583a8 0x57498 '[EFUSE] Unlock Blow Protect Error ' refs [] n 0
+0x2583cc 0x574bc '[EFUSE] efuse_set_env Error ' refs [] n 0
+0x2583ea 0x574da '[EFUSE] ========da_efuse_blow_handle: Start Blow ...' refs [] n 0
+0x258420 0x57510 '[EFUSE] ========da_efuse_blow_handle: peek ...' refs [] n 0
+0x258450 0x57540 '[EFUSE] ========da_efuse_blow_handle: write ...' refs [] n 0
+0x258481 0x57571 '[EFUSE] ========da_efuse_blow_handle: verify ...' refs [] n 0
+0x2584b3 0x575a3 '[EFUSE] EFUSE_BLOW_ERROR: %x' refs [] n 0
+0x2584d1 0x575c1 '[EFUSE] EFUSE_BLOW_SUCCESS ' refs [] n 0
+0x258501 0x575f1 '[EFUSE] lock_vcore_time= %d ' refs [] n 0
+0x25852d 0x5761d '[EFUSE] write_fsource_volt= %d, write_vcore_volt= %d ' refs [] n 0
+0x25856b 0x5765b '[EFUSE] verify_vcore_volt[%d]= %d ' refs [] n 0
+0x258594 0x57684 '[EFUSE] read_fsource_volt= %d, read_vcore_volt= %d ' refs [] n 0
+0x2585de 0x576ce '[EFUSE] blow_list[%d].efuse_addr= 0x%x ' refs [] n 0
+0x258607 0x576f7 '[EFUSE] blow_list[%d].efuse_data= 0x%x ' refs [] n 0
+0x258630 0x57720 '[EFUSE] ' refs [] n 0
+0x258665 0x57755 '[EFUSE] sbc_en               = %s  ' refs [] n 0
+0x25868a 0x5777a '[EFUSE] daa_en               = %s  ' refs [] n 0
+0x2586af 0x5779f '[EFUSE] sla_en               = %s  ' refs [] n 0
+0x2586d4 0x577c4 '[EFUSE] jtag_dis             = %s  ' refs [] n 0
+0x2586f9 0x577e9 '[EFUSE] Enable_SW_JTAG_CON   = %s  ' refs [] n 0
+0x25871e 0x5780e '[EFUSE] Disable_Rom_Cmd      = %s  ' refs [] n 0
+0x258743 0x57833 '[EFUSE] md1_sbc_en           = %s  ' refs [] n 0
+0x258768 0x57858 '[EFUSE] c2k_sbc_en           = %s  ' refs [] n 0
+0x25878d 0x5787d '[EFUSE] sbc_pub_key_hash[%d] = %x' refs [] n 0
+0x2587af 0x5789f '[EFUSE] ' refs [] n 0
+0x2587e2 0x578d2 '[EFUSE] sec_ctrl_lock        = %s ' refs [] n 0
+0x258806 0x578f6 '[EFUSE] sbc_pubk_hash_lock   = %s ' refs [] n 0
+0x25882a 0x5791a '[EFUSE] Error: SBC & DAA & (EN_JTAG_CON or Dis_JTAG) should be 1, forbidden blow' refs [] n 0
+0x25887c 0x5796c '[EFUSE] control: %x' refs [] n 0
+0x258891 0x57981 '[EFUSE] secure-ctrl: %x' refs [] n 0

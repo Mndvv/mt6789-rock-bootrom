@@ -1,0 +1,110 @@
+Owner live run 2026-12-30 (MT6789 hwcode=0x1208, Redmi Pad / yunluo target)
+Command (working tree C:\Users\Stark\AppData\Local\Temp\opencode\penumbra, patched with penumbra-mt6789-sla.patch):
+cargo run --release --no-default-features -- --da C:\Users\Stark\Documents\brom_research\research\inputs\DA_BR.bin --auth C:\Users\Stark\Documents\brom_research\research\inputs\auth_sv5.auth --sla-token-pkg C:\Users\Stark\Documents\brom_research\research\inputs\yunluo-unbrick\tokpkg_sub7_final.bin pgpt -v -l debug
+
+Antumbra output:
+Antumbra ✦  Waiting for MTK device...
+Antumbra ✦  Found MTK port: USB 0E8D:0003 (libusb)
+Antumbra ✦  Initializing device...
+Antumbra ✦  Starting handshake...
+Antumbra ✦  Handshake completed!
+Antumbra ✦  Bypassing BROM SLA with signed token package (2816 bytes)...
+Antumbra ✦  SLA token package accepted!
+Antumbra ✦  BROM SLA bypassed: target_config 0x000000E7 -> 0x000000E5
+Antumbra ✦  Auth sent successfully!
+Antumbra ✦  =====================================
+Antumbra ✦  Chip: MT6789/MT6789G/MT6789U (Helio G99/G100/G200)
+Antumbra ✦  HW Code: 0x1208
+Antumbra ✦  HW Subcode: 0x8A00
+Antumbra ✦  SBC: true
+Antumbra ✦  SLA: false
+Antumbra ✦  DAA: true
+Antumbra ✦  =====================================
+Antumbra ✦  Uploading XML DA1 to address 0x00200000 with length 0x69C04
+Antumbra ✦  Sent DA1, jumping to address 0x00200000...
+Antumbra ✦  [Exploit] Device is vulnerable to Carbonara! Cooking...
+Antumbra ✦  Injected Ext-Loader to DA2 successfully.
+Antumbra ✦  Patched DA2 security policy!
+Antumbra ✦  Patched SBC to be disabled!
+Antumbra ✦  [Exploit] Carbonara got served! Enjoy your meal ;)
+Antumbra ✦  Uploading XML DA2 to address 0x40000000 with length 0x50844
+Antumbra ✦  Successfully uploaded and booted to XML DA2
+Antumbra ✦  Trying to boot DA extensions...
+Antumbra ✦  Uploading XML DA extensions to 0x68000000 (0x1FA18 bytes)
+Antumbra ✦  Successfully booted XML extensions
+Antumbra ✦  DA extensions uploaded
+Antumbra ✦  Retrieving partition information...
+Antumbra ✦  Partition Table:
+Antumbra ✦  Name: PGPT                           Addr: 0x0000000000000000        Size: 0x0000000000008000 (32 KiB)       Section: UFS-LUA2
+Antumbra ✦  Name: misc                           Addr: 0x0000000000008000        Size: 0x0000000000080000 (512 KiB)      Section: UFS-LUA2
+Antumbra ✦  Name: countrycode                    Addr: 0x0000000000088000        Size: 0x0000000000200000 (2 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: para                           Addr: 0x0000000000288000        Size: 0x0000000000080000 (512 KiB)      Section: UFS-LUA2
+Antumbra ✦  Name: expdb                          Addr: 0x0000000000308000        Size: 0x0000000008000000 (128 MiB)      Section: UFS-LUA2
+Antumbra ✦  Name: frp                            Addr: 0x0000000008308000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: nvcfg                          Addr: 0x0000000008408000        Size: 0x0000000002000000 (32 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: nvdata                         Addr: 0x000000000A408000        Size: 0x0000000004000000 (64 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: vbmeta_a                       Addr: 0x000000000E408000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: vbmeta_system_a                Addr: 0x000000000EC08000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: vbmeta_vendor_a                Addr: 0x000000000F408000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: vbmeta_b                       Addr: 0x000000000FC08000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: vbmeta_system_b                Addr: 0x0000000010408000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: vbmeta_vendor_b                Addr: 0x0000000010C08000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: metadata                       Addr: 0x0000000011408000        Size: 0x0000000002000000 (32 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: persist                        Addr: 0x0000000013408000        Size: 0x0000000003000000 (48 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: persistbak                     Addr: 0x0000000016408000        Size: 0x0000000003000000 (48 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: bk1                            Addr: 0x0000000019408000        Size: 0x00000000003F8000 (4 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: protect1                       Addr: 0x0000000019800000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: protect2                       Addr: 0x000000001A000000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: seccfg                         Addr: 0x000000001A800000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: otp                            Addr: 0x000000001B000000        Size: 0x0000000003000000 (48 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: md1img_a                       Addr: 0x000000001E000000        Size: 0x000000000C800000 (200 MiB)      Section: UFS-LUA2
+Antumbra ✦  Name: spmfw_a                        Addr: 0x000000002A800000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: pi_img_a                       Addr: 0x000000002A900000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: dpm_a                          Addr: 0x000000002AA00000        Size: 0x0000000000400000 (4 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: scp_a                          Addr: 0x000000002AE00000        Size: 0x0000000000600000 (6 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: sspm_a                         Addr: 0x000000002B400000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: mcupm_a                        Addr: 0x000000002B500000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: gz_a                           Addr: 0x000000002B600000        Size: 0x0000000002000000 (32 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: lk_a                           Addr: 0x000000002D600000        Size: 0x0000000000400000 (4 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: boot_a                         Addr: 0x000000002DA00000        Size: 0x0000000004000000 (64 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: vendor_boot_a                  Addr: 0x0000000031A00000        Size: 0x0000000004000000 (64 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: dtbo_a                         Addr: 0x0000000035A00000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: tee_a                          Addr: 0x0000000036200000        Size: 0x0000000000500000 (5 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: sec1                           Addr: 0x0000000036700000        Size: 0x0000000000200000 (2 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: proinfo                        Addr: 0x0000000036900000        Size: 0x0000000000300000 (3 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: efuse                          Addr: 0x0000000036C00000        Size: 0x0000000000080000 (512 KiB)      Section: UFS-LUA2
+Antumbra ✦  Name: nvram                          Addr: 0x0000000036C80000        Size: 0x0000000004000000 (64 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: boot_para                      Addr: 0x000000003AC80000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: dram_para                      Addr: 0x000000003AD80000        Size: 0x0000000001900000 (25 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: connsys_bt_a                   Addr: 0x000000003C680000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: connsys_wifi_a                 Addr: 0x000000003CE80000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: connsys_gnss_a                 Addr: 0x000000003D680000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: logo_a                         Addr: 0x000000003DE80000        Size: 0x0000000003000000 (48 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: logo_b                         Addr: 0x0000000040E80000        Size: 0x0000000003000000 (48 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: bk2                            Addr: 0x0000000043E80000        Size: 0x0000000000980000 (9.5 MiB)      Section: UFS-LUA2
+Antumbra ✦  Name: md1img_b                       Addr: 0x0000000044800000        Size: 0x000000000C800000 (200 MiB)      Section: UFS-LUA2
+Antumbra ✦  Name: spmfw_b                        Addr: 0x0000000051000000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: pi_img_b                       Addr: 0x0000000051100000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: dpm_b                          Addr: 0x0000000051200000        Size: 0x0000000000400000 (4 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: scp_b                          Addr: 0x0000000051600000        Size: 0x0000000000600000 (6 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: sspm_b                         Addr: 0x0000000051C00000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: mcupm_b                        Addr: 0x0000000051D00000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: gz_b                           Addr: 0x0000000051E00000        Size: 0x0000000002000000 (32 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: lk_b                           Addr: 0x0000000053E00000        Size: 0x0000000000400000 (4 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: boot_b                         Addr: 0x0000000054200000        Size: 0x0000000004000000 (64 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: vendor_boot_b                  Addr: 0x0000000058200000        Size: 0x0000000004000000 (64 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: connsys_bt_b                   Addr: 0x000000005C200000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: connsys_wifi_b                 Addr: 0x000000005CA00000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: connsys_gnss_b                 Addr: 0x000000005D200000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: dtbo_b                         Addr: 0x000000005DA00000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: tee_b                          Addr: 0x000000005E200000        Size: 0x0000000000500000 (5 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: cust                           Addr: 0x000000005E700000        Size: 0x0000000080000000 (2 GiB)        Section: UFS-LUA2
+Antumbra ✦  Name: rescue                         Addr: 0x00000000DE700000        Size: 0x0000000008000000 (128 MiB)      Section: UFS-LUA2
+Antumbra ✦  Name: devinfo                        Addr: 0x00000000E6700000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: gsort                          Addr: 0x00000000E6F00000        Size: 0x0000000001000000 (16 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: ffu                            Addr: 0x00000000E7F00000        Size: 0x0000000000800000 (8 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: bk3                            Addr: 0x00000000E8700000        Size: 0x0000000000100000 (1 MiB)        Section: UFS-LUA2
+Antumbra ✦  Name: super                          Addr: 0x00000000E8800000        Size: 0x0000000220000000 (8.5 GiB)      Section: UFS-LUA2
+Antumbra ✦  Name: userdata                       Addr: 0x0000000308800000        Size: 0x0000001AC17F8000 (107 GiB)      Section: UFS-LUA2
+Antumbra ✦  Name: flashinfo                      Addr: 0x0000001DC9FF8000        Size: 0x0000000001000000 (16 MiB)       Section: UFS-LUA2
+Antumbra ✦  Name: SGPT                           Addr: 0x0000001DCAFF8000        Size: 0x0000000000008000 (32 KiB)       Section: UFS-LUA2

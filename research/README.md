@@ -15,6 +15,7 @@ Integrity: `MANIFEST.sha256` lists SHA-256 for every file in this folder.
 | `inputs/` | Owner-supplied originals: `flash.pcapng` (BROM), `FLASHpre.pcapng` (preloader download mode / DA2), `auth_sv5.auth`, `preloader_rock.production.bin`, `preloader_rock.factory.bin`, `DA_BR.bin` |
 | `inputs/bootrom/` | `mt6789.bootrom.bin` — public dump actually emulated (`Zenofex/SoC-BootROMs`) |
 | `inputs/rom-packages/` | Retail production and factory ROM package extracts (2026-12-27): `efuse.production.img`, `efuse.factory.img`, `pi_img.*.img`, scatter, `misc.*.txt`, `provision.*.xml`, `fw_checklist.bin`, `anti_version.txt`, per-image hash lists. Archive SHA-256s: production 7z `1b133537...1a0c692`, factory RAR `7a704937...f79a12d` |
+| `inputs/yunluo-unbrick/` | Public `meowchik69/yunluo-unbrick` commit `f61bb9f` `0xB00` subtype-7 packages (`tokpkg_sub7_final.bin`, `tokpkg_sub7_ver2.bin`) copied byte-for-byte (SHAs in 09 section 18) |
 | `derived/` | Payloads extracted from the captures: `cap_auth.bin`, `cap_da1.bin`, `cap_da2.bin`, `mtk_auth_sv5.bin`, `brom_da1_up.bin`, `brom_sla_sig.bin`, `sram_blob.bin`, `da2_extracted.bin`, `da2_full.bin`, `pre_da1*.bin`, `pre_da2*.bin` |
 | `scripts/capture/` | pcapng parsers and timeline/extraction tools for both captures |
 | `scripts/bootrom/` | BootROM disassembly helpers and Unicorn emulation harnesses |
@@ -126,5 +127,66 @@ Additive: full verification-chain documentation is in
 | `scripts/bootrom/verification/selector2_path_audit.py` | Selector-2 (`block4` `0x250`) path audit (stock keyrec pinned via `wrapper+0xc`; PSS rejected `0x700e`) |
 | `derived/e0_split_policy.bin` | 3932-byte split type-1 package (sha256 `4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`), same blob embedded in `brom_e0_test.py split` |
 | `scripts/bootrom/verification/e0_subparser_fuzz.py` | 2026-12-28 pre-SLA E0/E8 sub-parser mutation campaign (527 cases, ranged write-watch); output `outputs/verification/e0_subparser_fuzz_2026-12-28.out` |
+| `scripts/bootrom/verification/yunluo_tokenpkg_audit.py` | 2026-12-30 yunluo `0xB00` package audit: PSS x3, hash pin, `0x61bc`/`0x5bc2`/`0x6020` ROM-slot compare, token match/mismatch chain emulation |
 
 All of the above (except `__pycache__`) are included in `MANIFEST.sha256`.
+
+## Preloader CERT2 analysis pass (2026-12-29)
+
+The production-preloader certificate chain (`0x23d9de` cert1, `0x23e48a`
+cert2, `0x23de9a` post-verify parser) was analysed against `lk.img` and the
+device-tested `lk-patched.img` (CERT2 `WRAP`). Findings are in
+`../docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md` section
+17 and `../docs/mtk-v6-report/04-findings-and-verdicts.md` L20.
+
+| Path | Contents |
+|---|---|
+| `inputs/ex.py` | CERT2 exploit/signing implementation (WRAP builder) |
+| `inputs/lk.img` | stock lk combo (`lk`, `bl2_ext`, `aee`, `lk_main_dtb` + 4 cert pairs) |
+| `inputs/lk-patched.img` | device-tested combo with wrapped cert2 for `lk`/`bl2_ext`/`aee` |
+| `inputs/log2.log` | device boot log showing `img_auth_required=1` cert verifies |
+| `scripts/preloader/emu.py` | Unicorn production-preloader harness/memory map |
+| `scripts/preloader/trace_d9de.py` | cert1 selector/key extraction trace |
+| `scripts/preloader/trace_e48a_real.py` | full stock/WRAP cert1+cert2 emulation with real SHA/RSA/PSS hooks |
+| `scripts/preloader/trace_wrap_parser.py` | parser stream-pointer trace proving policy reads second cert2 copy |
+| `outputs/preloader/trace_e48a_real.txt` | stock/WRAP `0x23d9de`+`0x23e48a` return codes and policy2 hashes |
+| `outputs/preloader/trace_wrap_parser.txt` | WRAP `0x23e93e`/`0x23ea22` offsets and policy fields |
+| `outputs/preloader/trace_d9de.txt` | cert1 key lengths/modulus/policy1 trace |
+| `outputs/preloader/*.txt` | disassembly/trace listings for the preloader cert and policy functions |
+
+All of the above (except `__pycache__` and the scratch
+`inputs/HANDOVER_NOTES.md`) are included in `MANIFEST.sha256`.
+
+## Yunluo `0xB00` trailing-token bypass pass (2026-12-30)
+
+Public lead `meowchik69/yunluo-unbrick` (commit `f61bb9f`) live-verified a
+`0xB00` selector-5 subtype-7 package on MT6789/hwcode `0x1208`, superseding the
+earlier "no hardware-viable BROM SLA bypass" conclusion (the separate 3932-byte
+split-package `0x700f` cap result remains). Findings in
+`../docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md` section 18
+and `../docs/mtk-v6-report/04-findings-and-verdicts.md` L21.
+
+| Path | Contents |
+|---|---|
+| `inputs/yunluo-unbrick/tokpkg_sub7_final.bin` | primary `0xB00` package, version `(1,0x1f)`, token at `0xa40` (sha256 `37e19378...4f6ec`) |
+| `inputs/yunluo-unbrick/tokpkg_sub7_ver2.bin` | fallback `0xB00` package, version `(2,0xdf)`, token at `0xa40` (sha256 `a7ac155e...be19b`) |
+| `scripts/bootrom/verification/yunluo_tokenpkg_audit.py` | offline repo-local audit (hashes/layout/PSS x3/hash pin/ROM-slot/token emulation) |
+| `outputs/verification/yunluo_tokenpkg_audit_2026-12-30.out` | audit output, both packages; match/mismatch traces |
+| `outputs/hardware/brom_yunluo_owner_test_2026-12-30.log` | owner-device bypass log: `0xE0` status `0000`, checksum `0xab7d`, `D8` `0xe7 -> 0xe5` (sha256 `79440e6e...a90a1`) |
+
+Run: `python research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`.
+Owner-device test completed 2026-12-30 on the owner's MT6789/`hwcode=0x1208`
+unit with `tokpkg_sub7_final.bin`: `0xE0` pre-upload/upload/final status `0000`,
+checksum `0xab7d`, `D8` `e7 -> e5` (SLA bit cleared). Same-session
+`SEND_AUTH`/`SEND_DA`/`JUMP_DA` on this unit is still untested. Each fresh
+session patches `0xa40` with live `0xE7` SOC_ID before a single `0xE0` attempt
+(`0xE0` is one-shot per BROM session). Local `auth_sv5.auth` hash matches
+yunluo expected; local `DA_BR.bin` differs from yunluo-required
+`98e5851b...159a89`, so do not reuse yunluo DA1/DA2 HeapBait addresses without
+that exact DA.
+
+Guarded hardware harness (repo root): `../brom_yunluo_test.py` (`info`,
+`read-e7`, `run --execute`; optional `--auth` sends `SEND_AUTH` only after a
+confirmed bypass, optional `--da`/`--jump-da` sends the local stock DA1 and
+jumps to it; none of these options flashes). See root `README.md` for the
+safety/one-shot warning.

@@ -1,0 +1,335 @@
+==== 85a6
+0085a6: push.w     {r3, r4, r5, r6, r7, r8, sb, sl, fp, lr}
+0085aa: mov        r8, r0                                  
+0085ac: mov        r5, r2                                  
+0085ae: mov        r7, r3                                  
+0085b0: ldrd       sb, r6, [sp, #0x28]                     
+0085b4: mov        sl, r1                                  
+0085b6: ldr        r4, [r5, #0x1c]                         
+0085b8: mov        r2, r7                                  
+0085ba: mov        r1, sl                                  
+0085bc: mov        r3, r6                                  
+0085be: mov        r0, r8                                  
+0085c0: blx        r4                                      
+0085c2: mov        r4, r0                                  
+0085c4: cmp        r4, #0xff                               
+0085c6: bhs        #0x85fa                                 
+0085c8: str        r6, [sp]                                
+0085ca: mov        r3, sb                                  
+0085cc: ldr        r4, [r5, #0x24]                         
+0085ce: mov        r2, r7                                  
+0085d0: mov        r1, sl                                  
+0085d2: mov        r0, r8                                  
+0085d4: blx        r4                                      
+0085d6: mov        r4, r0                                  
+0085d8: cmp        r4, #0xff                               
+0085da: bhs        #0x85ee                                 
+0085dc: ldr        r4, [r5, #0x20]                         
+0085de: mov        r3, r6                                  
+0085e0: mov        r2, r7                                  
+0085e2: mov        r1, sl                                  
+0085e4: mov        r0, r8                                  
+0085e6: blx        r4                                      
+0085e8: mov        r4, r0                                  
+0085ea: cmp        r4, #0xff                               
+0085ec: bhs        #0x85fa                                 
+0085ee: ldr        r5, [r5, #0x20]                         
+0085f0: mov        r3, r6                                  
+0085f2: mov        r2, r7                                  
+0085f4: mov        r1, sl                                  
+0085f6: mov        r0, r8                                  
+0085f8: blx        r5                                      
+0085fa: mov        r0, r4                                  
+0085fc: pop.w      {r3, r4, r5, r6, r7, r8, sb, sl, fp, pc}
+008600: push.w     {r4, r5, r6, r7, r8, sb, sl, lr}        
+008604: mov        r7, r0                                  
+008606: mov        r5, r2                                  
+008608: mov        r6, r3                                  
+00860a: ldr.w      r8, [sp, #0x20]                         
+00860e: mov        sb, r1                                  
+008610: ldr        r4, [r5, #8]                            
+008612: mov        r2, r6                                  
+008614: mov        r3, r8                                  
+008616: mov        r1, sb                                  
+008618: mov        r0, r7                                  
+00861a: blx        r4                                      
+00861c: mov        r4, r0                                  
+00861e: cmp        r4, #0xff                               
+008620: bhs        #0x8652                                 
+008622: ldr        r4, [r5, #0x14]                         
+008624: mov        r3, r8                                  
+008626: mov        r2, r6                                  
+008628: mov        r1, sb                                  
+00862a: mov        r0, r7                                  
+00862c: blx        r4                                      
+00862e: mov        r4, r0                                  
+008630: cmp        r4, #0xff                               
+008632: bhs        #0x8646                                 
+008634: ldr        r4, [r5, #0xc]                          
+008636: mov        r3, r8                                  
+008638: mov        r2, r6                                  
+00863a: mov        r1, sb                                  
+00863c: mov        r0, r7                                  
+00863e: blx        r4                                      
+008640: mov        r4, r0                                  
+008642: cmp        r4, #0xff                               
+008644: bhs        #0x8652                                 
+008646: ldr        r5, [r5, #0xc]                          
+008648: mov        r3, r8                                  
+00864a: mov        r2, r6                                  
+00864c: mov        r1, sb                                  
+00864e: mov        r0, r7                                  
+008650: blx        r5                                      
+008652: mov        r0, r4                                  
+008654: pop.w      {r4, r5, r6, r7, r8, sb, sl, pc}        
+==== 8100
+008100: ldr        r0, [pc, #0x2c]                          ; lit@0x8130=0x11c10000
+008102: ldr        r0, [r0, #0x60]                         
+008104: ubfx       r0, r0, #0x10, #1                       
+008108: bx         lr                                      
+00810a: ldr        r0, [pc, #0x28]                          ; lit@0x8134=0x11c10130
+00810c: subs       r0, #0x10                               
+00810e: ldr        r0, [r0]                                
+008110: ubfx       r0, r0, #0xc, #1                        
+008114: bx         lr                                      
+008116: ldr        r0, [pc, #0x18]                          ; lit@0x8130=0x11c10000
+008118: ldr        r0, [r0, #0x60]                         
+00811a: ubfx       r0, r0, #0x16, #1                       
+00811e: bx         lr                                      
+008120: ldr        r0, [pc, #0x10]                          ; lit@0x8134=0x11c10130
+008122: ldr        r0, [r0]                                
+008124: ubfx       r0, r0, #3, #1                          
+008128: bx         lr                                      
+00812a: movs       r0, r0                                  
+00812c: adds       r0, #0xe0                               
+00812e: movs       r0, r2                                  
+008130: movs       r0, r0                                  
+008132: asrs       r1, r0, #7                              
+008134: lsls       r0, r6, #4                              
+008136: asrs       r1, r0, #7                              
+008138: cmp        r0, #0x10                               
+00813a: bhs        #0x8148                                 
+00813c: cbz        r1, #0x8142                             
+00813e: movs       r0, #0x10                               
+008140: str        r0, [r1]                                
+008142: movw       r0, #0x6027                             
+008146: bx         lr                                      
+008148: movs       r0, #0                                  
+00814a: bx         lr                                      
+00814c: push.w     {r4, r5, r6, r7, r8, lr}                
+008150: mov        r5, r1                                  
+008152: mov        r6, r2                                  
+008154: mov        r7, r3                                  
+008156: ldr.w      r8, [sp, #0x18]                         
+00815a: cmp        r0, #0                                  
+00815c: beq        #0x817a                                 
+00815e: mov        r4, r0                                  
+008160: movs       r2, #0x10                               
+008162: mov        r0, r4                                  
+008164: movs       r1, #0                                  
+008166: bl         #0x1287c                                
+00816a: cbz        r5, #0x8194                             
+00816c: cbz        r6, #0x8180                             
+00816e: cmp        r6, #0xff                               
+008170: bhi        #0x8186                                 
+008172: movw       r0, #0x6021                             
+008176: pop.w      {r4, r5, r6, r7, r8, pc}                
+00817a: movw       r0, #0x6026                             
+00817e: b          #0x8176                                 
+008180: movw       r0, #0x6022                             
+008184: b          #0x8176                                 
+008186: lsls       r0, r5, #0x1e                           
+008188: beq        #0x8190                                 
+00818a: movw       r0, #0x6023                             
+00818e: b          #0x8176                                 
+008190: str        r5, [r4]                                
+008192: str        r6, [r4, #4]                            
+008194: str        r7, [r4, #8]                            
+008196: str.w      r8, [r4, #0xc]                          
+00819a: movs       r0, #0                                  
+00819c: b          #0x8176                                 
+00819e: movw       r2, #0xe60                              
+0081a2: cmp        r0, r2                                  
+0081a4: bhs        #0x81b0                                 
+0081a6: cbz        r1, #0x81aa                             
+0081a8: str        r2, [r1]                                
+0081aa: movw       r0, #0x602a                             
+0081ae: bx         lr                                      
+0081b0: movs       r0, #0                                  
+0081b2: bx         lr                                      
+0081b4: push       {r4, r5, r6, lr}                        
+0081b6: mov        r5, r0                                  
+0081b8: movs       r0, #0x10                               
+0081ba: mov        r1, r5                                  
+0081bc: bl         #0x8138                                 
+0081c0: cmp        r0, #0                                  
+0081c2: bne        #0x81ec                                 
+0081c4: movw       r4, #0xe60                              
+0081c8: mov        r1, r5                                  
+0081ca: mov        r0, r4                                  
+0081cc: bl         #0x8f04                                 
+0081d0: cmp        r0, #0                                  
+0081d2: bne        #0x81ec                                 
+0081d4: mov        r1, r5                                  
+0081d6: mov        r0, r4                                  
+0081d8: bl         #0x82b0                                 
+0081dc: cmp        r0, #0                                  
+0081de: bne        #0x81ec                                 
+0081e0: mov        r1, r5                                  
+0081e2: mov        r0, r4                                  
+0081e4: pop.w      {r4, r5, r6, lr}                        
+0081e8: b.w        #0x819e                                 
+0081ec: pop        {r4, r5, r6, pc}                        
+0081ee: push       {r4, lr}                                
+0081f0: bl         #0x80ca                                 
+0081f4: cbnz       r0, #0x81fc                             
+0081f6: bl         #0x80ec                                 
+0081fa: cbz        r0, #0x8200                             
+0081fc: ldr        r0, [pc, #0x94]                          ; lit@0x8294=0x15828
+0081fe: pop        {r4, pc}                                
+008200: ldr        r0, [pc, #0x94]                          ; lit@0x8298=0x15944
+008202: pop        {r4, pc}                                
+008204: push       {r4, lr}                                
+008206: and        r0, r0, #3                              
+00820a: cmp        r0, #0                                  
+00820c: beq        #0x821a                                 
+00820e: lsls       r0, r0, #0x1e                           
+008210: bpl        #0x8234                                 
+008212: bl         #0x80ca                                 
+008216: cbz        r0, #0x822e                             
+008218: b          #0x8234                                 
+00821a: bl         #0x80ca                                 
+00821e: cbnz       r0, #0x8226                             
+008220: bl         #0x80ec                                 
+008224: cbz        r0, #0x822a                             
+008226: ldr        r0, [pc, #0x6c]                          ; lit@0x8294=0x15828
+008228: pop        {r4, pc}                                
+00822a: ldr        r0, [pc, #0x6c]                          ; lit@0x8298=0x15944
+00822c: pop        {r4, pc}                                
+00822e: bl         #0x80ec                                 
+008232: cbz        r0, #0x8238                             
+008234: ldr        r0, [pc, #0x5c]                          ; lit@0x8294=0x15828
+008236: pop        {r4, pc}                                
+008238: ldr        r0, [pc, #0x5c]                          ; lit@0x8298=0x15944
+00823a: pop        {r4, pc}                                
+00823c: push       {r4, lr}                                
+00823e: bl         #0x80ca                                 
+008242: cbnz       r0, #0x824a                             
+008244: bl         #0x80ec                                 
+008248: cbz        r0, #0x824e                             
+00824a: ldr        r0, [pc, #0x48]                          ; lit@0x8294=0x15828
+00824c: b          #0x8250                                 
+00824e: ldr        r0, [pc, #0x48]                          ; lit@0x8298=0x15944
+008250: ldr        r0, [r0]                                
+008252: pop        {r4, pc}                                
+008254: ldr        r0, [pc, #0x44]                          ; lit@0x829c=0x157e8
+008256: bx         lr                                      
+008258: push       {r4, lr}                                
+00825a: and        r4, r0, #7                              
+00825e: cmp        r4, #0                                  
+008260: beq        #0x826e                                 
+008262: lsls       r0, r4, #0x1d                           
+008264: bpl        #0x8278                                 
+008266: bl         #0x80e2                                 
+00826a: cbz        r0, #0x8272                             
+00826c: b          #0x8278                                 
+00826e: ldr        r0, [pc, #0x2c]                          ; lit@0x829c=0x157e8
+008270: pop        {r4, pc}                                
+008272: bl         #0x80ec                                 
+008276: cbz        r0, #0x8280                             
+008278: lsls       r0, r4, #0x1e                           
+00827a: bpl        #0x8284                                 
+00827c: ldr        r0, [pc, #0x20]                          ; lit@0x82a0=0x15814
+00827e: pop        {r4, pc}                                
+008280: ldr        r0, [pc, #0x20]                          ; lit@0x82a4=0x15800
+008282: pop        {r4, pc}                                
+008284: ldr        r0, [pc, #0x14]                          ; lit@0x829c=0x157e8
+008286: pop        {r4, pc}                                
+008288: ldr        r0, [pc, #0x1c]                          ; lit@0x82a8=0x15960
+00828a: bx         lr                                      
+00828c: ldr        r0, [pc, #0x18]                          ; lit@0x82a8=0x15960
+00828e: ldr        r0, [r0]                                
+008290: bx         lr                                      
+008292: movs       r0, r0                                  
+008294: ldr        r0, [r5, r0]                            
+008296: movs       r1, r0                                  
+008298: ldr        r4, [r0, r5]                            
+00829a: movs       r1, r0                                  
+00829c: ldrsb      r0, [r5, r7]                            
+00829e: movs       r1, r0                                  
+0082a0: ldr        r4, [r2, r0]                            
+0082a2: movs       r1, r0                                  
+0082a4: ldr        r0, [r0, r0]                            
+0082a6: movs       r1, r0                                  
+0082a8: ldr        r0, [r4, r5]                            
+0082aa: movs       r1, r0                                  
+0082ac: movs       r0, #0                                  
+0082ae: bx         lr                                      
+0082b0: movw       r2, #0xe60                              
+0082b4: cmp        r0, r2                                  
+0082b6: bhs        #0x82c2                                 
+0082b8: cbz        r1, #0x82bc                             
+0082ba: str        r2, [r1]                                
+0082bc: movw       r0, #0x6029                             
+0082c0: bx         lr                                      
+0082c2: movs       r0, #0                                  
+0082c4: bx         lr                                      
+0082c6: push.w     {r0, r1, r2, r3, r4, r5, r6, r7, r8, sb, sl, fp, lr}
+0082ca: sub        sp, #0xac                               
+0082cc: mov        r5, r0                                  
+0082ce: mov        r4, r2                                  
+0082d0: mov        r8, r3                                  
+0082d2: ldr        r7, [sp, #0xe0]                         
+0082d4: ldr        r0, [sp, #0xb0]                         
+0082d6: str        r0, [sp, #0xa8]                         
+0082d8: movs       r6, #0                                  
+0082da: mov.w      fp, #0xff                               
+0082de: str.w      fp, [sp, #0x44]                         
+0082e2: mov        sb, r6                                  
+0082e4: movs       r2, #8                                  
+0082e6: movs       r1, #0                                  
+0082e8: add        r0, sp, #0x88                           
+0082ea: bl         #0x1287c                                
+0082ee: movs       r2, #0x18                               
+==== 8600
+008600: push.w     {r4, r5, r6, r7, r8, sb, sl, lr}        
+008604: mov        r7, r0                                  
+008606: mov        r5, r2                                  
+008608: mov        r6, r3                                  
+00860a: ldr.w      r8, [sp, #0x20]                         
+00860e: mov        sb, r1                                  
+008610: ldr        r4, [r5, #8]                            
+008612: mov        r2, r6                                  
+008614: mov        r3, r8                                  
+008616: mov        r1, sb                                  
+008618: mov        r0, r7                                  
+00861a: blx        r4                                      
+00861c: mov        r4, r0                                  
+00861e: cmp        r4, #0xff                               
+008620: bhs        #0x8652                                 
+008622: ldr        r4, [r5, #0x14]                         
+008624: mov        r3, r8                                  
+008626: mov        r2, r6                                  
+008628: mov        r1, sb                                  
+00862a: mov        r0, r7                                  
+00862c: blx        r4                                      
+00862e: mov        r4, r0                                  
+008630: cmp        r4, #0xff                               
+008632: bhs        #0x8646                                 
+008634: ldr        r4, [r5, #0xc]                          
+008636: mov        r3, r8                                  
+008638: mov        r2, r6                                  
+00863a: mov        r1, sb                                  
+00863c: mov        r0, r7                                  
+00863e: blx        r4                                      
+008640: mov        r4, r0                                  
+008642: cmp        r4, #0xff                               
+008644: bhs        #0x8652                                 
+008646: ldr        r5, [r5, #0xc]                          
+008648: mov        r3, r8                                  
+00864a: mov        r2, r6                                  
+00864c: mov        r1, sb                                  
+00864e: mov        r0, r7                                  
+008650: blx        r5                                      
+008652: mov        r0, r4                                  
+008654: pop.w      {r4, r5, r6, r7, r8, sb, sl, pc}        

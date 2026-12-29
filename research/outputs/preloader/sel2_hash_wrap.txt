@@ -1,0 +1,123 @@
+
+===== 0x240386 =====
+00240386: f0b5     push {r4, r5, r6, r7, lr}
+00240388: 03af     add r7, sp, #0xc
+0024038a: 2de9000f push.w {r8, sb, sl, fp}
+0024038e: 85b0     sub sp, #0x14
+00240390: 8246     mov sl, r0
+00240392: 4ff40070 mov.w r0, #0x200
+00240396: 9046     mov r8, r2
+00240398: 0e46     mov r6, r1
+0024039a: fff786f9 bl #0x23f6aa
+0024039e: 0028     cmp r0, #0
+002403a0: 53d0     beq #0x24044a
+002403a2: 0546     mov r5, r0
+002403a4: 4ff48060 mov.w r0, #0x400
+002403a8: fff77ff9 bl #0x23f6aa
+002403ac: 0028     cmp r0, #0
+002403ae: 4fd0     beq #0x240450
+002403b0: 8346     mov fp, r0
+002403b2: 4ff48060 mov.w r0, #0x400
+002403b6: fff778f9 bl #0x23f6aa
+002403ba: 0028     cmp r0, #0
+002403bc: 50d0     beq #0x240460
+002403be: 8146     mov sb, r0
+002403c0: 4ff48060 mov.w r0, #0x400
+002403c4: fff771f9 bl #0x23f6aa
+002403c8: 0028     cmp r0, #0
+002403ca: 56d0     beq #0x24047a
+002403cc: cde900b9 strd fp, sb, [sp]
+002403d0: 0446     mov r4, r0
+002403d2: 0290     str r0, [sp, #8]
+002403d4: 2846     mov r0, r5
+002403d6: 5146     mov r1, sl
+002403d8: 5246     mov r2, sl
+002403da: 3346     mov r3, r6
+002403dc: cdf81080 str.w r8, [sp, #0x10]
+002403e0: 00f060f8 bl #0x2404a4
+002403e4: 4ff00f08 mov.w r8, #0xf
+002403e8: 2846     mov r0, r5
+002403ea: 2946     mov r1, r5
+002403ec: 2a46     mov r2, r5
+002403ee: 3346     mov r3, r6
+002403f0: cde900b9 strd fp, sb, [sp]
+002403f4: 0294     str r4, [sp, #8]
+002403f6: 00f055f8 bl #0x2404a4
+002403fa: b8f10108 subs.w r8, r8, #1
+002403fe: f3d1     bne #0x2403e8
+00240400: 2846     mov r0, r5
+00240402: 2946     mov r1, r5
+00240404: 5246     mov r2, sl
+00240406: 3346     mov r3, r6
+00240408: cde900b9 strd fp, sb, [sp]
+0024040c: 0294     str r4, [sp, #8]
+0024040e: 00f049f8 bl #0x2404a4
+00240412: 0498     ldr r0, [sp, #0x10]
+00240414: 2946     mov r1, r5
+00240416: 4ff40072 mov.w r2, #0x200
+0024041a: f8f703ff bl #0x239224
+0024041e: 2846     mov r0, r5
+00240420: 4ff40071 mov.w r1, #0x200
+00240424: fff7abf9 bl #0x23f77e
+00240428: 5846     mov r0, fp
+0024042a: 4ff48061 mov.w r1, #0x400
+0024042e: fff7a6f9 bl #0x23f77e
+00240432: 4846     mov r0, sb
+00240434: 4ff48061 mov.w r1, #0x400
+00240438: fff7a1f9 bl #0x23f77e
+0024043c: 2046     mov r0, r4
+0024043e: 4ff48061 mov.w r1, #0x400
+00240442: fff79cf9 bl #0x23f77e
+00240446: 0020     movs r0, #0
+00240448: 28e0     b #0x24049c
+0024044a: 4ff0ff30 mov.w r0, #-1
+0024044e: 25e0     b #0x24049c
+00240450: 2846     mov r0, r5
+00240452: 4ff40071 mov.w r1, #0x200
+00240456: fff792f9 bl #0x23f77e
+0024045a: 6ff00100 mvn r0, #1
+0024045e: 1de0     b #0x24049c
+00240460: 2846     mov r0, r5
+00240462: 4ff40071 mov.w r1, #0x200
+00240466: fff78af9 bl #0x23f77e
+0024046a: 5846     mov r0, fp
+0024046c: 4ff48061 mov.w r1, #0x400
+00240470: fff785f9 bl #0x23f77e
+00240474: 6ff00200 mvn r0, #2
+00240478: 10e0     b #0x24049c
+0024047a: 2846     mov r0, r5
+0024047c: 4ff40071 mov.w r1, #0x200
+00240480: fff77df9 bl #0x23f77e
+00240484: 5846     mov r0, fp
+00240486: 4ff48061 mov.w r1, #0x400
+0024048a: fff778f9 bl #0x23f77e
+0024048e: 4846     mov r0, sb
+00240490: 4ff48061 mov.w r1, #0x400
+00240494: fff773f9 bl #0x23f77e
+00240498: 6ff00300 mvn r0, #3
+0024049c: 05b0     add sp, #0x14
+0024049e: bde8000f pop.w {r8, sb, sl, fp}
+002404a2: f0bd     pop {r4, r5, r6, r7, pc}
+002404a4: f0b5     push {r4, r5, r6, r7, lr}
+002404a6: 03af     add r7, sp, #0xc
+002404a8: 2de9000f push.w {r8, sb, sl, fp}
+002404ac: 8fb0     sub sp, #0x3c
+002404ae: bd68     ldr r5, [r7, #8]
+002404b0: cde90b31 strd r3, r1, [sp, #0x2c]
+002404b4: 0023     movs r3, #0
+002404b6: 0490     str r0, [sp, #0x10]
+002404b8: 0020     movs r0, #0
+002404ba: 45f82300 str.w r0, [r5, r3, lsl #2]
+002404be: 0133     adds r3, #1
+002404c0: b3f5807f cmp.w r3, #0x100
+002404c4: f9d1     bne #0x2404ba
+002404c6: a946     mov sb, r5
+002404c8: 0021     movs r1, #0
+002404ca: 52f82100 ldr.w r0, [r2, r1, lsl #2]
+002404ce: 4ff0000b mov.w fp, #0
+002404d2: 88b3     cbz r0, #0x240538
+002404d4: 4ff0000c mov.w ip, #0
+002404d8: 0c9b     ldr r3, [sp, #0x30]
+002404da: 85b2     uxth r5, r0
+002404dc: 000c     lsrs r0, r0, #0x10
+002404de: 53f82c40 ldr.w r4, [r3, ip, lsl #2]

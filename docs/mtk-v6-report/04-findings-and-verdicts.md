@@ -6,18 +6,38 @@ here with what was done and the outcome. Method tags are the same as in
 
 ## Verdict summary
 
-- **BROM SLA bypass exists only in emulation (2026-12-27/28):** a selector-5
-  subtype-7 policy package with **duplicate type-1 TLV entries** exploits a
-  parser disagreement between `0x61e6` (last type-1 entry is checked against the
-  fuse hash) and `0x8768` (fixed-offset attacker keyrecs are used for PSS
-  verification). With the genuine eFuse hash it returns `0x63d4 = 0`, sets the
-  verify sentinel, and `0x5b54()` (SLA required) returns 0. The package is
-  3932 bytes (`0xf5c`), but the `0xE0` wrapper caps uploads at
-  `0x101500 - 0x100a00 = 0xB00` (2816) and rejects it with `0x700f` before
-  upload; the hardware run on 2026-12-28 returned `0x700f` twice with SLA still
-  enforced (`0xD4` -> `0x1d02`). No hardware-viable way was found to shrink the
-  package or extend the upload into the ASCII-only `0x101500` log buffer. See
-  L14 and `09` sections 10–11. **No BROM SLA bypass on silicon.**
+- **BROM SLA bypass: live-verified on same SoC class (2026-12-29) and on the owner's device (2026-12-30), superseding earlier closures.**
+  The public `meowchik69/yunluo-unbrick` repo (commit `f61bb9f`) live-tested a
+  `0xB00` selector-5 subtype-7 genuine stock-signed package on a Redmi Pad
+  `yunluo` (MT6789/MT8781, `hwcode=0x1208`, stock `OS1.0.9.0.ULYMIXM_14.0`):
+  patching only the uncovered trailing 32-byte token at `0xa40` with the live
+  `0xE7` SOC_ID gave `0xE0` upload/final status `0000`, `0xD8` `0xe7 -> 0xe5`,
+  and then `auth_sv5.auth`/`SEND_DA`/`JUMP_DA` success in the same session.
+  On 2026-12-30 the owner's MT6789/`hwcode=0x1208` unit reproduced the bypass
+  with `tokpkg_sub7_final.bin`: `0xE0` pre-upload/final status `0000` with
+  matching checksum `0xab7d`, `0xD8` `0xe7 -> 0xe5` (log
+  `research/outputs/hardware/brom_yunluo_owner_test_2026-12-30.log`; `05`
+  result 10). Same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA` on the owner's unit
+  is not yet tested.
+  `block4[0x30]=0x81` selects `0x61bc`; `0x6020` compares the overlapping last
+  type-1 keyrec at `0x1c4` to ROM slot A0, while fixed verifier `0x8768` checks
+  PSS sig1/sig2/sig3 under fixed keyrecs `0x80`/`0x28c`/`0x5ac` (sig1 is not
+  under ROM A0). Scanner `0x61e6` records last type-4 node at `0xa30` and sets
+  `[ctx+0x10]=BLOB+0xa40`; `0x63d4`/`0x63b2` compares that trailing token with
+  `[0x1033e4]` (fixed nodeC token at `0x8fc` is zero). Local audit:
+  `yunluo_tokenpkg_audit.py` (match -> `r63d4=0`, `5b54=0`, policy
+  `0x103094=0x80000081`, sentinel `0x66556655`; mismatch -> `0x7011`,
+  `5b54=1`, policy wiped). See L21, `05` result 10, and `09` section 18.
+- **Separate 3932-byte split package remains emulation-only/blocked by cap:**
+  a selector-5 subtype-7 package with duplicate type-1 TLV entries exploits a
+  parser disagreement between `0x61e6` (last type-1 entry checked against fuse
+  hash) and `0x8768` (fixed-offset keyrecs used for PSS). With the genuine
+  fuse hash it returns `0x63d4=0`, sets the sentinel, and `0x5b54()` returns 0
+  in emulation. That package is 3932 bytes (`0xf5c`); the `0xE0` wrapper caps
+  uploads at `0xB00` (2816) and the 2026-12-28 hardware run returned `0x700f`
+  twice with SLA still enforced (`0xD4` -> `0x1d02`). The `<=0xB00` placement
+  audit remains valid for that split construction only. See L14 and `09`
+  sections 10-12.
 - **One real logic flaw exists in the BROM**: the `0xD6` gate skips SLA when no
   write was attempted in the session (`0xfa60`, checks at `0xfa74` / `0xfabe`).
   Confirmed in emulation and on the physical device. It is not a BROM bypass
@@ -32,6 +52,13 @@ here with what was done and the outcome. Method tags are the same as in
 - **The SLA signature is structurally weak**: it certifies only a 16-byte
   challenge, with no device/operation binding, so its freshness equals the
   device's RNG freshness.
+- **Preloader CERT2 ASN.1 type confusion (device-confirmed, 2026-12-29):**
+  `0x23d9de`/`0x23e48a` verify a wrapped original cert2 while `0x23de9a`
+  extracts policy hashes from an appended copy; a forged WRAP cert2 accepts
+  modified `lk`/`bl2_ext`/`aee` lk-combo records under the stock signature
+  (`img_auth_required=1`). This is below the BROM and does not bypass SLA,
+  expose production-preloader USBDL, or cover ATF/`tee_a`; see L20 and `09`
+  section 17.
 
 ## Leads tested
 
@@ -92,14 +119,17 @@ here with what was done and the outcome. Method tags are the same as in
   4-byte OOB read at `0x102200` from the TLV walker `0x10566` (status
   `0x8001`). Read-only, no state corruption.
 
-### L4. MMM verify path (`0xE0`/`0xE8`) — PARSER/VERIFIER DISAGREEMENT (EMULATION ONLY, BLOCKED BY UPLOAD CAP, SEE L14)
+### L4. MMM verify path (`0xE0`/`0xE8`) - PARSER/VERIFIER DISAGREEMENT; split package blocked by cap (L14), but `0xB00` trailing-token bypass live-verified (L21)
 
 Earlier verdict was "parser bugs = DoS at most"; the 2026-12-27 chain audit
 superseded that with a verification bypass in emulation via duplicate type-1
 TLV entries (L14, `09` section 10). The 2026-12-28 hardware run showed the
-3932-byte package is rejected pre-upload with `0x700f` because the wrapper caps
-uploads at `0xB00` bytes; no hardware-viable shrink was found. The notes below
-are still accurate for the legacy single-node forged package.
+3932-byte split package is rejected pre-upload with `0x700f` because the
+wrapper caps uploads at `0xB00` bytes. That cap result still holds for the split
+package, but the later yunluo `0xB00` genuine stock-signed package bypasses the
+chain without private keys by abusing the trailing-token pointer (L21, `09`
+section 18). The notes below are still accurate for the legacy single-node
+forged package.
 
 - `0x63d4` itself has no SLA check, and the wire wrapper `0xfd62` also lets a
   fresh session through: `0x65ea()==1` allows the upload, so the parser and
@@ -227,7 +257,7 @@ are still accurate for the legacy single-node forged package.
   those exact factory descriptors; `flash` wrote only `logo_a`, so the captured
   tail stage is not explained by the production preloader binary. Open.
 
-### L14. Selector-5 subtype-7 TLV duplicate type-1 split — EMULATION BYPASS, BLOCKED ON HARDWARE BY UPLOAD CAP [EMU][HW]
+### L14. Selector-5 subtype-7 TLV duplicate type-1 split - EMULATION BYPASS, THIS SPLIT PACKAGE STILL BLOCKED BY UPLOAD CAP; superseded by L21 `0xB00` token package [EMU][HW]
 
 - **Where:** TLV scan `0x12168` → `0x61e6` subtype-7 handler vs verifier
   `0x8768` (called by `0x8f2a` selector 5), reached pre-SLA through `0xE0`
@@ -258,9 +288,12 @@ are still accurate for the legacy single-node forged package.
   the BootROM log ring buffer `0x101500..0x101900` (ASCII-only) and no
   alternative stock-keyrec copy is mapped in pre-SLA SRAM. See `09` sections
   10–11.
-- **Verdict:** verifier-logic bypass proven in emulation only; **not reachable
-  on the owner's hardware with current primitives** because the package exceeds
-  the `0xB00` upload cap. No BROM SLA bypass on silicon.
+- **Verdict:** verifier-logic bypass proven in emulation for this specific
+  3932-byte duplicate-type-1 split package; **not reachable on the owner's
+  hardware** because the package exceeds the `0xB00` upload cap. This does
+  **not** close the selector-5 `0xB00` surface: see L21 for the separate
+  genuine stock-signed `0xB00` package live-verified on same-class hardware
+  via the trailing-token pointer bug.
 
 ### L15. All-in-one hardware suite (`brom_all_test.py suite`, 2026-12-28) — NO NEW BYPASS LEAD
 
@@ -288,7 +321,9 @@ are still accurate for the legacy single-node forged package.
   bit14=0 -> L3CF skip active by fuse), `0x11c10810=1`, and
   `sbc_pub_key_hash` = SHA-256(keyblock1) `d1d93cd4...efc6c691` (match). The
   fuse-hash path `0x5c2e` is the active pin; `0x6fe8` is unreachable (0x801a=0).
-- No E0/E8/E2/E3 hardware result reopened a BROM SLA bypass lead.
+- No E0/E8/E2/E3 hardware result in that 2026-12-28 suite reopened a BROM SLA
+  bypass lead (historical; the later same-class yunluo `0xB00` package in L21
+  does bypass the chain).
 - **E0/E8 sub-parser mutation campaign (2026-12-28, [EMU]):**
   `research/scripts/bootrom/verification/e0_subparser_fuzz.py` ran 527
   mutations of the selector-5/subtype-7 packages (legacy fixture, 3932-byte
@@ -523,6 +558,91 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
   `0x9314` -> `0x9260` build a descriptor and invoke it (`0x15960` table).
 - **No new BROM bypass.**
 
+### L20. Production-preloader CERT2 ASN.1 type confusion (2026-12-29) - WRAP cert chain bypass, not BROM
+
+- **Where [STATIC][EMU]:** production preloader cert verifier `0x23d9de`
+  (cert1) / `0x23e48a` (cert2); post-verify policy parser `0x23de9a` /
+  `0x23e93e` / `0x23ea22`; crypto helpers `0x23fb22` SHA-256, `0x23fb40`
+  RSA-2048 little-endian modexp, `0x23fb60` PSS-SHA256.
+- **Mechanism:** a `WRAP` cert2 (DER `0x797`) is a top-level tag-3 `BIT STRING`
+  containing the stock signed cert2 (`0x3c9` bytes) followed by a second cert2
+  copy at DER `0x3ce` with forged image hash (DER `0x5c1`) while keeping the
+  header hash (DER `0x5f9`). `0x23e116` hashes the wrapped original (WRAP
+  `0x40000209`, length `0x278`; same digest `6a5905aa...` as stock) and PSS
+  passes. `0x23de9a` resets stream pointers from `[0x2f8428]`/`[0x2f842c]`
+  every call; the parser skips the whole tag-3 wrapper (`0x40000200` ->
+  `0x400005ce`) and extracts policy2 `+0x3c` from the second copy `.2.4`
+  (`0x400007f6` -> hash at `0x5f9`) and `+8` from `.2.1` (`0x400007be` ->
+  hash at `0x5c1`).
+- **Emulation proof:** full `0x23d9de` + `0x23e48a` with real crypto hooks
+  returns `0` on stock and WRAP; policy1 key `0x100`/`3`,
+  modulus `d1ad50ec...`, policy2 header hash `7847f39b...` unchanged, image
+  hash changes `501263e1...` -> `599acc13...`.
+- **Device proof:** `lk-patched.img` (modifies `lk`, `bl2_ext`, `aee`; wraps
+  their three cert2 records; `lk_main_dtb` unchanged) boots; `log2.log`
+  `307914`-`307929`, `61401`-`61416` show `img_auth_required = 1`,
+  `cert verify ... bl2_ext/aee ... ok`, load success. This contradicts the
+  earlier unlocked-seccfg skip claim. LK later prints `img_auth_required = 0`
+  for its own loads (`308785`+).
+- **Scope / verdict:** preloader-stage lk-combo integrity bypass (unsigned
+  `lk`, `bl2_ext`, `aee`), **not** a BROM SLA bypass; production preloader still
+  has USBDL compiled out, and ATF/`tee_a` (separate 196,992 B partition, log
+  `308581`-`308597`) is not covered. Later loader `cert chain vfy pass`
+  verifier and LK fastboot/storage write gates remain to audit. Details
+  `09` section 17.
+
+### L21. Selector-5 subtype-7 `0xB00` trailing-token bypass (`yunluo-unbrick`, 2026-12-29) [EMU][WEB]
+
+- **Source:** public `https://github.com/meowchik69/yunluo-unbrick` (commit
+  `f61bb9f`), live-run evidence 2026-12-29 on Redmi Pad `yunluo`
+  (MT6789/MT8781, `hwcode=0x1208`, stock `OS1.0.9.0.ULYMIXM_14.0`).
+- **Package:** `tokpkg_sub7_final.bin` / `tokpkg_sub7_ver2.bin`, both 2816 B
+  (`0xB00`), sha256 `37e19378...4f6ec` and `a7ac155e...be19b`; copies in
+  `research/inputs/yunluo-unbrick/`. Root selector 5, subtype 7 at `P=0x6c`,
+  `block4[0x30]=0x81`, TLV entries `0x70(type1,0x144)`,
+  `0x1b4(type1,0x52c)`, `0x6e0(type3,0x350)`, `0xa30(type4,0x144)`; trailing
+  32-byte token at `0xa40` (initially `00112233...eeff` twice).
+- **Mechanism:** genuine stock-signed package; no private key required. Bit7 of
+  `block4[0x30]` takes `0x61bc` so `0x5bc2`/`0x6020` compares the overlapping
+  last type-1 keyrec at `0x1c4` against ROM slot A0 (double-size header,
+  limb-swapped modulus) with no fuse-hash pin. Fixed verifier `0x8768` checks
+  PSS sig1/sig2/sig3 over fixed nodes `0x70..0xa30` with keyrecs at
+  `0x80`/`0x28c`/`0x5ac` (sig1 under `0x80`, not ROM A0), main hash pin at
+  `0x7cc`, fixed nodeC token at `0x8fc` zero. Scanner `0x61e6` records the last
+  type-4 node at `0xa30` and stores `[ctx+0x10]=BLOB+0xa40`; `0x63d4`/`0x63b2`
+  compares `BLOB+0xa40` with `[0x1033e4]` (live `0xE7` SOC_ID).
+- **Local emulation:** `yunluo_tokenpkg_audit.py` (output
+  `research/outputs/verification/yunluo_tokenpkg_audit_2026-12-30.out`): all
+  PSS checks, hash pin, ROM-slot compare true for both packages; with
+  `EFUSE_10810=1` final package (version `(1,0x1f)`) matching token gives
+  `r63d4=0`, `5b54=0`, sentinel `0x66556655`, policy `0x103094=0x80000081`,
+  trace `61e6->6176->61b0->61bc->5bc2->6020->8768->8658 x3->63b2` with
+  `63b2(r0=BLOB+0xa40)`; wrong token gives `0x7011`, `5b54=1`, policy wiped.
+  Ver2 package has version `(2,0xdf)` and is the fallback when
+  `EFUSE_10810==0xffffffff`.
+- **Live evidence [WEB]:** patch `0xa40` with live `0xE7` SOC_ID, send one
+  `0xE0` len `0xB00`; upload/final status `0000`; `0xD8` `0xe7 -> 0xe5`;
+  same session `auth_sv5.auth` + `SEND_DA(DA1@0x200000,len 0x610c0,siglen 0x100)`
+  + `JUMP_DA` succeeded.
+- **Reuse limits:** local `auth_sv5.auth` hash matches yunluo expected
+  (`f75f4387...`); local `DA_BR.bin` hash `9fbe2e9a...` differs from yunluo
+  expected `98e5851b...`, so only the BROM bypass is directly reusable here;
+  do not reuse yunluo's DA1/DA2 HeapBait chain without the exact stock
+  `DA_BR.bin`.
+- **Status:** local emulation/audit complete; owner-device hardware test
+  completed 2026-12-30 with `brom_yunluo_test.py` (`run --execute --wait 120`):
+  hwcode `0x1208`, handshake `5ff5affa`, eFuses `0x4e`/`0x1000`/`0x8440`/`1`,
+  `tokpkg_sub7_final.bin` patched with live `0xE7` SOC_ID (sha256
+  `9181c24f...45d3`), `0xE0` pre-upload/upload/final status `0000` with matching
+  checksum `0xab7d`, `0xD8` `0xe7 -> 0xe5` (SLA bit cleared). Log:
+  `research/outputs/hardware/brom_yunluo_owner_test_2026-12-30.log`
+  (sha256 `79440e6e...a90a1`); `05` result 10. This confirms the bypass on the
+  owner's device; same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA`, DA1/DA2,
+  Carbonara policy/SBC patch, DA extensions, and 73-partition GPT were then
+  confirmed on 2026-12-30 via patched penumbra (`05` result 11). This supersedes
+  the earlier "no hardware-viable BROM SLA bypass" / "selector-5 cannot pass"
+  conclusions; the separate 3932-byte split package cap result (L14) remains.
+
 ## Open items (not verified)
 
 1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` /
@@ -553,7 +673,9 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
    read-only MMIO). Selector-5 skip of the `0x63b2` compare requires
    `[0x106bac]==3`; no host control or observed status 3. The split package's
    `0x7011` path is untested on silicon because the 3932-byte package exceeds
-   the `0xB00` upload cap (`0x700f`).
+   the `0xB00` upload cap (`0x700f`); the separate `0xB00` yunluo package (L21)
+   reaches the trailing-token compare and was confirmed on the owner's device
+   on 2026-12-30 (`05` result 10).
 9. ~~Whether the `0xDA` SRAM window persists across a real warm reset~~ -
    **closed 2026-12-28**: `da_persist --style full` fired the reset and the
    canary/mask/magic read zero afterwards (`05` result 6).

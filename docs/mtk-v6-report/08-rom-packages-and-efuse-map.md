@@ -127,12 +127,15 @@ signed object usable to pass the SLA challenge without the vendor key. The
 `da_efuse_blow` code is reachable only from an already-running preloader/DA and
 only blows fuses.
 
-The `0xE0` policy-package and E2/E5 parser leads are now closed: the hardware
-run confirmed the fresh-session wrapper allowed the forged upload
-(`pre-upload 0x0000`) and the real `0x63d4` verifier rejected it with `0x700e`
-(`0xD4` probe still `0x1d02`, see `05`); the 2026-12-29 `e2_e5_parser_audit.py`
-found no write/control-flow primitive in E2/E5 parsing, only read-only OOB/DoS
-(`04` L3/L5/L15/L17, `09` section 15). No BROM SLA bypass on silicon.
+The `0xE0` policy-package and E2/E5 parser leads are closed for the forged and
+duplicate-type-1 packages tested here: the hardware run confirmed the
+fresh-session wrapper allowed the forged upload (`pre-upload 0x0000`) and the
+real `0x63d4` verifier rejected it with `0x700e` (`0xD4` probe still `0x1d02`,
+see `05`); the 2026-12-29 `e2_e5_parser_audit.py` found no write/control-flow
+primitive in E2/E5 parsing, only read-only OOB/DoS (`04` L3/L5/L15/L17, `09`
+section 15). At the time of this package analysis no BROM SLA bypass was known;
+this was superseded on 2026-12-30 by the live-verified `yunluo-unbrick` `0xB00`
+trailing-token package (`09` section 18, `04` L21).
 
 Capture/preloader caveat: both `FLASHpre.pcapng` and the `flash.pcapng` reboot
 tail enumerate `0e8d:2000` with descriptors that match the factory preloader
