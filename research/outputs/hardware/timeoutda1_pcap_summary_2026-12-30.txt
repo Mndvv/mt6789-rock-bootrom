@@ -1,0 +1,39 @@
+timeoutda1.pcapng parse summary (owner MTK USB capture, 2026-12-30)
+===================================================================
+Source: C:\Users\Stark\Documents\timeoutda1.pcapng
+Size: 16010936 bytes
+SHA-256: 6a037f3780ed0e5302d3574aad0e9b62fee8f194dd063b7e6a3a04d8692264fe
+MTK USB target: USBPcap bus 2, device 255, bulk endpoints 0x01/0x81.
+Other USB devices in capture (bus 2 dev 1, bus 3 dev 1, bus 4 dev 1) ignored.
+Capture MTK bulk stream: 250 packets, 2026-12-30 02:32:39.181 .. 02:33:39.796 local
+(60.614 s total). Capture file mtime 02:34:14; patched antumbra.exe built 02:25:15.
+
+DA1 XML command sequence (timestamps relative to first MTK bulk packet):
+  0.566398 IN  102 bytes  CMD:START
+  0.567028 OUT 348 bytes  CMD:SET-RUNTIME-PARAMETER
+       checksum_level=NONE battery_exist=AUTO-DETECT da_log_level=DEBUG
+       log_channel=UART system_os=WINDOWS initialize_dram=YES
+  0.581825 IN  149 bytes  CMD:END
+  0.584274 IN  102 bytes  CMD:START
+  0.584876 OUT 247 bytes  CMD:HOST-SUPPORTED-COMMANDS
+  0.596166 IN  149 bytes  CMD:END
+  0.598546 IN  102 bytes  CMD:START
+  0.599280 OUT 107 bytes  CMD:NOTIFY-INIT-HW
+  0.604981 IN  149 bytes  CMD:PROGRESS-REPORT, message="init-hw"
+  0.605598 OUT   3 bytes  OK (host ACK to progress report)
+ 60.614407 IN    0 bytes  USB IN canceled, status 0xc0010000
+  gap host ACK -> cancel: 60.008809 s
+
+Conclusions:
+- Command order in timeout capture is already the corrected order:
+  SET-RUNTIME-PARAMETER -> HOST-SUPPORTED-COMMANDS -> NOTIFY-INIT-HW.
+  SET-HOST-INFO was NOT sent before NOTIFY-INIT-HW.
+- The 60.009 s wait matches the patched 60 s DA1 init/progress timeout, not the
+  upstream 1 s timeout. The capture is therefore post-order-fix / post-timeout-patch.
+- No DA1 data arrived after the host ACK to PROGRESS-REPORT init-hw; log channel
+  was UART, so no USB DA logs exist in this capture.
+- Old claim "root cause was SET-HOST-INFO before NOTIFY-INIT-HW" is stale and
+  contradicted by this capture. The residual DA1 init hang is intermittent.
+- Both UART DEBUG and USB DEBUG runs have also completed on this device; hang is
+  not deterministic for any single log-channel/level setting. USB log channel
+  is preferred for diagnosis because DA1 logs traverse USB.

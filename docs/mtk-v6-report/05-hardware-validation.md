@@ -444,13 +444,35 @@ Sequence confirmed on device (`hwcode=0x1208`, handshake `5ff5affa`):
 - Detail log also records `misc` partition readback 0x80000 bytes (UPLOAD-FILE
   + completion).
 
-Earlier 2026-12-30 attempt timed out after DA1 `CMD:PROGRESS-REPORT init-hw`;
-root cause was penumbra's `SET-HOST-INFO` sent before `NOTIFY-INIT-HW`. The
-capture (`research/outputs/xml_frames.txt` DEV frames 8-10) and mtkclient
-`Library/DA/xmlflash/xml_lib.py::setup_hw_init` both order `NOTIFY-INIT-HW`
-before `SET-HOST-INFO`, and device replies `OK!EOT` then `CMD:END` to the
-progress report. Patch reorders those commands and raises the progress wait
-timeout to 60 s.
+Earlier 2026-12-30 attempt timed out after DA1 `CMD:PROGRESS-REPORT init-hw`.
+The SP Flash Tool capture (`research/outputs/xml_frames.txt` DEV frames 8-10)
+and mtkclient `Library/DA/xmlflash/xml_lib.py::setup_hw_init` order
+`NOTIFY-INIT-HW` before `SET-HOST-INFO`, and the device replies `OK!EOT` then
+`CMD:END` to the progress report. Penumbra was reordered to match and its
+progress-wait timeout raised to 60 s.
+
+The old claim that wrong command order caused the hung run is stale. Re-parsing
+the owner timeout capture (`C:\Users\Stark\Documents\timeoutda1.pcapng`, sha256
+`6a037f3780ed0e5302d3574aad0e9b62fee8f194dd063b7e6a3a04d8692264fe`; summary
+`research/outputs/hardware/timeoutda1_pcap_summary_2026-12-30.txt`) shows MTK
+traffic on USBPcap bus 2 dev 255 with the already-correct order:
+`SET-RUNTIME-PARAMETER` (`log_channel UART`, `da_log_level DEBUG`,
+`initialize_dram YES`) -> `HOST-SUPPORTED-COMMANDS` -> `NOTIFY-INIT-HW` ->
+device `PROGRESS-REPORT init-hw` -> host `OK` -> 60.009 s silence -> USB IN
+canceled (`0xc0010000`). The capture postdates the patched 60 s binary. Both
+UART DEBUG and USB DEBUG runs have also completed on device, so the hang is a
+residual intermittent DA1-init stall, not deterministic on log channel/level.
+Static unbounded-poll candidates reachable from DA1 `init_hw`:
+- UART TX wait loop `0x246b0c` (via `0x251d38`, when `log_channel` is UART).
+- PWRAP status poll `0x2431e8` (battery/PMIC path `0x20aa00` -> `0x242654`/
+  `0x2425dc`).
+- I2C ACKERR path around `0x2381dc`/`0x2408d8` (successful run shows a
+  nonfatal ACKERR on PMIC reg `0x122`).
+- DRAM calibration/memory test `0x2022cc` (observed loops bounded so far).
+
+Patch now adds log diagnostics for localization: `antumbra.log` `[+Nms]`
+timestamps, `da.log` session header + per-line `[+Nms]` timestamps, and debug
+markers around the DA1 `init-hw` wait/ACK/completion.
 
 Writing status: not yet live-tested. Carbonara patched DA2 security-policy and
 SBC helpers to return 0 and extensions are loaded, so the write path is

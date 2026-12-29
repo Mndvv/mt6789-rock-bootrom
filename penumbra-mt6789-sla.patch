@@ -19,6 +19,54 @@ index da0aaf6..af1c923 100644
  
      let mut dev = builder.build()?;
  
+diff --git a/app/src/cli/helpers/logging.rs b/app/src/cli/helpers/logging.rs
+index 1415309..7e28b44 100644
+--- a/app/src/cli/helpers/logging.rs
++++ b/app/src/cli/helpers/logging.rs
+@@ -7,6 +7,7 @@ use std::fs::OpenOptions;
+ use std::io::Write;
+ use std::sync::mpsc;
+ use std::thread;
++use std::time::{Instant, SystemTime, UNIX_EPOCH};
+ 
+ use log::warn;
+ use penumbra::DeviceLog;
+@@ -14,18 +15,33 @@ use penumbra::DeviceLog;
+ pub fn setup_file_logger(path: &str) -> Option<DeviceLog> {
+     match OpenOptions::new().create(true).append(true).open(path) {
+         Ok(mut file) => {
+-            let (tx, rx) = mpsc::sync_channel::<String>(100);
++            let start = Instant::now();
++            let wall_ms =
++                SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
++            let _ = writeln!(
++                file,
++                "\n===== DA log session start unix_ms={} pid={} =====",
++                wall_ms,
++                std::process::id()
++            );
++            let (tx, rx) = mpsc::channel::<String>();
+ 
+             thread::spawn(move || {
++                let mut at_line_start = true;
+                 while let Ok(msg) = rx.recv() {
++                    let elapsed = start.elapsed().as_millis();
++                    if at_line_start && write!(file, "[+{elapsed}ms] ").is_err() {
++                        break;
++                    }
+                     if file.write_all(msg.as_bytes()).is_err() {
+                         break;
+                     }
++                    at_line_start = msg.ends_with('\n');
+                 }
+             });
+ 
+             let device_log = DeviceLog::with_on_push(Box::new(move |msg| {
+-                let _ = tx.try_send(msg.into());
++                let _ = tx.send(msg.into());
+             }));
+ 
+             Some(device_log)
 diff --git a/app/src/cli/macros.rs b/app/src/cli/macros.rs
 index def6e73..ddeaa41 100644
 --- a/app/src/cli/macros.rs
@@ -60,6 +108,67 @@ index 7fe574a..e22f448 100644
      /// Enable USB DA logging
      #[arg(long = "usb-log", global = true, help_heading = "Device & Connection Options")]
      pub usb_log: bool,
+diff --git a/app/src/logger.rs b/app/src/logger.rs
+index 51c2678..cc74874 100644
+--- a/app/src/logger.rs
++++ b/app/src/logger.rs
+@@ -5,6 +5,7 @@
+ use std::fs::File;
+ use std::io::Write;
+ use std::sync::{Arc, Mutex};
++use std::time::{Instant, SystemTime, UNIX_EPOCH};
+ 
+ use colored::Colorize;
+ use env_logger::fmt::Formatter;
+@@ -18,10 +19,23 @@ pub const ERROR_SYMBOL: &str = "❂";
+ 
+ pub fn init_logger(tui_mode: bool, verbose: bool) {
+     let mut builder = env_logger::Builder::new();
++    let start = Instant::now();
+ 
+     let log_file: Option<Arc<Mutex<File>>> = if verbose {
+         match File::create(LOG_FILE_PATH) {
+-            Ok(file) => Some(Arc::new(Mutex::new(file))),
++            Ok(mut file) => {
++                let wall_ms = SystemTime::now()
++                    .duration_since(UNIX_EPOCH)
++                    .map(|d| d.as_millis())
++                    .unwrap_or(0);
++                let _ = writeln!(
++                    file,
++                    "# antumbra log session start unix_ms={} pid={}",
++                    wall_ms,
++                    std::process::id()
++                );
++                Some(Arc::new(Mutex::new(file)))
++            }
+             Err(e) => {
+                 eprintln!("Failed to create log file: {}", e);
+                 None
+@@ -36,7 +50,13 @@ pub fn init_logger(tui_mode: bool, verbose: bool) {
+             if verbose && let Some(ref log_file) = log_file {
+                 let mut file = log_file.lock().unwrap();
+                 let level = record.level();
+-                writeln!(file, "[{}] {}", level, record.args())?;
++                writeln!(
++                    file,
++                    "[+{}ms] [{}] {}",
++                    start.elapsed().as_millis(),
++                    level,
++                    record.args()
++                )?;
+                 drop(file);
+             }
+ 
+@@ -45,7 +65,7 @@ pub fn init_logger(tui_mode: bool, verbose: bool) {
+             if verbose && let Some(ref log_file) = log_file {
+                 return {
+                     let mut file = log_file.lock().unwrap();
+-                    writeln!(file, "[DEBUG] {}", record.args())
++                    writeln!(file, "[+{}ms] [DEBUG] {}", start.elapsed().as_millis(), record.args())
+                 };
+             }
+             Ok(())
 diff --git a/core/src/da/xflash/protocol.rs b/core/src/da/xflash/protocol.rs
 index 0e702ce..5a934da 100644
 --- a/core/src/da/xflash/protocol.rs
@@ -78,44 +187,94 @@ index 0e702ce..5a934da 100644
          let env_params =
              EnvParams { da_log_level, log_channel, system_os, ufs_provision: 0, reserved: 0 };
 diff --git a/core/src/da/xml/protocol.rs b/core/src/da/xml/protocol.rs
-index 7c769f4..9651e23 100644
+index 7c769f4..8d25986 100644
 --- a/core/src/da/xml/protocol.rs
 +++ b/core/src/da/xml/protocol.rs
-@@ -296,19 +296,19 @@ impl Xml {
+@@ -294,27 +294,39 @@ impl Xml {
+         info!("Sent DA1, jumping to address 0x{:08X}...", da1_addr);
+         pl.jump_da(da1_addr)?;
  
-         let log_level: &str = self.log_level.into();
-         let channel = if self.usb_log_channel { "USB" } else { "UART" };
+-        let log_level: &str = self.log_level.into();
+-        let channel = if self.usb_log_channel { "USB" } else { "UART" };
 -        let system_os = cfg_select! {
 -            target_os = "windows" => "WINDOWS",
 -            target_os = "linux" => "LINUX",
 -            _ => "LINUX",
 -        };
-+        let system_os = if cfg!(target_os = "windows") { "WINDOWS" } else { "LINUX" };
- 
-         xmlcmd_e!(self, port, SetRuntimeParameter, log_level, channel, system_os)?;
-         xmlcmd_e!(self, port, HostSupportedCommands).ok();
+-
+-        xmlcmd_e!(self, port, SetRuntimeParameter, log_level, channel, system_os)?;
+-        xmlcmd_e!(self, port, HostSupportedCommands).ok();
 -        xmlcmd_e!(self, port, SetHostInfo, format!("Penumbra v{}", VERSION))?;
- 
+-
 -        // Wait for the device to initialize DRAM
-+        // Wait for the device to initialize DRAM.
-+        // SP Flash Tool and mtkclient both send CMD:NOTIFY-INIT-HW before
-+        // CMD:SET-HOST-INFO. Sending SET-HOST-INFO first makes this DA1 stop
-+        // answering right after its init-hw CMD:PROGRESS-REPORT.
-         xmlcmd_p!(self, port, NotifyInitHw)?;
- 
-+        xmlcmd_e!(self, port, SetHostInfo, format!("Penumbra v{}", VERSION))?;
+-        xmlcmd_p!(self, port, NotifyInitHw)?;
++        // DA1 runtime initialization (DRAM, USB stack, etc.) can take several
++        // seconds after JUMP_DA. The normal MIN_TIMEOUT is only 1 s, which
++        // races the first XML command / init-hw progress report on some boots.
++        port.set_timeout(Duration::from_secs(60))?;
++        let init_result = (|| -> Result<()> {
++            let log_level: &str = self.log_level.into();
++            let channel = if self.usb_log_channel { "USB" } else { "UART" };
++            let system_os = if cfg!(target_os = "windows") { "WINDOWS" } else { "LINUX" };
 +
-         // New DAs can have SLA in DA1 as well.
-         match self.handle_sla(port, da) {
-             Err(Error::Xml(err)) if err.kind == XmlErrorKind::UnsupportedCmd => {}
-@@ -544,7 +544,7 @@ impl Xml {
++            xmlcmd_e!(self, port, SetRuntimeParameter, log_level, channel, system_os)?;
++            xmlcmd_e!(self, port, HostSupportedCommands).ok();
++
++            // Wait for the device to initialize DRAM.
++            // SP Flash Tool and mtkclient both send CMD:NOTIFY-INIT-HW before
++            // CMD:SET-HOST-INFO. Sending SET-HOST-INFO first makes this DA1 stop
++            // answering right after its init-hw CMD:PROGRESS-REPORT.
++            debug!("Waiting for DA1 init-hw completion (60s port timeout)...");
++            xmlcmd_p!(self, port, NotifyInitHw)?;
++            debug!("DA1 init-hw completed");
++
++            xmlcmd_e!(self, port, SetHostInfo, format!("Penumbra v{}", VERSION))?;
++
++            // New DAs can have SLA in DA1 as well.
++            match self.handle_sla(port, da) {
++                Err(Error::Xml(err)) if err.kind == XmlErrorKind::UnsupportedCmd => {}
++                Err(e) => return Err(e),
++                Ok(()) => {}
++            }
+ 
+-        // New DAs can have SLA in DA1 as well.
+-        match self.handle_sla(port, da) {
+-            Err(Error::Xml(err)) if err.kind == XmlErrorKind::UnsupportedCmd => {}
+-            Err(e) => return Err(e),
+-            Ok(()) => {}
+-        }
++            Ok(())
++        })();
++        port.set_timeout(MIN_TIMEOUT)?;
++        init_result?;
+ 
+         Ok(true)
+     }
+@@ -540,11 +552,13 @@ impl Xml {
+         debug!("Received progress report command. Message: {msg}");
+ 
+         self.ack(port, None)?;
++        debug!("Acknowledged progress report \"{msg}\"; waiting for completion...");
+ 
          // Progress report might make the device delay a bit during USB
          // transfers. As a solution, we increase the port timeout
          // while we're waiting for the progress report, and restore it afterwards.
 -        port.set_timeout(MAX_TIMEOUT)?;
++        let prev_timeout = port.get_timeout();
 +        port.set_timeout(Duration::from_secs(60))?;
  
          let mut resp: Vec<u8> = Vec::new();
+ 
+@@ -579,8 +593,9 @@ impl Xml {
+             Ok(())
+         };
+ 
+-        port.set_timeout(MIN_TIMEOUT)?;
++        port.set_timeout(prev_timeout)?;
+         result?;
++        debug!("Progress report \"{msg}\" completed");
+ 
+         progress(100, 100);
  
 diff --git a/core/src/device.rs b/core/src/device.rs
 index 91152c8..32a381f 100644

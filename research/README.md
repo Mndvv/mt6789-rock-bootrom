@@ -173,17 +173,21 @@ and `../docs/mtk-v6-report/04-findings-and-verdicts.md` L21.
 | `scripts/bootrom/verification/yunluo_tokenpkg_audit.py` | offline repo-local audit (hashes/layout/PSS x3/hash pin/ROM-slot/token emulation) |
 | `outputs/verification/yunluo_tokenpkg_audit_2026-12-30.out` | audit output, both packages; match/mismatch traces |
 | `outputs/hardware/brom_yunluo_owner_test_2026-12-30.log` | owner-device bypass log: `0xE0` status `0000`, checksum `0xab7d`, `D8` `0xe7 -> 0xe5` (sha256 `79440e6e...a90a1`) |
+| `outputs/hardware/penumbra_pgpt_owner_2026-12-30.log` | patched penumbra full chain: bypass, auth, DA1, Carbonara DA2 patch, DA2 XML, 73-partition GPT, `misc` readback (sha256 `b3f0f905...4151de`) |
+| `outputs/hardware/penumbra_antumbra_owner_2026-12-30.log` | app detail log for the same patched penumbra run (sha256 `01f4aad2...d15935`) |
+| `outputs/hardware/timeoutda1_pcap_summary_2026-12-30.txt` | parse of owner `timeoutda1.pcapng`: correct DA1 init order already sent, 60.009 s post-ACK hang, stale order root-cause correction |
 
 Run: `python research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`.
 Owner-device test completed 2026-12-30 on the owner's MT6789/`hwcode=0x1208`
 unit with `tokpkg_sub7_final.bin`: `0xE0` pre-upload/upload/final status `0000`,
-checksum `0xab7d`, `D8` `e7 -> e5` (SLA bit cleared). Same-session
-`SEND_AUTH`/`SEND_DA`/`JUMP_DA` on this unit is still untested. Each fresh
-session patches `0xa40` with live `0xE7` SOC_ID before a single `0xE0` attempt
-(`0xE0` is one-shot per BROM session). Local `auth_sv5.auth` hash matches
-yunluo expected; local `DA_BR.bin` differs from yunluo-required
-`98e5851b...159a89`, so do not reuse yunluo DA1/DA2 HeapBait addresses without
-that exact DA.
+checksum `0xab7d`, `D8` `e7 -> e5` (SLA bit cleared). Patched penumbra then
+confirmed same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA`, Carbonara DA2
+policy/SBC patch, DA2 XML extensions, 73-partition GPT read, and `misc`
+partition readback on the same unit. Each fresh session patches `0xa40` with
+live `0xE7` SOC_ID before a single `0xE0` attempt (`0xE0` is one-shot per BROM
+session). Local `auth_sv5.auth` hash matches yunluo expected; local
+`DA_BR.bin` differs from yunluo-required `98e5851b...159a89`, so do not reuse
+yunluo DA1/DA2 HeapBait addresses without that exact DA.
 
 Guarded hardware harness (repo root): `../brom_yunluo_test.py` (`info`,
 `read-e7`, `run --execute`; optional `--auth` sends `SEND_AUTH` only after a

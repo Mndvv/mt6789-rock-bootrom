@@ -165,6 +165,12 @@ Apply it to the penumbra source tree with `git apply`. It adds:
   stops before `SEND_AUTH`, `SEND_DA`, or `JUMP_DA`.
 - A stable-Rust replacement for upstream's two `cfg_select!` uses so it builds
   with Rust 1.93.1.
+- Correct DA1 XML init order (`NOTIFY-INIT-HW` before `SET-HOST-INFO`), a 60 s
+  timeout around DA1 XML init/progress reports (restoring the previous timeout
+  afterwards), and log diagnostics: `antumbra.log` lines carry `[+Nms]`
+  timestamps, `da.log` sessions start with a `unix_ms`/PID header and per-line
+  `[+Nms]` timestamps, and DA1 `init-hw` wait/ACK/completion are logged at
+  debug level.
 
 After the bypass succeeds, normal penumbra DA1/DA2 handling takes over. Safe
 read-only partition table check (no flash/eFuse writes):
@@ -182,10 +188,21 @@ DA2 policy/SBC patch, DA2, XML extensions, and 73-partition GPT all worked.
 Logs: `research/outputs/hardware/penumbra_pgpt_owner_2026-12-30.log` and
 `research/outputs/hardware/penumbra_antumbra_owner_2026-12-30.log` (detail log
 also shows a `misc` 0x80000-byte partition readback).
-An earlier attempt hung after DA1 `CMD:PROGRESS-REPORT init-hw`; root cause was
-penumbra sending `CMD:SET-HOST-INFO` before `CMD:NOTIFY-INIT-HW`. The patch now
-sends `NOTIFY-INIT-HW` first (matching SP Flash Tool/mtkclient and the capture,
-where device replies `OK!EOT` then `CMD:END`) and uses a 60 s progress timeout.
+An earlier attempt hung after DA1 `CMD:PROGRESS-REPORT init-hw`. Parsing the
+timeout capture (`C:\Users\Stark\Documents\timeoutda1.pcapng`, sha256
+`6a037f3780ed0e5302d3574aad0e9b62fee8f194dd063b7e6a3a04d8692264fe`; summary in
+`research/outputs/hardware/timeoutda1_pcap_summary_2026-12-30.txt`) shows the
+host already used the corrected order (`SET-RUNTIME-PARAMETER`,
+`HOST-SUPPORTED-COMMANDS`, `NOTIFY-INIT-HW`, with `log_channel UART` and
+`da_log_level DEBUG`) and waited 60.009 s after ACKing `init-hw` before USB IN
+cancellation (`0xc0010000`). The earlier "wrong command order" root-cause
+claim is stale: the capture postdates the order/timeout fix, and the hang is a
+residual intermittent DA1-init stall. Successful `--usb-log` and UART DEBUG
+runs also completed, so no single log channel/level is known to trigger it.
+Use `--usb-log` for diagnosis and inspect the timestamped tail of `da.log` /
+`antumbra.log` on hang. Static unbounded-poll candidates reachable from DA1
+`init_hw` include UART TX wait `0x246b0c`, PWRAP status poll `0x2431e8`, the
+I2C ACKERR path around `0x2381dc`, and DRAM calibration; localization is open.
 Flash writes are not live-tested yet, but Carbonara patched DA2 security policy
 (return 0) and SBC (return 0) and DA extensions are loaded; use a same-content
 read/write/readback test before real image flashing.
