@@ -11,6 +11,11 @@
    rom_a0_exp               True
    rom_a0_mod               True
    fixed_nodeC_token_zero   True
+   k1_tlv_in_mod            True
+   k1_fake_hdr_in_mod       True
+   k3_tlv_in_mod            True
+   k2_mod_prefix_rom_tail   True
+   k2_hdr_rom_head          True
    keyrec1 @0x80 sha256 9564419c17ff71a284abba2895b2d763f1ad9b900c49a9fa938a6a947cd30b2f
    main hash pin 22ae841ebf8e4a127e6e9e7f21fdb74021e25bda724019a2a4d5a0997c574312
    version pair (1, 31)
@@ -37,6 +42,11 @@
    rom_a0_exp               True
    rom_a0_mod               True
    fixed_nodeC_token_zero   True
+   k1_tlv_in_mod            True
+   k1_fake_hdr_in_mod       True
+   k3_tlv_in_mod            True
+   k2_mod_prefix_rom_tail   True
+   k2_hdr_rom_head          True
    keyrec1 @0x80 sha256 9564419c17ff71a284abba2895b2d763f1ad9b900c49a9fa938a6a947cd30b2f
    main hash pin 22ae841ebf8e4a127e6e9e7f21fdb74021e25bda724019a2a4d5a0997c574312
    version pair (2, 223)

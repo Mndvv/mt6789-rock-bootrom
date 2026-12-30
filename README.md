@@ -36,8 +36,16 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
   the public `meowchik69/yunluo-unbrick` project live-tested a `0xB00` selector-5
   subtype-7 policy package on a Redmi Pad `yunluo` (MT6789/MT8781, `hwcode=0x1208`,
   stock `OS1.0.9.0.ULYMIXM_14.0`) and obtained a clear BROM SLA bypass. The package
-  is genuine stock-signed material; only the uncovered trailing 32-byte token at
-  `0xa40` is rewritten with the live `0xE7` SOC_ID. `block4[0x30]` = `0x81` selects
+  is a crafted self-contained signed skeleton: its PSS sig1/sig2/sig3 verify under
+  keyrecs `K1`/`K2`/`K3` carried inside the package (`0x80`/`0x28c`/`0x5ac`), which
+  are not pinned to MediaTek keys; the only vendor key embedded is the public ROM
+  slot A0 key in the overlapping fake keyrec at `0x1c4`. TLV headers are embedded
+  inside constrained RSA moduli (`K1` and `K3` at mod+`0x28`; `K2` starts with the
+  limb-swapped ROM A0 modulus tail), so the skeleton can be minted with fresh
+  author-generated keys; no vendor private key or leaked vendor source is needed.
+  The repo ships no builder/private keys and does not document asset provenance.
+  Runtime bypass only rewrites the uncovered trailing 32-byte token at `0xa40`
+  with the live `0xE7` SOC_ID. `block4[0x30]` = `0x81` selects
   the `0x61bc` ROM-slot keyrec branch (`0x6020` compares the overlapping last
   type-1 keyrec at `0x1c4` to ROM slot A0), while fixed verifier `0x8768` checks
   PSS sig1/sig2/sig3 under the fixed keyrecs at `0x80`/`0x28c`/`0x5ac`. Scanner
@@ -55,7 +63,9 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
   `DA_BR.bin` DA1 (`0x69c04`) booted at `0x200000`, Carbonara patched DA2
   security policy and SBC, DA2 booted at `0x40000000`, extensions loaded, and
   `pgpt` returned 73 UFS-LUA2 partitions (`05` result 11). Locally verified in
-  `yunluo_tokenpkg_audit.py`; the bypass does not need private keys. The separate
+  `yunluo_tokenpkg_audit.py`; patching the token needs no private key, while
+  creating the signed skeleton required package-owner keys (not published in repo).
+  The separate
   3932-byte duplicate-type-1 split package is still rejected pre-upload on the
   owner's device with `0x700f` because it exceeds the `0xB00` cap (see
   `docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md` sections 10
@@ -119,7 +129,7 @@ uploads at `0xB00` (2816) bytes (`0x101500 - 0x100a00`); SLA stayed enforced (`0
 `0x1d02`). Replug the phone before each E0 attempt (`0x102e0f` is one-shot).
 
 The `0xB00` cap is not a dead end by itself: the public `yunluo-unbrick` lead uses a
-`0xB00` genuine stock-signed selector-5 subtype-7 package whose trailing token at
+`0xB00` crafted self-contained signed selector-5 subtype-7 package whose trailing token at
 `0xa40` is patched with the live `0xE7` SOC_ID (see addendum 2026-12-30 and
 `research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`). The 3932-byte
 split package above remains rejected with `0x700f`.
@@ -415,7 +425,7 @@ project (commit `f61bb9f`). Its live-verified `0xB00` subtype-7 trailing-token
 bypass on a Redmi Pad `yunluo` (MT6789/MT8781, `hwcode=0x1208`) overturned this
 repository's earlier conclusion that no hardware-viable BROM SLA bypass existed.
 The project published the technique (`docs/TECHNICAL_WRITEUP.md`,
-`docs/LIVE_RUN_2026-12-29.md`) and the genuine stock-signed package material
+`docs/LIVE_RUN_2026-12-29.md`) and the crafted self-contained signed package material
 (`assets/tokpkg_sub7_final.bin`, `assets/tokpkg_sub7_ver2.bin`) that made the
 local audit and guarded owner-device test possible. Credit for the original
 discovery and live proof belongs to the yunluo-unbrick author and project.

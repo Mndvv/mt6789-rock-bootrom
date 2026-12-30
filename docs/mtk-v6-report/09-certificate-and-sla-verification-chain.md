@@ -11,7 +11,7 @@ and peripherals at `0x11000000`/`0x11c10000`.
 closed (sections 6-16), **but a BROM SLA bypass exists on the same SoC class
 and has now been reproduced on the owner's device (2026-12-30)**:
 the public `meowchik69/yunluo-unbrick` project (commit `f61bb9f`, live run
-2026-12-29) used a `0xB00` selector-5 subtype-7 genuine stock-signed package
+2026-12-29) used a `0xB00` selector-5 subtype-7 crafted self-contained signed package
 whose only modification is the uncovered trailing 32-byte token at `0xa40`
 (patched with the live `0xE7` SOC_ID). On a Redmi Pad `yunluo`
 (MT6789/MT8781, `hwcode=0x1208`) it produced `0xE0` upload/final status `0000`,
@@ -423,7 +423,11 @@ Unicorn with a hardware-bignum hook):
   type `5`/`0` rejected; exponent is fixed at 65537.
 
 The selector-5 path in `0x63d4` adds the `0x63b2` 32-byte post-compare against
-the package digest, so a forged policy still needs a vendor-signed chain.
+the package digest. It does not externally pin the fixed package keyrecs;
+`0x8768` verifies whatever `K1`/`K2`/`K3` the package carries (the optional
+`0x5cb8`/`0x6020` scanner checks are separate). Thus a forged policy needs a
+valid self-consistent PSS chain under keys it supplies, not necessarily a
+vendor-signed chain; section 18 shows the `0x6020` overlap path.
 
 ## 6. Previous bypass attempts and outcomes
 
@@ -504,8 +508,9 @@ unless contradicted there.)
    selector-2 ROM-key-slot branch are closed (section 14); the E0/E8
    sub-parsers and the E2/E5 parsers were fuzzed without finding a
    write/control-flow primitive (section 15). **Superseded:** the yunluo
-   `0xB00` stock-signed package in section 18 reaches `0x63d4=0` and
-   `0x5b54()=0` via the trailing-token pointer, with no private key needed.
+   `0xB00` self-contained signed package in section 18 reaches `0x63d4=0` and
+   `0x5b54()=0` via the trailing-token pointer; patching its token needs no
+   key, while creating its self-signed skeleton required package-owner keys.
 4. **Non-SLA routes**: the `0xDA` SRAM window (section 07) and preloader/DA
    layers (section 03) remain the only places where the chain is weaker than
    BROM; hardware test for persistence is `brom_da_test.py`.
@@ -1221,7 +1226,34 @@ duplicate-type-1 split package result in section 10 remains valid separately
   subtype `7` at `0x6c`; `block4[0x30]` at file offset `0x68` = `0x81` (bit7
   set); TLV walk `0x70(type1,size0x144) -> 0x1b4(type1,size0x52c) ->
   0x6e0(type3,size0x350) -> 0xa30(type4,size0x144)`; trailing 32-byte token at
-  `0xa40` (initial pattern `00112233...eeff` twice).
+  `0xa40` (`00112233...eeff` twice in `final`; all-zero placeholder in `ver2`).
+
+**Package provenance correction (2026-12-31) [FILE][STATIC]:** earlier
+"genuine stock-signed" wording in this repository was an overclaim. The binary
+contains a cryptographically valid PSS chain, but the chain is self-contained:
+sig1 verifies under keyrec `K1` at `0x80`, sig2 under `K2` at `0x28c`, sig3
+under `K3` at `0x5ac`, all carried in the same package. `K1`/`K2`/`K3` do not
+match any local vendor artifact (BootROM, `auth_sv5.auth`, or other inputs);
+the only vendor key present is the public ROM slot A0 key embedded in the
+overlapping fake keyrec at `0x1c4` for the `0x6020` comparison. The layout
+embeds TLV headers inside the RSA moduli: `K1` modulus (`0x18c..0x28c`)
+contains the `0x1b4` TLV header at mod+`0x28` and the fake keyrec header
+bytes at mod+`0x38`..`+0x48` (`0x1c4`); `K3` modulus (`0x6b8..0x7b8`)
+contains the `0x6e0` TLV header at mod+`0x28`; `K2` modulus (`0x398..0x498`)
+starts with the limb-swapped ROM A0 modulus tail (0x38 bytes), while the
+remaining limb-swapped ROM A0 modulus bytes fill the overlapping fake
+keyrec's modulus prefix in `K2`'s free header area (`0x2d0..0x398`). Those
+fixed substrings are only modulus bits: fresh RSA-2048 keypairs with such
+constrained prefixes/windows can be generated (choose a target modulus
+interval of width 2^1472/2^1600 and search a 1024-bit prime `q` for a fixed
+1024-bit prime `p`), then sign both variants. Both `final` and `ver2` use the
+same `K1`/`K2`/`K3`; their signed node content differs only in the version pair
+(with matching renewed signatures), plus the unsigned token placeholder. The yunluo
+repo ships only the signed assets; it has no builder, constrained-keygen,
+private-key, or provenance statement. Exact author method remains unknown and
+should be asked of the author, but **no vendor private signing key or leaked
+vendor source is required for this construction**. "No private keys needed"
+applies to runtime token patching, not to creating the signed skeleton.
 
 **Exact mechanism [EMU][STATIC]:**
 

@@ -34,7 +34,7 @@ Android firmware `OS1.0.7.0.ULUIDXM` (`FLASHpre.pcapng`: `OS1.0.3ULUIDXM-M5_Repa
    `logo.sig` do not exist). Captured download mode uses exact factory
    descriptors, contradicting the production-preloader statement; provenance
    is unresolved.
-5. **BROM SLA bypass: 3932-byte split package blocked by upload cap; superseded by a live-verified `0xB00` stock-signed package (2026-12-29/30).**
+5. **BROM SLA bypass: 3932-byte split package blocked by upload cap; superseded by a live-verified `0xB00` self-contained signed package (2026-12-29/30).**
    Earlier emulation found a selector-5 subtype-7 package with duplicate type-1
    TLV entries exploiting a parser disagreement between `0x61e6` (last type-1
    keyrec hashed against the fuse) and `0x8768` (fixed-offset keyrecs verified);
@@ -43,7 +43,7 @@ Android firmware `OS1.0.7.0.ULUIDXM` (`FLASHpre.pcapng`: `OS1.0.3ULUIDXM-M5_Repa
    rejected pre-upload with `0x700f` on 2026-12-28, with SLA still enforced
    (`0xD4` -> `0x1d02`); that result still holds for the split package.
    However, the public `meowchik69/yunluo-unbrick` project then live-verified a
-   different `0xB00` selector-5 subtype-7 genuine stock-signed package on a
+   different `0xB00` selector-5 subtype-7 crafted self-contained signed package on a
    Redmi Pad `yunluo` (MT6789/MT8781, hwcode `0x1208`): rewriting only the
    uncovered trailing 32-byte token at `0xa40` with the live `0xE7` SOC_ID
    yields `0xE0` final status `0000`, `0xD8` `0xe7 -> 0xe5`, and successful
@@ -54,8 +54,9 @@ Android firmware `OS1.0.7.0.ULUIDXM` (`FLASHpre.pcapng`: `OS1.0.3ULUIDXM-M5_Repa
    on 2026-12-30 with `tokpkg_sub7_final.bin`: `0xE0` pre-upload/upload/final
    status `0000`, checksum `0xab7d`, `0xD8` `0xe7 -> 0xe5` (SLA bit cleared);
    log `research/outputs/hardware/brom_yunluo_owner_test_2026-12-30.log`.
-   Same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA` on the owner's unit is still
-   untested. See `09` section 18, `04` L14/L21, and `05` result 10.
+   Same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA` was confirmed on the owner's
+   unit 2026-12-30 via patched penumbra (`05` result 11). See `09` section 18,
+   `04` L14/L21, and `05` results 10-11.
 6. The older exploit primitives (register access `0xDA`, `0xE0` overwrite path,
    `0xE5` TLV parser, `security_ao` window, override word, fuse bits) are
    patched or dead, and comparison against 13 older MediaTek BootROM dumps shows
@@ -286,7 +287,12 @@ cap (`0xB00` = 2816 bytes) so it was refused before upload, with post-attempt
   32-byte token at `0xa40` with the live `0xE7` SOC_ID, send `0xE0` length
   `0xB00`, get upload/final status `0000`, `0xD8` `0xe7 -> 0xe5`, then
   `auth_sv5.auth`, `SEND_DA(DA1@0x200000)`, `JUMP_DA`.
-- **Mechanism:** package is genuine stock-signed; no private key needed.
+- **Mechanism:** package is a crafted self-contained signed skeleton; sig1/2/3
+  verify under its embedded keyrecs `K1`/`K2`/`K3` (`0x80`/`0x28c`/`0x5ac`),
+  not pinned vendor keys. TLV headers are embedded inside constrained RSA
+  moduli, and the overlapping fake keyrec at `0x1c4` embeds the public ROM A0
+  key; no vendor private key is needed, but the repo omits its builder and
+  private keys (provenance undocumented; runtime token patch needs no key).
   `block4[0x30]=0x81` (bit7 set) selects `0x61bc`; `0x61e6` last type-1 entry
   at `0x1b4` has keyrec at `0x1c4` that matches ROM slot A0 via
   `0x5bc2`/`0x6020` (double-size header + limb-swapped modulus). Fixed verifier
@@ -314,7 +320,8 @@ cap (`0xB00` = 2816 bytes) so it was refused before upload, with post-attempt
   `D8` `0xe7 -> 0xe5` (SLA bit1 cleared). Log
   `research/outputs/hardware/brom_yunluo_owner_test_2026-12-30.log` (sha256
   `79440e6e...a90a1`); `05` result 10. Same-session `SEND_AUTH`/`SEND_DA`/
-  `JUMP_DA` on this unit is still untested.
+  `JUMP_DA` was confirmed on this unit 2026-12-30 via patched penumbra (`05`
+  result 11).
 - **Caveats:** local `auth_sv5.auth` hash matches yunluo expected
   (`f75f4387...`); local `DA_BR.bin` hash does not match yunluo-required
   `DA_BR.bin` (`98e5851b...159a89`), so only the BROM bypass itself is directly
@@ -323,5 +330,5 @@ cap (`0xB00` = 2816 bytes) so it was refused before upload, with post-attempt
 - **Tribute:** credit for the original discovery and live proof belongs to the
   [`meowchik69/yunluo-unbrick`](https://github.com/meowchik69/yunluo-unbrick)
   author and project (commit `f61bb9f`). This report audited the published
-  stock-signed packages locally and confirmed the guarded test on the owner's
+  self-contained signed packages locally and confirmed the guarded test on the owner's
   device.

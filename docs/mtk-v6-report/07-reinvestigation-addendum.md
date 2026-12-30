@@ -315,7 +315,7 @@ disconnect/reboot before reading window 1.
 Correction (2026-12-30): the "no BROM SLA bypass exists" statements above were
 based on the forged-package and 3932-byte split-package results only. They are
 superseded by the public `meowchik69/yunluo-unbrick` live run (MT6789/hwcode
-`0x1208`, 2026-12-29): a genuine stock-signed `0xB00` selector-5 subtype-7
+`0x1208`, 2026-12-29): a crafted self-contained signed `0xB00` selector-5 subtype-7
 package with only its trailing 32-byte token at `0xa40` patched to the live
 `0xE7` SOC_ID passes `0xE0` and clears the `0xD8` SLA bit. See `09` section 18
 and `04` L21; the 3932-byte split package remains rejected with `0x700f`.

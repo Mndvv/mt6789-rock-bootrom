@@ -8,7 +8,7 @@ here with what was done and the outcome. Method tags are the same as in
 
 - **BROM SLA bypass: live-verified on same SoC class (2026-12-29) and on the owner's device (2026-12-30), superseding earlier closures.**
   The public `meowchik69/yunluo-unbrick` repo (commit `f61bb9f`) live-tested a
-  `0xB00` selector-5 subtype-7 genuine stock-signed package on a Redmi Pad
+  `0xB00` selector-5 subtype-7 crafted self-contained signed package on a Redmi Pad
   `yunluo` (MT6789/MT8781, `hwcode=0x1208`, stock `OS1.0.9.0.ULYMIXM_14.0`):
   patching only the uncovered trailing 32-byte token at `0xa40` with the live
   `0xE7` SOC_ID gave `0xE0` upload/final status `0000`, `0xD8` `0xe7 -> 0xe5`,
@@ -17,8 +17,14 @@ here with what was done and the outcome. Method tags are the same as in
   with `tokpkg_sub7_final.bin`: `0xE0` pre-upload/final status `0000` with
   matching checksum `0xab7d`, `0xD8` `0xe7 -> 0xe5` (log
   `research/outputs/hardware/brom_yunluo_owner_test_2026-12-30.log`; `05`
-  result 10). Same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA` on the owner's unit
-  is not yet tested.
+  result 10). Same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA` was then confirmed
+  on the owner's unit 2026-12-30 via patched penumbra (`05` result 11).
+  Package provenance caveat: sig1/sig2/sig3 verify under embedded keyrecs
+  `K1`/`K2`/`K3` (`0x80`/`0x28c`/`0x5ac`), not vendor-pinned keys; TLV headers
+  are embedded in constrained RSA moduli and only the public ROM A0 key matches
+  vendor ROM, so the skeleton can be minted with package-owner keys. The
+  yunluo repo omits its builder/private keys and does not document provenance;
+  runtime token patching needs no key. See `09` section 18.
   `block4[0x30]=0x81` selects `0x61bc`; `0x6020` compares the overlapping last
   type-1 keyrec at `0x1c4` to ROM slot A0, while fixed verifier `0x8768` checks
   PSS sig1/sig2/sig3 under fixed keyrecs `0x80`/`0x28c`/`0x5ac` (sig1 is not
@@ -126,7 +132,7 @@ superseded that with a verification bypass in emulation via duplicate type-1
 TLV entries (L14, `09` section 10). The 2026-12-28 hardware run showed the
 3932-byte split package is rejected pre-upload with `0x700f` because the
 wrapper caps uploads at `0xB00` bytes. That cap result still holds for the split
-package, but the later yunluo `0xB00` genuine stock-signed package bypasses the
+package, but the later yunluo `0xB00` crafted self-contained signed package bypasses the
 chain without private keys by abusing the trailing-token pointer (L21, `09`
 section 18). The notes below are still accurate for the legacy single-node
 forged package.
@@ -292,7 +298,7 @@ forged package.
   3932-byte duplicate-type-1 split package; **not reachable on the owner's
   hardware** because the package exceeds the `0xB00` upload cap. This does
   **not** close the selector-5 `0xB00` surface: see L21 for the separate
-  genuine stock-signed `0xB00` package live-verified on same-class hardware
+  crafted self-contained signed `0xB00` package live-verified on same-class hardware
   via the trailing-token pointer bug.
 
 ### L15. All-in-one hardware suite (`brom_all_test.py suite`, 2026-12-28) — NO NEW BYPASS LEAD
@@ -602,7 +608,10 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
   `block4[0x30]=0x81`, TLV entries `0x70(type1,0x144)`,
   `0x1b4(type1,0x52c)`, `0x6e0(type3,0x350)`, `0xa30(type4,0x144)`; trailing
   32-byte token at `0xa40` (initially `00112233...eeff` twice).
-- **Mechanism:** genuine stock-signed package; no private key required. Bit7 of
+- **Mechanism:** crafted self-contained signed skeleton; its embedded keyrecs
+  `K1`/`K2`/`K3` are not vendor-pinned (constrained moduli embed TLV headers and
+  public ROM A0 key material), so the skeleton can be minted with package-owner
+  keys; runtime token patch needs no key. Bit7 of
   `block4[0x30]` takes `0x61bc` so `0x5bc2`/`0x6020` compares the overlapping
   last type-1 keyrec at `0x1c4` against ROM slot A0 (double-size header,
   limb-swapped modulus) with no fuse-hash pin. Fixed verifier `0x8768` checks

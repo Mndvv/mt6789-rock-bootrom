@@ -120,6 +120,22 @@ def check_crypto(b, P):
         for i in range(0, 0x100, 2))
     checks['fixed_nodeC_token_zero'] = (
         b[C + 0x10:C + 0x30] == b'\x00' * 32)
+    # Provenance footprint: TLV headers are embedded in K1/K3 RSA moduli and
+    # the overlapping fake keyrec at 0x1c4 is completed by K1 modulus header
+    # bytes plus K2 header/modulus bytes carrying the public ROM A0 modulus.
+    def tlv_ok(off, size, typ):
+        return (b[off:off + 4] == bytes.fromhex('58f391e2') and
+                struct.unpack_from('<H', b, off + 8)[0] == size and
+                ((struct.unpack_from('<I', b, off + 0xc)[0] >> 16) & 0xf) == typ)
+    checks['k1_tlv_in_mod'] = tlv_ok(0x1b4, 0x52c, 1)
+    checks['k1_fake_hdr_in_mod'] = (
+        b[0x1c4:0x1cc] == struct.pack('<II', 4, 0x100) and
+        b[0x1d0:0x1d4] == bytes([0, 1, 0, 1]))
+    checks['k3_tlv_in_mod'] = tlv_ok(0x6e0, 0x350, 3)
+    sw = b''.join(bytes([slot_mod[i + 1], slot_mod[i]])
+                  for i in range(0, 0x100, 2))
+    checks['k2_mod_prefix_rom_tail'] = b[0x398:0x3d0] == sw[-0x38:]
+    checks['k2_hdr_rom_head'] = b[0x2d0:0x398] == sw[:0xc8]
     checks['main_hash_pin'] = b[Aoff + 0x230:Aoff + 0x250].hex()
     checks['keyrec1_sha'] = sha256_hex(kr1)
     return checks
@@ -206,7 +222,9 @@ def main():
         ck = check_crypto(b, P)
         for k in ('sig1', 'sig2', 'sig3', 'hash_pin', 'rom_a0_type',
                   'rom_a0_len', 'rom_a0_exp', 'rom_a0_mod',
-                  'fixed_nodeC_token_zero'):
+                  'fixed_nodeC_token_zero', 'k1_tlv_in_mod',
+                  'k1_fake_hdr_in_mod', 'k3_tlv_in_mod',
+                  'k2_mod_prefix_rom_tail', 'k2_hdr_rom_head'):
             print('   %-24s %s' % (k, ck[k]))
             if not ck[k]:
                 raise SystemExit('crypto check failed: ' + k)
