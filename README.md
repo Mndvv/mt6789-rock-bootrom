@@ -244,6 +244,30 @@ security-policy behavior after BROM bypass remain to be hardware-tested. Start
 read-only; do not run a real flash until a same-content read/write/readback test
 passes.
 
+## Patched SPFT6 source route (`research/patches/spft6_socid_e0_2026-12-31.patch`)
+
+The v6.2228 app source is patched to accept a device SoC ID directly and remove
+the external offline prep step. Full details and build notes are in
+`docs/mtk-v6-report/11-spft6-socid-e0-patch.md`; the tree was patched but not
+compiled here because no Qt 5 development kit (`qmake.exe`, headers, import
+libraries) is installed. Only runtime Qt DLLs are present.
+
+- CLI: `--soc-id`/`--soc_id` (64 hex chars) or `--soc-id-file`/`--soc_id_file`
+  (32 raw bytes or 64 hex chars); XML: optional `<soc-id>`/`<soc-id-file>` under
+  `<connect-args>`, with `Libs/console_mode.xsd` updated.
+- Before connect, the app validates the `0xB00` selector-5 subtype-7 template
+  (layout, TLV sequence, hash pin `0x7cc`, zero token at `0x8fc`), patches the
+  token at `0xa40`, writes a temporary cert, and logs cert/SOC_ID hashes.
+- `Connection::conn_brom()` parses `BROM_SCMD_SEND_CERT error. code 0x%X` from
+  `flashtool_get_last_error_msg()` and surfaces the raw code plus a fixed
+  classification: `0x7011` token mismatch only; `0x700e`/`0x7014` require a
+  target-specific minted package/selector; `0x700f` is cert size/path rejection;
+  other codes are surfaced unmapped.
+- Successful connect continues through normal `flash.dll` `E0`/`E2`/DA flow.
+  `flash.dll` is unmodified, so the live SoC ID must be supplied explicitly (pull
+  it read-only first with `yunluo_target_mint.py --live`); capture inside SPFT
+  would require patching `flash.dll`. No compiled binary was produced here.
+
 ## Penumbra SLA-bypass patch (`penumbra-mt6789-sla.patch`)
 
 `penumbra-mt6789-sla.patch` adds the same yunluo token-package bypass to

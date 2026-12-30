@@ -1,4 +1,4 @@
-5a4d506af7144da2b1b94fa4ff9a24b67ca85e7eb8d0cd3132cf439009a2e944  ./README.md
+6ba9ebd67146828e66b6e6f1e217063a21f9e80acd09e240d10bbf04866f5151  ./README.md
 197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99  ./derived/brom_da1_up.bin
 637bde69069b90c123a3378797a4e8b6aa019733d5f99a5e1a0e9be12023db27  ./derived/brom_sla_sig.bin
 f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/cap_auth.bin
@@ -812,3 +812,4 @@ d712e10d19c30387b8f7d0c9df5f44f86c1d65054e3d6064097cf532487cb60d  ./outputs/veri
 244d2bc179656762544aa0bab7a9ac1899025cf5876edd7c33d0b57df3ff91e3  ./outputs/verification/yunluo_target_mint_selftest_2026-12-31.out
 ce80e5b3052522180c544bdb7a10ca5b2711aa653c7fc1043ca812a28680b698  ./scripts/bootrom/verification/selector5_bootrom_matrix.py
 b283cb438a131e746fcc9fcfca04c4e739058a62d606d777661b18b73c69cbe1  ./scripts/bootrom/verification/yunluo_target_mint.py
+72b36107b141281f5857722885756dc167b1fcd6fcd01cea3c3e6d5ed3e130c7  ./patches/spft6_socid_e0_2026-12-31.patch

@@ -223,3 +223,17 @@ section 19.
 | `outputs/verification/spft6_prep_cert_2026-12-30.out` | prep script output and owner hash/checksum check |
 
 Not yet hardware-run; first owner test must be fresh-session read-only.
+
+## SPFT6 SoC-ID source patch (2026-12-31)
+
+Additive source-level change to SP Flash Tool v6.2228: accepts the device SoC ID
+via CLI/XML, validates and token-patches the `0xB00` template into a temporary
+cert before connect, and surfaces raw `0xE0` rejection codes (`0x7011` token
+mismatch vs `0x700e`/`0x7014` target-mint needed, `0x700f` size/path). Built
+only after installing a Qt 5.14.2 `msvc2017` 32-bit development kit; the local
+environment currently has runtime DLLs only. See
+`../docs/mtk-v6-report/11-spft6-socid-e0-patch.md`. No hardware run yet.
+
+| Path | Contents |
+|---|---|
+| `patches/spft6_socid_e0_2026-12-31.patch` | unified patch for v6.2228 source: `SocIdCertBuilder.{h,cpp}`, `Connection`, `ConnectionArgs`, CLI/XML, XSD, `.pro` (sha256 `72b36107...e130c7`) |
