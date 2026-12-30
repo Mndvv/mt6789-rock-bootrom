@@ -85,6 +85,7 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
 | `brom_da_test.py` | Raw-BROM hardware probe for the `0xDA` pre-SLA SRAM window (needs `brom_d6_test.py` in the same folder) |
 | `brom_e0_test.py` | Raw-BROM hardware test for the `0xE0`/`0xE8` MMM policy-package path (legacy forged package, `split` bypass package, status probes) |
 | `brom_yunluo_test.py` | Guarded hardware test for the live-verified `yunluo-unbrick` `0xB00` trailing-token BROM bypass (`info`/`read-e7`/`run`; `run` needs `--execute`; `0xE0` is one-shot per session) |
+| `spft6_prep_cert.py` | Offline prep for stock SP Flash Tool v6: patches the `0xB00` token package at `0xA40` into a device-specific `cert-file`, checks the E0 checksum, and optionally emits a schema-validated read-only `READ-PARTITION` console config |
 | `brom_all_test.py` | All-in-one raw-BROM diagnostic suite (17 tests: policy map, `fuse_map` D1 eFuse dump, `0xD6`, `0xE0`/`0xE8` variants + cap boundary, `0xE2`, `0xE3` nonce sampler, `0xDA` read/persist, `ao_persist`) with `--style rgu|full` |
 
 ## `brom_d6_test.py`
@@ -150,6 +151,70 @@ none of these options flashes.
 BROM session; replug the phone before any retry. Do not pass `--execute` until
 ready to consume that attempt. The script prints SOC_ID SHA-256 only unless
 `--show-socid` is given.
+
+## Stock SP Flash Tool v6 route (`spft6_prep_cert.py`)
+
+**Stock unmodified SPFT6 can do the SLA bypass itself, without patching.** Reverse
+engineering of v6.2404 `flash.dll` (with the v6.2228 source tree as a cross-check)
+shows the existing Certification File path is the `0xE0` path:
+
+- `flashtool_connect_device` (`0x10041160`) loads the cert file raw (existence
+  check only, no cert parsing) and calls BootRom vtable slot `+0x38` =
+  `0x10009360` at `0x10041856`, passing auth descriptor and cert descriptor.
+- `0x10009360` reads `D8` config via `0x10007210`; if bit 2 (`config>>2 & 1`)
+  is set and cert ptr/len are non-empty, it sends `0xE0` via `0x10007450`.
+  That helper sends `0xE0`, waits for echo, sends 4-byte big-endian length
+  (echo), reads pre-status (`<0x1000`), sends raw cert bytes, reads checksum
+  and final status (`<0x1000`); it does not compare the checksum.
+- It re-reads `D8`: with `config & 6` and non-empty auth, it sends `0xE2`
+  via `0x100077b0`; it re-reads `D8` again and calls the `0xE3` path
+  `0x10008840` only if config bit 1 is set.
+- An accepted token package clears `D8` bit 1 (`0xe7 -> 0xe5`) while bit 2
+  remains set, so stock SPFT6 with cert-file sends `E0`, then `E2`, then
+  **skips E3**. `SLA_Challenge.dll` is therefore not used on this path.
+
+`Connection::connect()` always calls `conn_brom()` first (even with
+`conn_stage="2nd DA"`). A separate script therefore cannot hand an already
+handshook BROM session to stock SPFT6; do not send `0xE0` from a helper and
+expect SPFT6 to take over the same session. Instead `spft6_prep_cert.py` is
+offline-only: it patches `tokpkg_sub7_final.bin` at `0xA40` with the known
+fresh-session `0xE7` SoC ID, validates the layout/hash pin/checksum, and can
+emit a schema-validated read-only console config. For the owner device the
+result is:
+
+```text
+cert-file: research/inputs/yunluo-unbrick/tokpkg_sub7_final_owner.cert
+len=2816 sha256=d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7 xor16=0xab7d
+```
+
+```powershell
+python spft6_prep_cert.py `
+  --soc-id-hex c62ed214006ae7df1317146206ae12a5bb3e2f641a8f3fb407610b5264a62dd9 `
+  --out-cert research/inputs/yunluo-unbrick/tokpkg_sub7_final_owner.cert `
+  --config-out research/outputs/hardware/spft6_read_misc_owner.xml `
+  --flash-xml "C:\Users\Stark\Downloads\OS1.0.3ULUIDXM-M5_RepairFWKit\images\download_agent\flash.xml" `
+  --partition misc `
+  --output-file research/outputs/hardware/spft6_read_misc_owner.bin `
+  --xsd "C:\Users\Stark\AppData\Local\Temp\opencode\spft6\extracted\SP_Flash_Tool_V6.2404_Win\console_mode.xsd"
+```
+
+The generated config (`research/outputs/hardware/spft6_read_misc_owner.xml`,
+XSD-valid) uses `conn_stage="2nd DA"`, the patched cert-file, `auth_sv5.auth`,
+repair-kit `download_agent/flash.xml` and a single `READ-PARTITION misc` command
+(no flash/eFuse write). On a **fresh BROM session**:
+
+```powershell
+SPFlashToolV6.exe -i research/outputs/hardware/spft6_read_misc_owner.xml
+```
+
+GUI equivalent: `Ctrl+Alt+S` Security Mode, select the patched certification
+file and `auth_sv5.auth`, load the repair-kit flash XML, then use **ReadBack**
+(not Download). Expected wire proof: `D8 0xe7 -> 0xe5`, `E0` status `0000` with
+checksum `0xab7d`, `E2` auth, no `E3` challenge/signature. Static/source
+confirmation is complete; live SPFT6 connect/readback and stock DA1/DA2
+security-policy behavior after BROM bypass remain to be hardware-tested. Start
+read-only; do not run a real flash until a same-content read/write/readback test
+passes.
 
 ## Penumbra SLA-bypass patch (`penumbra-mt6789-sla.patch`)
 
@@ -255,8 +320,8 @@ device then reproduced the bypass with `0xE0` final status `0000` and `0xD8`
 `0xe7 -> 0xe5` (see `09` section 18, `05` result 10, and
 `research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`). The 3932-byte
 split package's `0x700f` result above remains valid for that separate package.
-Open items now focus on same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA` on the
-owner's unit and later preloader/DA flashing work.
+Open items now focus on stock SPFT6 cert-file live readback (prep artifact
+ready) and later preloader/DA flashing work.
 
 ## Evidence levels
 

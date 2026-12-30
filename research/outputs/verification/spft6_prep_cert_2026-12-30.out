@@ -1,0 +1,11 @@
+package: C:\Users\Stark\Documents\brom_research\research\inputs\yunluo-unbrick\tokpkg_sub7_final.bin
+  len=2816 sha256=37e193785af5027c4aac0f1099607bc86dd92599912b4f376f8e53b6cc94f6ec
+  P=0x6c TLV=0x70(type1,size0x144) 0x1b4(type1,size0x52c) 0x6e0(type3,size0x350) 0xa30(type4,size0x144) token_off=0xa40
+SoC ID: len=32 sha256=9181c24f88d60bbb3a01ba25868c6530bb39fd254856ca6b18991048522845d3
+  SOC_ID hex=c62ed214006ae7df1317146206ae12a5bb3e2f641a8f3fb407610b5264a62dd9
+cert-file: C:\Users\Stark\Documents\brom_research\research\inputs\yunluo-unbrick\tokpkg_sub7_final_owner.cert
+  len=2816 sha256=d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7 xor16=0xab7d
+  owner expected: sha256=d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7 xor16=0xab7d
+config: C:\Users\Stark\Documents\brom_research\research\outputs\hardware\spft6_read_misc_owner.xml (xsd=ok)
+  READ-PARTITION misc -> C:\Users\Stark\Documents\brom_research\research\outputs\hardware\spft6_read_misc_owner.bin
+  SPFT6: SPFlashToolV6.exe -i C:\Users\Stark\Documents\brom_research\research\outputs\hardware\spft6_read_misc_owner.xml

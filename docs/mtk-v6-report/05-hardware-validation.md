@@ -496,3 +496,40 @@ This is a DA-stage physical readback, not a raw BROM-session hash, but it
 removes the earlier "assumed to match the unit" caveat for the whole BootROM
 image region. All local BootROM disassembly/emulation offsets apply directly
 to the owner's unit.
+
+## Prepared hardware test 13 (2026-12-30) - stock SPFT6 cert-file bypass (not yet run)
+
+Static/source audit of unmodified SP Flash Tool v6.2404 `flash.dll` and the
+v6.2228 source tree shows stock SPFT6 already contains the yunluo `0xE0`
+bypass path via its existing Certification File setting (`<cert-file>` in
+console XML, `-e`/`--cert_file` CLI, or GUI Security Mode). No SPFT patch is
+needed. `flashtool_connect_device` loads the cert file raw and calls BootROM
+vtable `+0x38` (`0x10009360` at `0x10041856`); that function sends `0xE0`
+(`0x10007450`) when `D8` config bit 2 is set and cert is non-empty, then
+`0xE2` auth (`0x100077b0`) when `config & 6` and auth are non-empty, then
+calls `0xE3` (`0x10008840`) only when config bit 1 is set. An accepted token
+package clears bit 1 (`0xe7 -> 0xe5`), so stock SPFT6 with the patched cert
+sends E0, sends E2, and skips E3.
+
+`Connection::connect()` always calls `conn_brom()` first, so a separate script
+cannot hand over a session it already handshook; the safe route is offline
+cert prep then one fresh BROM session owned entirely by SPFT6. Offline artifacts
+prepared:
+
+- `spft6_prep_cert.py` (layout/hash-pin checks, token patch at `0xA40`,
+  LE-16 E0 checksum, optional XSD-validated config emitter).
+- `research/inputs/yunluo-unbrick/tokpkg_sub7_final_owner.cert` (2816 B,
+  sha256 `d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7`,
+  xor16 `0xab7d`).
+- `research/outputs/hardware/spft6_read_misc_owner.xml` (validated against
+  v6.2404 `console_mode.xsd`): `conn_stage="2nd DA"`, patched cert-file,
+  `auth_sv5.auth`, repair-kit `download_agent/flash.xml`, one read-only
+  `READ-PARTITION misc` to `spft6_read_misc_owner.bin`.
+
+Not yet hardware-run. First owner test must be fresh-session read-only
+(`SPFlashToolV6.exe -i research/outputs/hardware/spft6_read_misc_owner.xml`
+or GUI Security Mode + ReadBack). Expected proof: `D8 0xe7 -> 0xe5`, E0 final
+status `0000`/checksum `0xab7d`, E2 auth, no E3 challenge/signature, DA2
+connected, `misc` readback completes. Stock DA1/DA2 security-policy behavior
+after BROM bypass and any USB flash write remain unknown until that test and a
+same-content read/write/readback test pass.

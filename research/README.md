@@ -195,3 +195,21 @@ Guarded hardware harness (repo root): `../brom_yunluo_test.py` (`info`,
 confirmed bypass, optional `--da`/`--jump-da` sends the local stock DA1 and
 jumps to it; none of these options flashes). See root `README.md` for the
 safety/one-shot warning.
+
+## Stock SPFT6 cert-file prep (2026-12-30)
+
+Stock unmodified SP Flash Tool v6 can perform the yunluo `0xE0` bypass itself
+through its existing Certification File setting (`<cert-file>`, `-e`/`--cert_file`,
+or GUI Security Mode). `spft6_prep_cert.py` (repo root) is offline-only: it
+patches `tokpkg_sub7_final.bin` at `0xa40` with the device `0xE7` SoC ID,
+checks the E0 checksum, and emits a schema-validated read-only console config.
+See root `README.md` and `../docs/mtk-v6-report/09-certificate-and-sla-verification-chain.md`
+section 19.
+
+| Path | Contents |
+|---|---|
+| `inputs/yunluo-unbrick/tokpkg_sub7_final_owner.cert` | owner-device patched cert-file, 2816 B, sha256 `d56ccae4...f2d8c7`, xor16 `0xab7d` |
+| `outputs/hardware/spft6_read_misc_owner.xml` | XSD-valid SPFT6 console config: patched cert-file, `auth_sv5.auth`, repair-kit flash XML, `READ-PARTITION misc` |
+| `outputs/verification/spft6_prep_cert_2026-12-30.out` | prep script output and owner hash/checksum check |
+
+Not yet hardware-run; first owner test must be fresh-session read-only.

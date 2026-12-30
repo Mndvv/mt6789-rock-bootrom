@@ -1298,7 +1298,7 @@ values (`0x11c10060=0x4e`, `0x11c10120=0x1000`, `0x11c10130=0x8440`,
 owner-device test confirmed the bypass on 2026-12-30 (`05` result 10). Read
 live `0xE7` SOC_ID and patch `0xa40` immediately before one `0xE0` attempt on
 each fresh session. Same-session `SEND_AUTH`/`SEND_DA`/`JUMP_DA` on this unit
-remains to be tested.
+was confirmed 2026-12-30 via patched penumbra (`05` result 11).
 
 **Owner-device harness:** repo-root `brom_yunluo_test.py` implements this
 guarded flow (`info` offline audit; `read-e7` reads hwcode/D8/eFuses/SOC_ID
@@ -1307,3 +1307,66 @@ checks eFuse preconditions, sends one `0xB00` `0xE0`, and verifies status/D8
 SLA clear). Optional post-bypass flags: `--auth FILE` sends `SEND_AUTH`;
 `--da FILE --jump-da` sends the local `DA_BR.bin` DA1 via `SEND_DA` and jumps
 it. No option flashes or writes eFuse. Use a fresh BROM session per attempt.
+
+## 19. Stock SPFT6 `cert-file` bypass route (2026-12-30) [STATIC][SRC]
+
+**Question:** can unmodified SP Flash Tool v6 perform only the SLA bypass and
+then take over for USB flashing, without patching SPFT?
+
+**Answer:** yes. Stock SPFT6's existing Certification File path already sends
+`0xE0` and, because the accepted yunluo package clears `D8` bit 1, then sends
+`0xE2` and skips `0xE3`; no SPFT modification is required.
+
+**Evidence:**
+
+- v6.2228 source (`Conn/Connection.cpp`, `Conn/ConnectionArgs.cpp`,
+  `ConsoleMode/CommandLineArguments.cpp`, `ConsoleMode/GeneralSetting.cpp`,
+  `UI/Src/MainWindow.cpp`, `UI/Src/DLCertWidget.cpp`) shows `-e`/`--cert_file`,
+  config XML `<cert-file>`, and GUI Security Mode all set the same cert-file
+  string. CLI validation only checks file existence. `Connection::connect()`
+  always calls `conn_brom()` first, then `conn_da()` only when
+  `conn_stage > BROM_STAGE`.
+- v6.2404 `flash.dll`: `flashtool_connect_device` (`0x10041160`) loads the cert
+  file raw and calls BootROM vtable slot `+0x38` (`0x10009360`) at
+  `0x10041856`. `0x10009360` reads `D8` via `0x10007210`; if bit 2 is set and
+  cert ptr/len non-empty, sends `0xE0` via `0x10007450`; re-reads `D8`; sends
+  `0xE2` via `0x100077b0` when `config & 6` and auth non-empty; re-reads `D8`;
+  calls `0xE3` `0x10008840` only when config bit 1 is set.
+- `0x10007450` framing matches the yunluo token upload: `0xE0` + echo,
+  4-byte big-endian length + echo, 2-byte pre-status `<0x1000`, raw cert bytes,
+  2-byte checksum + 2-byte final status `<0x1000`; checksum is not compared.
+- Owner fresh-session run showed `D8 0xe7 -> 0xe5` after `0xE0` (`05` result
+  10), so bit 1 is cleared while bit 2 stays set; stock SPFT6 therefore sends
+  E0, sends E2, and does not call E3. `SLA_Challenge.dll` is bypassed.
+
+**Hand-off constraint:** a separate script cannot pre-bypass the BROM session
+and hand it to stock SPFT6, because stock SPFT6 always starts with its own
+`conn_brom()` handshake. The correct workflow is offline cert preparation for a
+fresh session.
+
+**Prepared artifacts (offline, no hardware run):**
+
+- `spft6_prep_cert.py`: validates the `0xB00` selector-5 subtype-7 package
+  layout/hash pin, patches token `0xA40`, checks LE-16 E0 checksum, and emits a
+  schema-validated read-only SPFT6 console config.
+- `research/inputs/yunluo-unbrick/tokpkg_sub7_final_owner.cert`: 2816 B, sha256
+  `d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7`, xor16
+  `0xab7d`, from owner SoC ID `c62ed214...62dd9` (sha256 `9181c24f...45d3`).
+- `research/outputs/hardware/spft6_read_misc_owner.xml`: validated against
+  v6.2404 `console_mode.xsd`; `conn_stage="2nd DA"`, patched cert-file,
+  `auth_sv5.auth`, repair-kit `download_agent/flash.xml`, one `READ-PARTITION
+  misc` command writing `spft6_read_misc_owner.bin`.
+
+**Owner test (fresh BROM session, read-only):**
+
+```powershell
+SPFlashToolV6.exe -i C:\Users\Stark\Documents\brom_research\research\outputs\hardware\spft6_read_misc_owner.xml
+```
+
+GUI equivalent: `Ctrl+Alt+S` Security Mode, pick the patched cert file and
+`auth_sv5.auth`, load the repair-kit flash XML, then ReadBack (not Download).
+Expected: `D8 0xe7 -> 0xe5`, E0 status `0000`/checksum `0xab7d`, E2 auth, no
+E3, DA2 connected, `misc` readback completes. **Not yet hardware-run.** Stock
+DA1/DA2 security-policy behavior after BROM bypass and real flash writes are
+still unverified; start read-only and use a same-content read/write/readback
+test before flashing anything.

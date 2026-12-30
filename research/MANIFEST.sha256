@@ -1,4 +1,4 @@
-83238f75bcf780750b84f7c7f170dd5442634050d637565505b2168f3fee90d7  ./README.md
+628f00ca8e47e861ca8e55f65f09102f5cfc2896a9248260efd761c416d11dbb  ./README.md
 197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99  ./derived/brom_da1_up.bin
 637bde69069b90c123a3378797a4e8b6aa019733d5f99a5e1a0e9be12023db27  ./derived/brom_sla_sig.bin
 f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/cap_auth.bin
@@ -803,3 +803,6 @@ de7584c76fd5a9daf1bd92d16b5e177b019498faca03085691e3c62554441555  ./scripts/prel
 b43d1645ba68e2d3aa7ff61b557483522fa0606efc43a06356fc866c7ffa56de  ./scripts/preloader/trace_e48a_real.py
 3af9443b9c96b688e9557f5025d33a8c0780c85386d852a02851682ddf382085  ./scripts/preloader/trace_wrap_parser.py
 644f0581ac9738d865c86f21fab84ee8d966d0f0ac0539c45e95700f8fca4891  ./scripts/report/make_report.py
+d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7  ./inputs/yunluo-unbrick/tokpkg_sub7_final_owner.cert
+a11684a2584f6952b427eb619c2e5c4f0334e5052535a45669470f5deff31b0f  ./outputs/hardware/spft6_read_misc_owner.xml
+ffee95d9c4173dade73b88ef1c5bbf962813499c21c8d028be22259149c01942  ./outputs/verification/spft6_prep_cert_2026-12-30.out

@@ -645,6 +645,42 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
 
 ## Open items (not verified)
 
+### L22. Stock SPFT6 `cert-file` path performs the same yunluo `0xE0` bypass (2026-12-30) [STATIC][SRC]
+
+- **Verdict:** unmodified SP Flash Tool v6 can perform the BROM SLA bypass
+  itself; no SPFT patch or external pre-bypass script is required.
+- **Source/disassembly path:** v6.2404 `flash.dll` `flashtool_connect_device`
+  (`0x10041160`) loads the cert file raw and calls BootROM vtable slot `+0x38`
+  (`0x10009360`) at `0x10041856`, passing auth and cert descriptors. The
+  v6.2228 source tree confirms `-e`/`--cert_file`, XML `<cert-file>`, and GUI
+  Security Mode all populate the same cert-file setting; CLI validation checks
+  only file existence.
+- **Wire flow in `0x10009360`:** reads `D8` via `0x10007210`; if bit 2 is set
+  and cert is non-empty, sends `0xE0` via `0x10007450` (E0/echo, big-endian
+  length/echo, pre-status `<0x1000`, raw cert bytes, checksum + final status
+  `<0x1000`, checksum not compared); re-reads `D8` and sends `0xE2` via
+  `0x100077b0` when `config & 6` and auth is non-empty; re-reads `D8` and
+  invokes `0xE3` `0x10008840` only when bit 1 is set. Accepted token package
+  clears bit 1 (`0xe7 -> 0xe5`), so E3 is skipped.
+- **Hand-off limit:** `Connection::connect()` always calls `conn_brom()` first,
+  including `conn_stage="2nd DA"`. There is no stock attach path to an already
+  handshook BROM session, so a separate bypass script cannot safely hand off to
+  SPFT6 on the same session. Use offline cert prep (`spft6_prep_cert.py`) and
+  let stock SPFT6 connect on a fresh BROM session.
+- **Owner cert:** patch `tokpkg_sub7_final.bin` at `0xA40` with owner SoC ID
+  `c62ed214...62dd9` (sha256 `9181c24f...45d3`) gives 2816 B sha256
+  `d56ccae4...f2d8c7`, xor16 `0xab7d`; artifact
+  `research/inputs/yunluo-unbrick/tokpkg_sub7_final_owner.cert`.
+  `spft6_prep_cert.py` validates package layout/hash pin and optionally emits
+  XSD-valid read-only console config
+  `research/outputs/hardware/spft6_read_misc_owner.xml` (`READ-PARTITION misc`).
+- **Status:** static/source confirmation complete; live SPFT6 connect/readback
+  and stock DA1/DA2 policy behavior after BROM bypass are not yet hardware
+  tested. First test must be fresh-session read-only; expected wire proof is
+  `D8 0xe7 -> 0xe5`, `E0 0000` checksum `0xab7d`, `E2` auth, no `E3`.
+
+## Open items (not verified)
+
 1. Hardware write test: `0xD4` write32 to `0x1001a080` / `0x1001a098` /
    `0x1001a0f0` accepted pre-SLA (`0x0001`); D1 read-back works; **persistence
    across `--style full` closed** (2026-12-28 result 9: AO canaries cleared).

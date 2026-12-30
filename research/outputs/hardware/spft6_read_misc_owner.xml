@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<cflashtool-config version="1.0">
+    <general>
+        <connect-args version="1.0" com_port_type="USB-PCIE" com_port_name="" baud_rate="115200" timeout_ms="600000" conn_stage="2nd DA">
+            <flash-xml>C:\Users\Stark\Downloads\OS1.0.3ULUIDXM-M5_RepairFWKit\images\download_agent\flash.xml</flash-xml>
+            <auth-file>C:\Users\Stark\Documents\brom_research\research\inputs\auth_sv5.auth</auth-file>
+            <cert-file>C:\Users\Stark\Documents\brom_research\research\inputs\yunluo-unbrick\tokpkg_sub7_final_owner.cert</cert-file>
+        </connect-args>
+        <runtime-parameter version="1.0" da_log_level="INFO" system_os="WINDOWS" battery_status="0" log_channel="USB" checksum_level="1" initialize_dram="YES" />
+        <log-info version="1.0" log_path="C:\Users\Stark\Documents\brom_research\research\outputs\hardware\spft6_logs" clean_hours="720" />
+    </general>
+    <commands>
+        <READ-PARTITION version="1.0" partition="misc">
+            <target-file version="1.0" file_type="LOCAL_FILE" file_name="C:\Users\Stark\Documents\brom_research\research\outputs\hardware\spft6_read_misc_owner.bin" />
+        </READ-PARTITION>
+    </commands>
+</cflashtool-config>
