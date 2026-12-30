@@ -24,7 +24,11 @@ here with what was done and the outcome. Method tags are the same as in
   are embedded in constrained RSA moduli and only the public ROM A0 key matches
   vendor ROM, so the skeleton can be minted with package-owner keys. The
   yunluo repo omits its builder/private keys and does not document provenance;
-  runtime token patching needs no key. See `09` section 18.
+  feasibility of fresh constrained keys is demonstrated by
+  `yunluo_tokenpkg_regen_proof.py` (fresh K1/K2/K3 + PSS pass all checks and
+  the emulator bypass; output
+  `research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`).
+  Runtime token patching needs no key. See `09` section 18.
   `block4[0x30]=0x81` selects `0x61bc`; `0x6020` compares the overlapping last
   type-1 keyrec at `0x1c4` to ROM slot A0, while fixed verifier `0x8768` checks
   PSS sig1/sig2/sig3 under fixed keyrecs `0x80`/`0x28c`/`0x5ac` (sig1 is not
@@ -611,7 +615,11 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
 - **Mechanism:** crafted self-contained signed skeleton; its embedded keyrecs
   `K1`/`K2`/`K3` are not vendor-pinned (constrained moduli embed TLV headers and
   public ROM A0 key material), so the skeleton can be minted with package-owner
-  keys; runtime token patch needs no key. Bit7 of
+  keys; runtime token patch needs no key. Feasibility is demonstrated by
+  `yunluo_tokenpkg_regen_proof.py`: fresh constrained K1/K2/K3 keys + PSS pass
+  all checks and the emulator bypass (output
+  `research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`).
+  Bit7 of
   `block4[0x30]` takes `0x61bc` so `0x5bc2`/`0x6020` compares the overlapping
   last type-1 keyrec at `0x1c4` against ROM slot A0 (double-size header,
   limb-swapped modulus) with no fuse-hash pin. Fixed verifier `0x8768` checks

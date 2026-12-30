@@ -43,6 +43,10 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
   inside constrained RSA moduli (`K1` and `K3` at mod+`0x28`; `K2` starts with the
   limb-swapped ROM A0 modulus tail), so the skeleton can be minted with fresh
   author-generated keys; no vendor private key or leaked vendor source is needed.
+  Feasibility is demonstrated by `yunluo_tokenpkg_regen_proof.py`: fresh
+  constrained K1/K2/K3 keys plus PSS signatures reproduce all checks and the
+  emulator bypass chain (output
+  `research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`).
   The repo ships no builder/private keys and does not document asset provenance.
   Runtime bypass only rewrites the uncovered trailing 32-byte token at `0xa40`
   with the live `0xE7` SOC_ID. `block4[0x30]` = `0x81` selects

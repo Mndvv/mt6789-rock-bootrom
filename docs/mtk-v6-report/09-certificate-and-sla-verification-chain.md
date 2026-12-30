@@ -1243,16 +1243,30 @@ contains the `0x6e0` TLV header at mod+`0x28`; `K2` modulus (`0x398..0x498`)
 starts with the limb-swapped ROM A0 modulus tail (0x38 bytes), while the
 remaining limb-swapped ROM A0 modulus bytes fill the overlapping fake
 keyrec's modulus prefix in `K2`'s free header area (`0x2d0..0x398`). Those
-fixed substrings are only modulus bits: fresh RSA-2048 keypairs with such
-constrained prefixes/windows can be generated (choose a target modulus
-interval of width 2^1472/2^1600 and search a 1024-bit prime `q` for a fixed
-1024-bit prime `p`), then sign both variants. Both `final` and `ver2` use the
-same `K1`/`K2`/`K3`; their signed node content differs only in the version pair
-(with matching renewed signatures), plus the unsigned token placeholder. The yunluo
-repo ships only the signed assets; it has no builder, constrained-keygen,
-private-key, or provenance statement. Exact author method remains unknown and
-should be asked of the author, but **no vendor private signing key or leaked
-vendor source is required for this construction**. "No private keys needed"
+fixed substrings are only modulus bits. **Constructive feasibility proof
+(2026-12-31) [EMU]:** `research/scripts/bootrom/verification/yunluo_tokenpkg_regen_proof.py`
+generates three fresh constrained RSA-2048
+keys from the public template and signs the fixed nodes with them. For each
+fixed byte window, choose the free high bytes and target interval
+`[N0, N0 + 2^L)` where `L` is the number of free low bits (`1472` for `K1`,
+`1600` for `K2`/`K3`). Pick a 1024-bit prime `p` near `sqrt(N0)`; a valid
+prime `q` lies in `ceil(N0/p) .. floor((N0+2^L-1)/p)`, an interval about
+`2^(L-1024)` wide (`2^448` or `2^576`), so scanning odd candidates finds one
+in hundreds of trials. `N=p*q` automatically keeps the fixed bytes; then
+`d=65537^-1 mod lcm(p-1,q-1)`. The generated package sha256
+`9d7e007e...13c0a6f` has fresh keyrec hashes, passes all PSS/hash-pin/
+ROM-slot/overlap checks, and in Unicorn gives matching-token bypass
+`r63d4=0`, `r5b54=0`, policy `0x80000081`, sentinel `0x66556655`; mismatched
+token still returns `0x7011`. Output:
+`research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`.
+This proves creation feasibility with no vendor private key. Both `final` and
+`ver2` use the same `K1`/`K2`/`K3`; their signed node content differs only in
+the version pair (with matching renewed signatures), plus the unsigned token
+placeholder. The yunluo repo ships only the signed assets; it has no builder,
+constrained-keygen, private-key, or provenance statement. Whether the original
+author used this method or had vendor/leaked keys remains unknown; signed bytes
+alone cannot distinguish the two. **No vendor private signing key or leaked
+vendor source is required for this construction.** "No private keys needed"
 applies to runtime token patching, not to creating the signed skeleton.
 
 **Exact mechanism [EMU][STATIC]:**

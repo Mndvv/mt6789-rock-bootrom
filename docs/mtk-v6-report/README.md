@@ -291,8 +291,12 @@ cap (`0xB00` = 2816 bytes) so it was refused before upload, with post-attempt
   verify under its embedded keyrecs `K1`/`K2`/`K3` (`0x80`/`0x28c`/`0x5ac`),
   not pinned vendor keys. TLV headers are embedded inside constrained RSA
   moduli, and the overlapping fake keyrec at `0x1c4` embeds the public ROM A0
-  key; no vendor private key is needed, but the repo omits its builder and
-  private keys (provenance undocumented; runtime token patch needs no key).
+  key; no vendor private key is needed, and feasibility is demonstrated by
+  `yunluo_tokenpkg_regen_proof.py` (fresh constrained K1/K2/K3 + PSS reproduce
+  the emulator bypass; output
+  `research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`).
+  The original yunluo repo omits its builder and private keys (provenance
+  undocumented; runtime token patch needs no key).
   `block4[0x30]=0x81` (bit7 set) selects `0x61bc`; `0x61e6` last type-1 entry
   at `0x1b4` has keyrec at `0x1c4` that matches ROM slot A0 via
   `0x5bc2`/`0x6020` (double-size header + limb-swapped modulus). Fixed verifier

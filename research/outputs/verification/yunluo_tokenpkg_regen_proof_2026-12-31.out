@@ -1,0 +1,9 @@
+template sha256 37e193785af5027c4aac0f1099607bc86dd92599912b4f376f8e53b6cc94f6ec
+fresh package sha256 9d7e007ee6e4f56e1b4bd3bc858eba3a5b0484974c48d890ee69680f313c0a6f
+fresh keyrec1 @0x80 sha256 df0723fc91a01c74cfc45692fb4fce8324f789441c3aed7df739a266dd0246ab
+fresh keyrec2 modulus sha256 1a998d77d56367e2dc9d3cdffca5535e0cbc386e473e67b8c156fdea09803183
+fresh keyrec3 modulus sha256 dfb01c268ba6fda84962962f062f47b0e0b1d7021ece45e4295b790d4b55f731
+checks sig1=True sig2=True sig3=True hash_pin=True rom_a0_type=True rom_a0_len=True rom_a0_exp=True rom_a0_mod=True fixed_nodeC_token_zero=True k1_tlv_in_mod=True k1_fake_hdr_in_mod=True k3_tlv_in_mod=True k2_mod_prefix_rom_tail=True k2_hdr_rom_head=True
+emu match    r63d4=0x0 r5b54=0x0 policy094=0x80000081 sentinel=0x66556655
+emu mismatch r63d4=0x7011 r5b54=0x1 policy094=0x0 sentinel=0x66556655
+VERDICT: fresh constrained keys + signatures reproduce the bypass chain with no vendor private key

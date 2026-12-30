@@ -128,6 +128,7 @@ Additive: full verification-chain documentation is in
 | `derived/e0_split_policy.bin` | 3932-byte split type-1 package (sha256 `4cfff20a629a09463415c5b20c17aab012c8acc53487431ec15df2d423d567fe`), same blob embedded in `brom_e0_test.py split` |
 | `scripts/bootrom/verification/e0_subparser_fuzz.py` | 2026-12-28 pre-SLA E0/E8 sub-parser mutation campaign (527 cases, ranged write-watch); output `outputs/verification/e0_subparser_fuzz_2026-12-28.out` |
 | `scripts/bootrom/verification/yunluo_tokenpkg_audit.py` | 2026-12-30 yunluo `0xB00` package audit: PSS x3, hash pin, `0x61bc`/`0x5bc2`/`0x6020` ROM-slot compare, token match/mismatch chain emulation |
+| `scripts/bootrom/verification/yunluo_tokenpkg_regen_proof.py` | 2026-12-31 constructive proof: fresh constrained RSA-2048 K1/K2/K3 keygen + PSS signing reproduces all checks and emulator bypass without vendor key |
 
 All of the above (except `__pycache__`) are included in `MANIFEST.sha256`.
 
@@ -172,6 +173,8 @@ and `../docs/mtk-v6-report/04-findings-and-verdicts.md` L21.
 | `inputs/yunluo-unbrick/tokpkg_sub7_ver2.bin` | fallback `0xB00` package, version `(2,0xdf)`, token at `0xa40` (sha256 `a7ac155e...be19b`) |
 | `scripts/bootrom/verification/yunluo_tokenpkg_audit.py` | offline repo-local audit (hashes/layout/PSS x3/hash pin/ROM-slot/token emulation) |
 | `outputs/verification/yunluo_tokenpkg_audit_2026-12-30.out` | audit output, both packages; match/mismatch traces |
+| `scripts/bootrom/verification/yunluo_tokenpkg_regen_proof.py` | fresh constrained K1/K2/K3 keygen + PSS signing proof (no vendor key) |
+| `outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out` | regen proof output: fresh package `9d7e007e...13c0a6f`, checks true, bypass `r63d4=0` / mismatch `0x7011` |
 | `outputs/hardware/brom_yunluo_owner_test_2026-12-30.log` | owner-device bypass log: `0xE0` status `0000`, checksum `0xab7d`, `D8` `0xe7 -> 0xe5` (sha256 `79440e6e...a90a1`) |
 | `outputs/hardware/penumbra_pgpt_owner_2026-12-30.log` | patched penumbra full chain: bypass, auth, DA1, Carbonara DA2 patch, DA2 XML, 73-partition GPT, `misc` readback (sha256 `b3f0f905...4151de`) |
 | `outputs/hardware/penumbra_antumbra_owner_2026-12-30.log` | app detail log for the same patched penumbra run (sha256 `01f4aad2...d15935`) |
@@ -179,6 +182,7 @@ and `../docs/mtk-v6-report/04-findings-and-verdicts.md` L21.
 | `outputs/hardware/owner_brom_peek_2026-12-30.txt` | owner `peek 0x0 0x20000` readback summary: byte-identical to public `mt6789.bootrom.bin` (sha256 `fa847757...27b687`) |
 
 Run: `python research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`.
+Run regen proof: `python research/scripts/bootrom/verification/yunluo_tokenpkg_regen_proof.py`.
 Owner-device test completed 2026-12-30 on the owner's MT6789/`hwcode=0x1208`
 unit with `tokpkg_sub7_final.bin`: `0xE0` pre-upload/upload/final status `0000`,
 checksum `0xab7d`, `D8` `e7 -> e5` (SLA bit cleared). Patched penumbra then

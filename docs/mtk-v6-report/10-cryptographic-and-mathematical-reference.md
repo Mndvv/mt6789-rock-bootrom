@@ -523,7 +523,7 @@ return r2                          # 1 = SLA required, 0 = not required
 | E0 selector-2 ROM-key | b40 bit7 set; root34 top nibble !=0xc | ROM slot A0 `0x14b80` | none (public ROM key) | `0x157e8` raw bignum RSA-2048 e=65537; compare `0x106aac[0:0x20]` vs `SHA256(blob[0:main_len])` (main_len 0x288); output `to_msb_bytes(y)[2:]` | Dead: needs ROM A0 private key |
 | E0 selector-2 PSS variant | root34 top nibble 0xc, bit25=1 | desc `0x8258(idx)` (on-unit idx6=0x15800) | same pin / ROM key | Standard PSS `0xb2cc` (emBits 2047, hLen/sLen 32) | No weaker check; dead |
 | E0 selector-5 normal (fuse-pinned) | `MMM\x02` 0x34, root sel 5, subtype 5/7 | fixed keyrec1/2/3 at `P+...`; `0x61e6` last type-1 entry must hash-pin K1 | `0x5cb8` SHA-256 fuse pin on last type-1 keyrec1; `0x5fea` node checks | Three PSS-SHA256 sigs under keyrec1/2/3; main hash pin; token compare via `[ctx+0x10]` | Normal fuse-pinned path; split 3932 B > `0xB00` cap -> `0x700f` [HW]; yunluo bit7 row below is the live bypass |
-| E0 selector-5 block4[0x30] bit7 (yunluo `0xB00`) | `MMM\x02`; block4[0x30]=0x81 | overlapping last type-1 keyrec at `0x1c4` compared to ROM slot A0 via `0x5bc2`/`0x6020`; fixed keyrecs `0x80`/`0x28c`/`0x5ac` for PSS | no fuse pin on keyrec check; `0x6020` matches ROM A0; fixed nodeC token `0x8fc` zero | `0x8768` PSS sig1 under `0x80` (not ROM A0), sig2/sig3; main hash pin; `0x63b2` compares trailing token `0xa40` vs `[0x1033e4]` | Crafted self-contained signed skeleton (embedded K1/K2/K3 not vendor-pinned; constrained moduli embed TLV headers/public ROM A0 key); runtime token patch needs no key -> `r63d4=0`, `5b54=0`, policy `0x80000081`, sentinel `0x66556655`; live-verified same-class and owner device |
+| E0 selector-5 block4[0x30] bit7 (yunluo `0xB00`) | `MMM\x02`; block4[0x30]=0x81 | overlapping last type-1 keyrec at `0x1c4` compared to ROM slot A0 via `0x5bc2`/`0x6020`; fixed keyrecs `0x80`/`0x28c`/`0x5ac` for PSS | no fuse pin on keyrec check; `0x6020` matches ROM A0; fixed nodeC token `0x8fc` zero | `0x8768` PSS sig1 under `0x80` (not ROM A0), sig2/sig3; main hash pin; `0x63b2` compares trailing token `0xa40` vs `[0x1033e4]` | Crafted self-contained signed skeleton (embedded K1/K2/K3 not vendor-pinned; constrained moduli embed TLV headers/public ROM A0 key); fresh-key generation demonstrated by `yunluo_tokenpkg_regen_proof.py`; runtime token patch needs no key -> `r63d4=0`, `5b54=0`, policy `0x80000081`, sentinel `0x66556655`; live-verified same-class and owner device |
 | E5 MMM path | cmd `0xE5` buffer `0x102200` ≤0x440; root ver 10 sel 2; TLV3/TLV11 | TLV3+8 (`0x20c` block) | `0x706a`: `0x800e()==0` forces `0x5c2e` SHA-256 fuse pin; ROM-slot branch fuse-disabled | `0x8f2a` wrapper mode 3; same stock-key verify | No new bypass |
 | Boot table-B | boot `0x11a9e`/`0x6d32`/`0x6cfe` | `0x5bd8()`=ROM B0 `0x153b0` | none (indices from fuses; `0x804e=0`) | same RSA-2048 (selector 2 path) | Boot-only, not host; dead |
 | E0 selector-1/3 | root sel 1 or 3 | n/a | `0x10750` rejects before key selection | — | `0x7014`; unreachable (hash-only branch closed) |
@@ -657,6 +657,10 @@ return r2                          # 1 = SLA required, 0 = not required
   - `yunluo_tokenpkg_audit.py` + `research/outputs/verification/
     yunluo_tokenpkg_audit_2026-12-30.out` (yunluo `0xB00` final/ver2
     packages: PSS x3, hash pin, ROM-slot `0x6020`, token match/mismatch).
+  - `yunluo_tokenpkg_regen_proof.py` +
+    `research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`
+    (fresh constrained K1/K2/K3 keys + PSS reproduce all checks and emulator
+    bypass; proves feasibility without vendor private key).
 - Inputs: `research/inputs/auth_sv5.auth`,
   `research/inputs/yunluo-unbrick/tokpkg_sub7_final.bin`,
   `research/inputs/yunluo-unbrick/tokpkg_sub7_ver2.bin`,

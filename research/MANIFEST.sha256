@@ -1,4 +1,4 @@
-628f00ca8e47e861ca8e55f65f09102f5cfc2896a9248260efd761c416d11dbb  ./README.md
+8265c155971e6f634a82dea4aa200f649fb62914b9e6ff848643fc2f148e7145  ./README.md
 197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99  ./derived/brom_da1_up.bin
 637bde69069b90c123a3378797a4e8b6aa019733d5f99a5e1a0e9be12023db27  ./derived/brom_sla_sig.bin
 f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/cap_auth.bin
@@ -806,3 +806,5 @@ b43d1645ba68e2d3aa7ff61b557483522fa0606efc43a06356fc866c7ffa56de  ./scripts/prel
 d56ccae421ccacce80801939970950d76fff615ff7c829e83aa8b7efe0f2d8c7  ./inputs/yunluo-unbrick/tokpkg_sub7_final_owner.cert
 a11684a2584f6952b427eb619c2e5c4f0334e5052535a45669470f5deff31b0f  ./outputs/hardware/spft6_read_misc_owner.xml
 ffee95d9c4173dade73b88ef1c5bbf962813499c21c8d028be22259149c01942  ./outputs/verification/spft6_prep_cert_2026-12-30.out
+61507f32a396981ba669b40a3c27b36bbb63351275ca9dfa80fa396749fc6033  ./scripts/bootrom/verification/yunluo_tokenpkg_regen_proof.py
+0d2acf2165a3c18d0f3de094c5f42df962a5ccd75347d1884492f0b361913652  ./outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out
