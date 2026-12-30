@@ -2,8 +2,13 @@
 
 Date: 2026-12-31
 
-Relevant patch: `../../research/patches/spft6_socid_e0_2026-12-31.patch`
-(sha256 `72b36107b141281f5857722885756dc167b1fcd6fcd01cea3c3e6d5ed3e130c7`).
+Relevant patches:
+- `../../research/patches/spft6_socid_e0_2026-12-31.patch`
+  (sha256 `72b36107b141281f5857722885756dc167b1fcd6fcd01cea3c3e6d5ed3e130c7`).
+- `../../research/patches/spft6_msvc2022_build_fix_2026-12-31.patch`
+  (sha256 `93f4cdf385465ef39e332387db226db72e93c791258a8514a81114263d6c1b27`):
+  makes `LoggerImpl::LogHandle::operator==` `const`; required by MSVC 2022's
+  `std::list::remove`.
 
 ## What the patch changes
 
@@ -64,26 +69,31 @@ next attempt.
 
 ## Build requirements and exact build commands
 
-Current environment check: MSVC 2022 Community x86 tools exist, but no Qt 5
-development kit (`qmake.exe`, Qt headers, Qt import libraries) was found in the
-source tree or standard locations. `Libs\QtWin\Release` contains runtime DLLs
-only. The source tree was therefore patched and checked with `git apply
---check`, but not compiled here.
+Built successfully on 2026-12-31 with MSVC 2022 Community x86
+(`14.44.35207`) plus Qt 5.14.2 `msvc2017` 32-bit. One source fix was needed:
+`Logger/Logger.cpp` `LogHandle::operator==` must be `const` for MSVC 2022's
+`std::list::remove`. The resulting `SPFlashToolV6.exe` is 3,338,752 bytes, sha256
+`8fe8926692aff900265bfa069ea9b7a8351d69eb291545dcf10fb2a24b4ff585`, and
+contains `--soc-id`, `--soc-id-file`, `generated SoC-ID-specific cert`, and
+`E0 SLA device rejection` strings. Runtime files were deployed to
+`_build_release\release`. No live hardware run was performed.
 
 Required:
 
-- Windows x86 build tools matching the Qt kit. The stock
-  `Build\defines-windows.mk` targets Visual Studio 2017 Professional x86
-  (`vcvars32.bat`, `Hostx86\x86\nmake.exe`).
+- MSVC x86 build tools. VS2022 Community works with the
+  `spft6_msvc2022_build_fix_2026-12-31.patch` fix; the stock
+  `Build\defines-windows.mk` still points at Visual Studio 2017 Professional x86
+  paths, so edit them if using `make.bat`.
 - Qt 5.14.2 `msvc2017` 32-bit development kit (`qmake.exe`, headers, and
   import libraries for Core, Gui, Xml, XmlPatterns, SerialPort, Concurrent,
-  Widgets). The bundled runtime DLLs under `Libs\QtWin\Release` can deploy the
-  built app, but cannot link it.
+  Widgets). The bundled runtime DLLs under `Libs\QtWin\Release` deploy the
+  built app but cannot link it. On this machine Qt was installed through
+  `aqtinstall` at `C:\Qt\Qt5.14.2\5.14.2\msvc2017`.
 
 Direct build from a clean or already-patched v6.2228 tree:
 
 ```bat
-call "C:\Program Files (x86)\Microsoft Visual Studio\2017\Professional\VC\Auxiliary\Build\vcvars32.bat"
+call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars32.bat"
 cd /d C:\Users\Stark\Downloads\SP_Flash_Tool_src_6.2228
 if not exist _build_release mkdir _build_release
 cd /d _build_release
@@ -91,11 +101,12 @@ cd /d _build_release
 nmake /NOLOGO
 ```
 
-If the tree is clean, apply the patch first:
+If the tree is clean, apply both patches first:
 
 ```bat
 cd /d C:\Users\Stark\Downloads\SP_Flash_Tool_src_6.2228
 git apply -p1 C:\Users\Stark\Documents\brom_research\research\patches\spft6_socid_e0_2026-12-31.patch
+git apply -p1 C:\Users\Stark\Documents\brom_research\research\patches\spft6_msvc2022_build_fix_2026-12-31.patch
 ```
 
 Locate `SPFlashToolV6.exe`, set `OUT` to its directory, and deploy the stock

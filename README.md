@@ -248,9 +248,11 @@ passes.
 
 The v6.2228 app source is patched to accept a device SoC ID directly and remove
 the external offline prep step. Full details and build notes are in
-`docs/mtk-v6-report/11-spft6-socid-e0-patch.md`; the tree was patched but not
-compiled here because no Qt 5 development kit (`qmake.exe`, headers, import
-libraries) is installed. Only runtime Qt DLLs are present.
+`docs/mtk-v6-report/11-spft6-socid-e0-patch.md`. It compiled successfully on
+2026-12-31 with MSVC 2022 Community x86 plus Qt 5.14.2 `msvc2017` 32-bit after
+the one-line `Logger.cpp` `operator== const` build fix
+(`research/patches/spft6_msvc2022_build_fix_2026-12-31.patch`). Output:
+`C:\Users\Stark\Downloads\SP_Flash_Tool_src_6.2228\_build_release\release\SPFlashToolV6.exe`.
 
 - CLI: `--soc-id`/`--soc_id` (64 hex chars) or `--soc-id-file`/`--soc_id_file`
   (32 raw bytes or 64 hex chars); XML: optional `<soc-id>`/`<soc-id-file>` under
@@ -266,7 +268,7 @@ libraries) is installed. Only runtime Qt DLLs are present.
 - Successful connect continues through normal `flash.dll` `E0`/`E2`/DA flow.
   `flash.dll` is unmodified, so the live SoC ID must be supplied explicitly (pull
   it read-only first with `yunluo_target_mint.py --live`); capture inside SPFT
-  would require patching `flash.dll`. No compiled binary was produced here.
+  would require patching `flash.dll`. No live hardware run yet.
 
 ## Penumbra SLA-bypass patch (`penumbra-mt6789-sla.patch`)
 

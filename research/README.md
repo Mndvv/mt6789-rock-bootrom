@@ -230,10 +230,11 @@ Additive source-level change to SP Flash Tool v6.2228: accepts the device SoC ID
 via CLI/XML, validates and token-patches the `0xB00` template into a temporary
 cert before connect, and surfaces raw `0xE0` rejection codes (`0x7011` token
 mismatch vs `0x700e`/`0x7014` target-mint needed, `0x700f` size/path). Built
-only after installing a Qt 5.14.2 `msvc2017` 32-bit development kit; the local
-environment currently has runtime DLLs only. See
+successfully on 2026-12-31 with MSVC 2022 Community x86 plus Qt 5.14.2
+`msvc2017` 32-bit after the `Logger.cpp` `operator== const` fix. See
 `../docs/mtk-v6-report/11-spft6-socid-e0-patch.md`. No hardware run yet.
 
 | Path | Contents |
 |---|---|
 | `patches/spft6_socid_e0_2026-12-31.patch` | unified patch for v6.2228 source: `SocIdCertBuilder.{h,cpp}`, `Connection`, `ConnectionArgs`, CLI/XML, XSD, `.pro` (sha256 `72b36107...e130c7`) |
+| `patches/spft6_msvc2022_build_fix_2026-12-31.patch` | one-line MSVC 2022 build fix: `LogHandle::operator==` made `const` (sha256 `93f4cdf3...6c1b27`) |
