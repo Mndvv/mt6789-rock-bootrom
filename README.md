@@ -47,7 +47,21 @@ firmware packages (eFuse map, `efuse.img` partition format, factory preloader).
   constrained K1/K2/K3 keys plus PSS signatures reproduce all checks and the
   emulator bypass chain (output
   `research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`).
-  The repo ships no builder/private keys and does not document asset provenance.
+  Selector-5 layout is not universal: a static scan of 27 unique local BootROM
+  dumps (`research/scripts/bootrom/verification/selector5_bootrom_matrix.py`,
+  output `research/outputs/verification/selector5_bootrom_matrix_2026-12-31.out`)
+  finds the subtype-5 selector-5 parser in 14/27, subtype-7 parser+verifier in
+  6/27 (MT6789, MT6853, MT6855, MT6877, MT6893, MT6895), and both verification
+  sentinels only in 3/27 (MT6789, MT6855, MT6895). Only MT6789 has the local
+  emulator/live proof; other candidates need target-specific validation.
+  `research/scripts/bootrom/verification/yunluo_target_mint.py` mints a fresh
+  target-specific package: it accepts an offline 32-byte SOC_ID or a read-only
+  `--live` pull (`0xFD`/`0xD8`/`0xD1`/`0xE7`; no `0xE0` or writes), embeds the
+  target BootROM slot A0, generates fresh constrained K1/K2/K3 keys and PSS
+  signatures, and runs the audit/emulator checks. Non-MT6789 static candidates
+  require `--allow-static-only-target` and are not hardware-verified. The repo
+  ships no pre-generated private keys; original yunluo asset provenance remains
+  undocumented.
   Runtime bypass only rewrites the uncovered trailing 32-byte token at `0xa40`
   with the live `0xE7` SOC_ID. `block4[0x30]` = `0x81` selects
   the `0x61bc` ROM-slot keyrec branch (`0x6020` compares the overlapping last

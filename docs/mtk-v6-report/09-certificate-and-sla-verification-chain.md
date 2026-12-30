@@ -1269,6 +1269,45 @@ alone cannot distinguish the two. **No vendor private signing key or leaked
 vendor source is required for this construction.** "No private keys needed"
 applies to runtime token patching, not to creating the signed skeleton.
 
+**Target minting and selector-5 BootROM coverage (2026-12-31) [STATIC][EMU]:**
+`research/scripts/bootrom/verification/yunluo_target_mint.py` implements the
+target-specific mint. Input is either an offline 32-byte `0xE7` SOC_ID
+(`--soc-id-hex` / `--soc-id-file`) or a read-only live pull (`--live`: only
+`0xFD` GET_HW_CODE, `0xD8` target_config, `0xD1` eFuse reads, and `0xE7`
+SOC_ID; no `0xE0`/`0xE2`/`0xE3`/`0xD4`/`0xD7`/`0xD5` and no writes). It
+checks the target BootROM's static selector-5 subtype-7 signatures, extracts
+slot A0 from the target key table, writes the limb-swapped ROM modulus into the
+overlapping fake keyrec (`0x2d0..0x398` fill plus K2 modulus prefix
+`0x398..0x3d0`), generates fresh constrained K1/K2/K3 keys and PSS signatures,
+patches the unsigned token at `0xa40`, and validates with the audit checks.
+Only the known MT6789 image (`sha256 fa847757...27b687`) runs the MT6789
+Unicorn match/mismatch proof; other static candidates require
+`--allow-static-only-target` and get offline crypto/ROM-slot checks only.
+Self-test output
+`research/outputs/verification/yunluo_target_mint_selftest_2026-12-31.out`
+(synthetic SOC_ID `001122...eeff`, label `mint-selftest-v1`) gives package
+sha256 `61048fe8ad21df866c5f9cc1853ae6e671573022cce7e23b74f2f9245f5922b6`,
+xor16 `0xaa40`, all 14 boolean checks true, match `r63d4=0`/`r5b54=0`/
+`policy094=0x80000081`, mismatch `0x7011`/`r5b54=1`/policy wiped. A separate
+alternate-slot test with a modified slot byte and MT6855 static candidate also
+passed offline slot/PSS checks (no emulator proof).
+
+Static matrix
+`research/scripts/bootrom/verification/selector5_bootrom_matrix.py` (output
+`research/outputs/verification/selector5_bootrom_matrix_2026-12-31.out`) scans
+27 unique local BootROM dumps. Counts: `MMM` magic 27/27; selector-5 subtype-5
+parser 14/27; selector-5 subtype-7 parser 6/27; subtype-7 verifier dispatch
+6/27; block4 bit7 ROM-keyrec branch 13/27; `0x707b` fuse gate 7/27; both
+sentinels `0x66556655`/`0x55665566` 3/27. The six subtype-7 candidates are
+MT6789, MT6853, MT6855, MT6877, MT6893, MT6895; only MT6789, MT6855, MT6895
+carry both sentinels. Older MT65xx/MT81xx and several MT67xx/MT68xx dumps lack
+the selector-5 parser entirely; MT6768 has the subtype-5 parser, bit7 branch,
+and `0x707b` gate but no subtype-7 parser/verifier; MT8186 has only the
+subtype-5 parser among scanned markers. These are address-independent byte
+motifs, not proof of live exploitability: absence rules out the exact yunluo
+layout, while presence still needs target-specific slot/eFuse/version checks.
+Only MT6789 currently has emulator and live hardware confirmation.
+
 **Exact mechanism [EMU][STATIC]:**
 
 1. `0x61e6` scans the TLV entries, keeps the last entry of each type: last

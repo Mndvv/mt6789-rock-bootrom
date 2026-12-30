@@ -1,0 +1,47 @@
+selector-5 BootROM matrix (27 unique images)
+
+image                   size MMM sel5 s7p s7v  b7 gate sent    keytab verdict
+----------------------------------------------------------------------------------------------------
+mt6572.bootrom.bin    131072   Y    -   -   -   -    -    -  0xe104/6 no
+mt6575.bootrom.bin     65536   Y    -   -   -   -    -    - 0xcd74/10 no
+mt6580.bootrom.bin    131072   Y    -   -   -   -    -    -  0xe344/6 no
+mt6589.bootrom.bin     65536   Y    -   -   -   -    -    -  0xd574/6 no
+mt6737.bootrom.bin     65536   Y    -   -   -   -    -    -  0xc114/6 no
+mt6739.bootrom.bin     90112   Y    Y   -   -   Y    -    - 0x117a0/6 no
+mt6750.bootrom.bin    131072   Y    -   -   -   -    -    -  0xc5e8/6 no
+mt6753.bootrom.bin    131072   Y    -   -   -   -    -    -  0xc104/6 no
+mt6761.bootrom.bin    131072   Y    Y   -   -   Y    -    -  0xf440/6 no
+mt6765.bootrom.bin    131072   Y    Y   -   -   Y    -    -  0xf574/6 no
+mt6768.bootrom.bin    131072   Y    Y   -   -   Y    Y    -  0xfa4c/6 no
+mt6771.bootrom.bin    131072   Y    Y   -   -   Y    -    - 0x116e4/6 no
+mt6789.bootrom.bin    131072   Y    Y   Y   Y   Y    Y    Y 0x14b80/6 CANDIDATE
+mt6853.bootrom.bin     98304   Y    Y   Y   Y   Y    Y    - 0x123cc/6 CANDIDATE
+mt6855.bootrom.bin    131072   Y    Y   Y   Y   Y    Y    Y 0x14b98/6 CANDIDATE
+mt6877.bootrom.bin     98304   Y    Y   Y   Y   Y    Y    - 0x12224/6 CANDIDATE
+mt6893.bootrom.bin    131072   Y    Y   Y   Y   Y    Y    - 0x120f0/6 CANDIDATE
+mt6895.bootrom.bin    131072   Y    Y   Y   Y   Y    Y    Y 0x11a10/6 CANDIDATE
+mt8127.bootrom.bin    131072   Y    -   -   -   -    -    -  0xda38/6 no
+mt8135.bootrom.bin    131072   Y    -   -   -   -    -    -  0xd678/6 no
+mt8163.bootrom.bin    131072   Y    Y   -   -   Y    -    - 0x116e4/6 no
+mt8167.bootrom.bin    131072   Y    Y   -   -   Y    -    - 0x10c54/6 no
+mt8173.bootrom.bin    131072   Y    -   -   -   -    -    -  0xcc00/6 no
+mt8186.bootrom.bin    131072   Y    Y   -   -   -    -    -         - no
+mt8382v.bootrom.bin   131072   Y    -   -   -   -    -    -  0xcea8/6 no
+mt8735v.bootrom.bin   131072   Y    -   -   -   -    -    -  0xc114/6 no
+mt8735w.bootrom.bin   131072   Y    -   -   -   -    -    -  0xc104/6 no
+
+Summary
+  mmm_magic                  27/27  mt6572.bootrom.bin, mt6575.bootrom.bin, mt6580.bootrom.bin, mt6589.bootrom.bin, mt6737.bootrom.bin, mt6739.bootrom.bin, mt6750.bootrom.bin, mt6753.bootrom.bin, mt6761.bootrom.bin, mt6765.bootrom.bin, mt6768.bootrom.bin, mt6771.bootrom.bin, mt6789.bootrom.bin, mt6853.bootrom.bin, mt6855.bootrom.bin, mt6877.bootrom.bin, mt6893.bootrom.bin, mt6895.bootrom.bin, mt8127.bootrom.bin, mt8135.bootrom.bin, mt8163.bootrom.bin, mt8167.bootrom.bin, mt8173.bootrom.bin, mt8186.bootrom.bin, mt8382v.bootrom.bin, mt8735v.bootrom.bin, mt8735w.bootrom.bin
+  sel5_parser_sub5           14/27  mt6739.bootrom.bin, mt6761.bootrom.bin, mt6765.bootrom.bin, mt6768.bootrom.bin, mt6771.bootrom.bin, mt6789.bootrom.bin, mt6853.bootrom.bin, mt6855.bootrom.bin, mt6877.bootrom.bin, mt6893.bootrom.bin, mt6895.bootrom.bin, mt8163.bootrom.bin, mt8167.bootrom.bin, mt8186.bootrom.bin
+  sel5_parser_sub7            6/27  mt6789.bootrom.bin, mt6853.bootrom.bin, mt6855.bootrom.bin, mt6877.bootrom.bin, mt6893.bootrom.bin, mt6895.bootrom.bin
+  sel5_verifier_sub7          6/27  mt6789.bootrom.bin, mt6853.bootrom.bin, mt6855.bootrom.bin, mt6877.bootrom.bin, mt6893.bootrom.bin, mt6895.bootrom.bin
+  block4_bit7_rom_keyrec     13/27  mt6739.bootrom.bin, mt6761.bootrom.bin, mt6765.bootrom.bin, mt6768.bootrom.bin, mt6771.bootrom.bin, mt6789.bootrom.bin, mt6853.bootrom.bin, mt6855.bootrom.bin, mt6877.bootrom.bin, mt6893.bootrom.bin, mt6895.bootrom.bin, mt8163.bootrom.bin, mt8167.bootrom.bin
+  fuse_gate_707b              7/27  mt6768.bootrom.bin, mt6789.bootrom.bin, mt6853.bootrom.bin, mt6855.bootrom.bin, mt6877.bootrom.bin, mt6893.bootrom.bin, mt6895.bootrom.bin
+  sentinel_both               3/27  mt6789.bootrom.bin, mt6855.bootrom.bin, mt6895.bootrom.bin
+  candidate_selector5_sub7    6/27  mt6789.bootrom.bin, mt6853.bootrom.bin, mt6855.bootrom.bin, mt6877.bootrom.bin, mt6893.bootrom.bin, mt6895.bootrom.bin
+
+Verdict:
+  MMM/selector-5 code is NOT universal: only a subset of newer BROMs
+  have a selector-5 parser, and only the CANDIDATE rows have the
+  subtype-7 parser + subtype-7 verifier + block4 bit7 ROM-keyrec
+  branch used by the yunluo 0xB00 skeleton.

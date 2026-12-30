@@ -90,13 +90,16 @@ def parse_pkg(b):
     return P, b4_30, entries, token_off
 
 
-def check_crypto(b, P):
+def check_crypto(b, P, slot_a0=None):
     B = P + 4
     Aoff = P + 0x530
     C = P + 0x880
     kr1 = b[B + 0x10:B + 0x10 + 0x20c]
     kr2 = b[B + 0x21c:B + 0x21c + 0x20c]
     kr3 = b[Aoff + 0x10:Aoff + 0x10 + 0x20c]
+    slot_a0 = SLOT_A0 if slot_a0 is None else slot_a0
+    if len(slot_a0) != 0x20c:
+        raise ValueError('ROM key slot must be 0x20c bytes')
     checks = {}
     checks['hash_pin'] = (
         b[Aoff + 0x230:Aoff + 0x250] == hashlib.sha256(b[:P]).digest())
@@ -109,12 +112,12 @@ def check_crypto(b, P):
     # and the 0x100-byte modulus byte-swapped per 16-bit limb.
     rom_kr = b[0x1c4:0x1c4 + 0x20c]
     pkg_type, pkg_len = struct.unpack_from('<II', rom_kr, 0)
-    slot_type, slot_len = struct.unpack_from('<II', SLOT_A0, 0)
+    slot_type, slot_len = struct.unpack_from('<II', slot_a0, 0)
     checks['rom_a0_type'] = (pkg_type == slot_type * 2 == 4)
     checks['rom_a0_len'] = (pkg_len == slot_len * 2 == 0x100)
     checks['rom_a0_exp'] = (rom_kr[0xc:0x10] == bytes([0, 1, 0, 1]))
     mod = rom_kr[0x10c:0x20c]
-    slot_mod = SLOT_A0[0x10c:0x20c]
+    slot_mod = slot_a0[0x10c:0x20c]
     checks['rom_a0_mod'] = all(
         mod[i] == slot_mod[i + 1] and mod[i + 1] == slot_mod[i]
         for i in range(0, 0x100, 2))

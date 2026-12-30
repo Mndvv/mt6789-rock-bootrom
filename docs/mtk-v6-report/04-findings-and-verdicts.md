@@ -619,6 +619,14 @@ can be satisfied, `0xD7 SEND_DA` and `0xD5 JUMP_DA` run without E3.
   `yunluo_tokenpkg_regen_proof.py`: fresh constrained K1/K2/K3 keys + PSS pass
   all checks and the emulator bypass (output
   `research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`).
+  `yunluo_target_mint.py` adds target-specific minting (offline SOC_ID or
+  read-only `--live` pull of `0xFD`/`0xD8`/`0xD1`/`0xE7`, target ROM slot A0
+  embed, fresh keys/PSS, audit/emulator checks; self-test
+  `research/outputs/verification/yunluo_target_mint_selftest_2026-12-31.out`).
+  Selector-5 is not universal: static scan of 27 local BootROM dumps
+  (`selector5_bootrom_matrix.py`) finds subtype-7 parser/verifier candidates
+  in 6/27 (MT6789/6853/6855/6877/6893/6895) and both sentinels in 3/27
+  (MT6789/6855/6895); only MT6789 has local emulator/live proof.
   Bit7 of
   `block4[0x30]` takes `0x61bc` so `0x5bc2`/`0x6020` compares the overlapping
   last type-1 keyrec at `0x1c4` against ROM slot A0 (double-size header,

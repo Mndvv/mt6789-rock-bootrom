@@ -1,0 +1,22 @@
+target input: offline
+eFuse preconditions: NOT CHECKED (no live pull / --efuse-* supplied)
+SOC_ID: len=32 sha256=4773d12e2371bb935b9a0f5439b4a1c3ad3f2414b86980f8418d1cfabdfadfef
+  SOC_ID hex: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+profile: auto -> final (no EFUSE_10810 value supplied)
+profile: final version=(1,0x1f) template=C:\Users\Stark\Documents\brom_research\research\inputs\yunluo-unbrick\tokpkg_sub7_final.bin sha256=37e193785af5027c4aac0f1099607bc86dd92599912b4f376f8e53b6cc94f6ec
+bootrom: C:\Users\Stark\Documents\brom_research\research\inputs\bootrom\mt6789.bootrom.bin (131072 bytes) sha256=fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687
+  features: MMM=True sel5_sub5=True sel5_sub7=True verifier_sub7=True bit7_keyrec=True gate_707b=True sentinel=True
+  slot A0 @0x14b80: type=2 len=0x80 modulus_sha256=957b3bb6edeeedcfe9f8d7f44eec9dd070accf671a60af9c6f7b2d2fbe3b6237
+  verification: MT6789 Unicorn-capable image
+keygen label: mint-selftest-v1
+minted package: len=2816 sha256=61048fe8ad21df866c5f9cc1853ae6e671573022cce7e23b74f2f9245f5922b6 xor16=0xaa40
+  P=0x6c block4[0x30]=0x81 TLV=0x70(type1,size0x144) 0x1b4(type1,size0x52c) 0x6e0(type3,size0x350) 0xa30(type4,size0x144) token_off=0xa40 version=(1,0x1f)
+  keyrec1 @0x80 sha256=a27d338f052817c50cdcdbc0ddd49a4b728ab87e7f72ab75c74f0255ea6864b5
+  keyrec2 modulus sha256=f6bb470032bd5a03c45c3828d2f4b050dec9069ba3d34c587c207235f4c53ebd
+  keyrec3 modulus sha256=294cbef6c5fb1cc418cd3e2d7b4c231cb308e87f743f60518a95607ec00a70eb
+  checks all true (14 boolean checks)
+  EMU match    r63d4=0x0 r5b54=0x0 policy094=0x80000081 sentinel=0x66556655
+  EMU mismatch r63d4=0x7011 r5b54=0x1 policy094=0x0 sentinel=0x66556655
+wrote package: C:\Users\Stark\AppData\Local\Temp\opencode\yunluo_mint_selftest.bin
+wrote capture: C:\Users\Stark\AppData\Local\Temp\opencode\yunluo_mint_selftest.json
+VERDICT: minted target-specific package passed layout/PSS/ROM-slot audit and MT6789 Unicorn match/mismatch chain; no 0xE0 was sent here.

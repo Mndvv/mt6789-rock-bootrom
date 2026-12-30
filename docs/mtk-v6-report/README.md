@@ -296,7 +296,12 @@ cap (`0xB00` = 2816 bytes) so it was refused before upload, with post-attempt
   the emulator bypass; output
   `research/outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out`).
   The original yunluo repo omits its builder and private keys (provenance
-  undocumented; runtime token patch needs no key).
+  undocumented; runtime token patch needs no key). Target mint script
+  `yunluo_target_mint.py` pulls read-only target data or takes an offline
+  SOC_ID and embeds target ROM slot A0; selector-5 static matrix
+  (`selector5_bootrom_matrix.py`) finds subtype-7 candidates only in 6/27 local
+  BootROM dumps and both sentinels only in 3/27 (MT6789/6855/6895), with
+  MT6789 the only emulator/live-proven target.
   `block4[0x30]=0x81` (bit7 set) selects `0x61bc`; `0x61e6` last type-1 entry
   at `0x1b4` has keyrec at `0x1c4` that matches ROM slot A0 via
   `0x5bc2`/`0x6020` (double-size header + limb-swapped modulus). Fixed verifier

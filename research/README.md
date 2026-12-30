@@ -175,6 +175,10 @@ and `../docs/mtk-v6-report/04-findings-and-verdicts.md` L21.
 | `outputs/verification/yunluo_tokenpkg_audit_2026-12-30.out` | audit output, both packages; match/mismatch traces |
 | `scripts/bootrom/verification/yunluo_tokenpkg_regen_proof.py` | fresh constrained K1/K2/K3 keygen + PSS signing proof (no vendor key) |
 | `outputs/verification/yunluo_tokenpkg_regen_proof_2026-12-31.out` | regen proof output: fresh package `9d7e007e...13c0a6f`, checks true, bypass `r63d4=0` / mismatch `0x7011` |
+| `scripts/bootrom/verification/yunluo_target_mint.py` | target mint: offline SOC_ID or read-only `--live` pull (`0xFD`/`0xD8`/`0xD1`/`0xE7`), target ROM slot A0 embed, fresh constrained keys + PSS, audit/emulator checks |
+| `outputs/verification/yunluo_target_mint_selftest_2026-12-31.out` | synthetic-SOC_ID MT6789 self-test: fresh package `61048fe8...922b6`, 14 checks true, match `r63d4=0` / mismatch `0x7011` |
+| `scripts/bootrom/verification/selector5_bootrom_matrix.py` | static selector-5 feature matrix across local BootROM dumps |
+| `outputs/verification/selector5_bootrom_matrix_2026-12-31.out` | 27-image matrix: subtype-7 candidates `6/27`; sentinels `3/27`; selector-5 not universal |
 | `outputs/hardware/brom_yunluo_owner_test_2026-12-30.log` | owner-device bypass log: `0xE0` status `0000`, checksum `0xab7d`, `D8` `0xe7 -> 0xe5` (sha256 `79440e6e...a90a1`) |
 | `outputs/hardware/penumbra_pgpt_owner_2026-12-30.log` | patched penumbra full chain: bypass, auth, DA1, Carbonara DA2 patch, DA2 XML, 73-partition GPT, `misc` readback (sha256 `b3f0f905...4151de`) |
 | `outputs/hardware/penumbra_antumbra_owner_2026-12-30.log` | app detail log for the same patched penumbra run (sha256 `01f4aad2...d15935`) |
@@ -183,6 +187,8 @@ and `../docs/mtk-v6-report/04-findings-and-verdicts.md` L21.
 
 Run: `python research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`.
 Run regen proof: `python research/scripts/bootrom/verification/yunluo_tokenpkg_regen_proof.py`.
+Run selector-5 BootROM matrix: `python research/scripts/bootrom/verification/selector5_bootrom_matrix.py`.
+Run target mint self-test: `python research/scripts/bootrom/verification/yunluo_target_mint.py --soc-id-hex 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff --label mint-selftest-v1 --show-socid --out-pkg <out.bin>`.
 Owner-device test completed 2026-12-30 on the owner's MT6789/`hwcode=0x1208`
 unit with `tokpkg_sub7_final.bin`: `0xE0` pre-upload/upload/final status `0000`,
 checksum `0xab7d`, `D8` `e7 -> e5` (SLA bit cleared). Patched penumbra then
