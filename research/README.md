@@ -176,6 +176,7 @@ and `../docs/mtk-v6-report/04-findings-and-verdicts.md` L21.
 | `outputs/hardware/penumbra_pgpt_owner_2026-12-30.log` | patched penumbra full chain: bypass, auth, DA1, Carbonara DA2 patch, DA2 XML, 73-partition GPT, `misc` readback (sha256 `b3f0f905...4151de`) |
 | `outputs/hardware/penumbra_antumbra_owner_2026-12-30.log` | app detail log for the same patched penumbra run (sha256 `01f4aad2...d15935`) |
 | `outputs/hardware/timeoutda1_pcap_summary_2026-12-30.txt` | parse of owner `timeoutda1.pcapng`: correct DA1 init order already sent, 60.009 s post-ACK hang, stale order root-cause correction |
+| `outputs/hardware/owner_brom_peek_2026-12-30.txt` | owner `peek 0x0 0x20000` readback summary: byte-identical to public `mt6789.bootrom.bin` (sha256 `fa847757...27b687`) |
 
 Run: `python research/scripts/bootrom/verification/yunluo_tokenpkg_audit.py`.
 Owner-device test completed 2026-12-30 on the owner's MT6789/`hwcode=0x1208`

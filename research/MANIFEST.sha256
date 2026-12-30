@@ -1,4 +1,4 @@
-b274c774f9a15f968008a5fdc36a088c3d67b8efbed8a8dd187368129fe44ba1  ./README.md
+83238f75bcf780750b84f7c7f170dd5442634050d637565505b2168f3fee90d7  ./README.md
 197237b635ff7b780bd85ac3cb71afe9facd6eb77288466ecbef8a5c31e37b99  ./derived/brom_da1_up.bin
 637bde69069b90c123a3378797a4e8b6aa019733d5f99a5e1a0e9be12023db27  ./derived/brom_sla_sig.bin
 f75f4387b279e27271cbf9c038837dd73620c75870bcf76bb56c1fc51f1f6c34  ./derived/cap_auth.bin
@@ -131,6 +131,7 @@ ba282f20c63d039b459472b96cdd5816d09bee59fd0cd5766ec96e0ed79a810f  ./outputs/hard
 79440e6e3c32fe35492608b3711c7f53574854ee7f234a85614132c1dd2a90a1  ./outputs/hardware/brom_yunluo_owner_test_2026-12-30.log
 9bc9acdf3473d07fba3111bf6c0ff96892fd1c54d7eab864ba2a741965f5aeb0  ./outputs/hardware/e3_nonce_samples_2026-12-28.log
 fce9a3494481cfb0c471278004c6b656fad74d547ca0ace8ce9505f988f0f6b0  ./outputs/hardware/fuse_map_ao_persist_2026-12-28.log
+83ccc6ccbe3fd69b078e3231f8c3112c9046b4860197df9f9ae081bc011db903  ./outputs/hardware/owner_brom_peek_2026-12-30.txt
 01f4aad213744fb9b1abb2bdd4f055d43ae5263c1c9efe1226f0bdb786d15935  ./outputs/hardware/penumbra_antumbra_owner_2026-12-30.log
 b3f0f9056c640401eb078fad6a1ed0d3ce539adbd6360efc3ac85146f34151de  ./outputs/hardware/penumbra_pgpt_owner_2026-12-30.log
 35e0699f0ac587d5e3265e69c385610ac4ff878f75e0fa2cd57e771db51d9d64  ./outputs/hardware/timeoutda1_pcap_summary_2026-12-30.txt

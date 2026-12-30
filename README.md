@@ -358,7 +358,11 @@ discovery and live proof belongs to the yunluo-unbrick author and project.
 ## Limits
 
 The BootROM dump is assumed to match the unit (same `0x1208` hardware code; the `0xD6` static
-prediction matched hardware). Emulation is evidence about ROM code, not silicon behaviour.
+prediction matched hardware). As of 2026-12-30 this is no longer an assumption for the
+128 KiB `0x0..0x20000` region: the owner read it back through DA2 XML extensions
+(`peek 0x0 0x20000`) and the result was byte-identical to the public dump
+(`research/outputs/hardware/owner_brom_peek_2026-12-30.txt`). Emulation is evidence about ROM
+code, not silicon behaviour.
 
 ## Addendum (2026-12-22)
 

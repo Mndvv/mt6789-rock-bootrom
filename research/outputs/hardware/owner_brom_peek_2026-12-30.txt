@@ -1,0 +1,28 @@
+Owner-device BootROM memory readback, 2026-12-30
+Device: POCO M5 rock, MT6789/MT8781, hwcode=0x1208, handshake 5ff5affa
+Tool: patched penumbra with --da research/inputs/DA_BR.bin --auth research/inputs/auth_sv5.auth --sla-token-pkg research/inputs/yunluo-unbrick/tokpkg_sub7_final.bin
+Command: peek 0x0 0x20000 brom.bin (DA mode, after Carbonara-patched DA2 and XML extensions)
+
+Owner dump: C:\Users\Stark\AppData\Local\Temp\opencode\penumbra\brom.bin
+  length: 131072 bytes (0x20000)
+  sha256: fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687
+  mtime: 2026-12-30 17:48:43 local
+
+Compared references (both 131072 bytes):
+  research/inputs/bootrom/mt6789.bootrom.bin
+  research/reference/bootroms/mt6789.bootrom.bin
+  sha256: fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687
+
+Byte comparison: a == b == c (all 131072 bytes identical; 0 differing bytes).
+
+DA log excerpt (session 5, unix_ms=1798627713196, pid=11888):
+  CMD:EXT-READ-MEM address=0x0 length=0x20000
+  *** Enter [cmd_readmem] Cmd ***
+  ReadMem: address=0x00000000 length=0x00020000
+  Upload host file: readmem.bin
+  Uploaded 131072 bytes for memory read
+
+Interpretation: the 128 KiB physical region 0x0..0x20000 read through DA2 XML
+extensions is byte-identical to the public Zenofex/SoC-BootROMs MT6789 dump.
+This is a DA-readback match, not a raw BROM-session hash, and removes the
+earlier "assumed to match" caveat for this region.

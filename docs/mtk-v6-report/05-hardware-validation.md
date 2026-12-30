@@ -479,3 +479,20 @@ SBC helpers to return 0 and extensions are loaded, so the write path is
 unlocked at DA level; next step is same-content read/write/readback test (e.g.
 `readflash misc`, then `writeflash misc`, then `readflash` + hash compare)
 before flashing real images.
+
+## Hardware result 12 (2026-12-30) - owner BootROM readback matches public dump
+
+The owner ran `peek 0x0 0x20000 brom.bin` through the same patched penumbra
+path (DA2 XML `CMD:EXT-READ-MEM`, 131072 bytes, 10 s). Summary:
+`research/outputs/hardware/owner_brom_peek_2026-12-30.txt`.
+
+```text
+owner dump: 131072 bytes, sha256 fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687
+public:     131072 bytes, sha256 fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687
+byte compare: identical (0 differing bytes)
+```
+
+This is a DA-stage physical readback, not a raw BROM-session hash, but it
+removes the earlier "assumed to match the unit" caveat for the whole BootROM
+image region. All local BootROM disassembly/emulation offsets apply directly
+to the owner's unit.

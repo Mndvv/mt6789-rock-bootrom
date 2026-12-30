@@ -16,6 +16,7 @@ Publicly obtained:
 | File | Source | SHA-256 |
 |---|---|---|
 | `mt6789.bootrom.bin` (128 KiB) | https://github.com/Zenofex/SoC-BootROMs (`mediatek/mt6789.bootrom.bin`) | `fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687` |
+| owner `peek 0x0 0x20000` dump | owner device via patched penumbra DA2 XML | `fa847757f9da27baf13567f49419a321bc1ac3280f91833c5cf82c6c8f27b687` (byte-identical) |
 | `mt6853.dat` (comparison) | https://github.com/CoolDUp/MTK-brom-dump/blob/main/mt6853.dat | — |
 
 Comparison baseline: the recursive `mediatek/` folder of `Zenofex/SoC-BootROMs`

@@ -158,9 +158,11 @@ tag `MTK_DOWNLOAD_AGENT` at offset 0, DA1 at offset 188 (`0xbc`), DA2 at offset
 
 ## Assumptions and limits
 
-- The BootROM dump is assumed to match the owner's MT6789 unit (same `0x1208`
+- The BootROM dump was originally assumed to match the owner's MT6789 unit (same `0x1208`
   hardware code, same V6 behaviour; the `0xD6` gate predicted statically matched
-  the device on hardware).
+  the device on hardware). It is now directly verified for the `0x0..0x20000`
+  region: the owner's `peek` readback via penumbra DA2 matched the public dump
+  byte-for-byte (`05` result 12).
 - Emulation results are evidence about the ROM code, not a guarantee about
   silicon-level behaviour (fuse values, bus errors, random source quality).
 - The second capture (`FLASHpre.pcapng`) is an earlier session that starts in
